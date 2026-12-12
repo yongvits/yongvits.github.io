@@ -97,7 +97,7 @@ export function drawEye(head,s,side,depth,ink,white,iris){
     disc('Pupil',ink,gaze,center,rx*({slit:.40,wide:.85,round:.65}[s.pupil]),ry*.77,.009);
     if(type!=='dot')disc('Glint',white,gaze-side*rx*.25,center+ry*.42,.014,.012,.011);
     if(type==='star'){
-      const gold=new T.MeshStandardMaterial({color:'#ffc867',roughness:.70});
+      const gold=new T.MeshStandardMaterial({color:'#ffc867',roughness:.70,side:T.DoubleSide});
       for(const [w,h] of [[.039,.010],[.011,.048]]){
         strip(head,'Star glint',gold,project,t=>{
           const x=w*(2*t-1),y=h*(1-Math.abs(2*t-1));
@@ -106,7 +106,7 @@ export function drawEye(head,s,side,depth,ink,white,iris){
       }
     }
     if(type==='heart'){
-      const pink=new T.MeshStandardMaterial({color:'#ff9aab',roughness:.70});
+      const pink=new T.MeshStandardMaterial({color:'#ff9aab',roughness:.70,side:T.DoubleSide});
       strip(head,'Heart glint',pink,project,t=>{
         const x=.038*(2*t-1),edge=Math.abs(2*t-1),top=.029+.017*Math.sin(edge*Math.PI);
         return [[x,center-.033+.063*edge],[x,center+top]];

@@ -1,16 +1,16 @@
-import {match} from './photo.js?v=studio20';
+import {match} from './photo.js?v=studio21';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=studio20';
+import {readProject} from './project.js?v=studio21';
 import {editor} from './ink.js?v=studio20';
 import {themes,catalog} from './wardrobe.js?v=studio20';
-import {autoRig,poses,motions} from './rig.js?v=studio20';
+import {autoRig,poses,motions} from './rig.js?v=studio21';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=studio20';
+import {defaults,character,disposeCharacter} from './character.js?v=studio21';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js';
@@ -297,7 +297,7 @@ function start(){
       const changes=await match(file);previousFace=structuredClone(state);
       Object.assign(state,changes);if(state.ink)for(const k of ['eyeShape','eyeOther','mouth','noseType','brows'])delete state.ink[k];
       emotion.value=state.expression='Custom';closeUp=true;setView(0);refresh();
-      byId('undoFace').hidden=false;msg.textContent='Face matched. Adjust features before saving.';
+      byId('undoFace').hidden=false;msg.textContent='Character assembled from your photo.';
     }catch(err){console.error(err);msg.textContent=err.message.startsWith('Choose')?err.message:'Check your connection and try a front-facing JPEG.'}
     finally{byId('chooseFace').disabled=false}
   };

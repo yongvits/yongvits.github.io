@@ -22,11 +22,14 @@ export function gaitFrame(root,g,phase,hips,spine,head){
     ? Math.sqrt(1-g.reach*g.reach)-.011+.67*g.flight-.025*cos*cos
     : Math.sqrt(1-(g.reach*sin)**2)-.004-.003*cos*cos;
   hips.position.y+=legLength*(height-1);
-  hips.position.x=-legLength*g.roll*cos;
-  const hike=(.065+.11*g.lift)*cos;
+  hips.position.x=-legLength*g.roll*.75*cos;
+  const hike=(.038+.075*g.lift)*cos;
   hips.rotation.z=hike;
-  spine.rotation.set(g.lean,-g.swing*.12*sin,g.roll*cos-hike);
-  head.rotation.set(-g.lean*.78,g.swing*.095*sin,-g.roll*.78*cos);
+  const pitch=g.lean+(.012+.028*g.lift)*Math.cos(2*phase-.45);
+  const twist=-g.swing*.13*Math.sin(phase-.19);
+  const shoulderRoll=g.roll*.58*Math.cos(phase-.23);
+  spine.rotation.set(pitch,twist,shoulderRoll-hike);
+  head.rotation.set(-pitch*.82,-twist*.76,-shoulderRoll*.8);
   for(const side of ['L','R']){
     const k=side==='L'?1:-1;
     const arm=root.getObjectByName('UpperArm_'+side),elbow=root.getObjectByName('Forearm_'+side);

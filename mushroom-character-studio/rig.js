@@ -1,6 +1,6 @@
 import {faceWeights,setFace} from './blend.js';
 import {ground} from './ground.js?v=studio20';
-import {gaits,gaitFrame} from './gait.js?v=studio20';
+import {gaits,gaitFrame} from './gait.js?v=studio21';
 import * as T from 'three';
 import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=step5';
 export const poses=['A-pose','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
@@ -181,24 +181,26 @@ export function autoRig(root){
         continue;
       }
       const t=ia===ib?0:point.fromBufferAttribute(p,i).sub(positions[ia]).dot(vector)/vector.lengthSq();
-      const w=tongue&&a===hips&&b===spine?T.MathUtils.smoothstep(p.getY(i),mouthY+.038,neck.y-.18):T.MathUtils.smoothstep(t,.72,1.28);
+      const w=tongue&&a===hips&&b===spine?T.MathUtils.smoothstep(p.getY(i),mouthY+.038,neck.y-.18):T.MathUtils.smoothstep(t,-.10,1.50);
       indices[i*4]=ia;indices[i*4+1]=ib;weights[i*4]=1-w;weights[i*4+1]=w;
       if(a===hips&&b===spine){
         const [bottom,waist]=body.userData.hem;
         const h=p.getY(i),x=p.getX(i);
-        const follow=.56*(1-T.MathUtils.smoothstep(h,bottom,waist));
+        const hemFalloff=1-T.MathUtils.smoothstep(h,bottom,waist);
         const blend=T.MathUtils.smoothstep(x,-.48*torso.max.x,.48*torso.max.x);
-        const amount=follow*(.45+Math.abs(blend-.5))*(1-.75*T.MathUtils.smoothstep(p.getZ(i),0,.16));
-        indices[i*4+2]=bones.indexOf(legs[0].thigh);
-        indices[i*4+3]=bones.indexOf(legs[1].thigh);
-        const flare=follow*1.65*T.MathUtils.smoothstep(p.getZ(i),0,.16);
-        weights[i*4]*=1-amount;weights[i*4+1]*=1-amount;
-        if(flare>0){
-          indices[i*4+1]=bones.indexOf(hemBone);
-          weights[i*4+1]=Math.min(1-amount,flare);
-          weights[i*4]=1-amount-weights[i*4+1];
-        }
-        weights[i*4+2]=amount*blend;weights[i*4+3]=amount*(1-blend);
+        const front=T.MathUtils.smoothstep(p.getZ(i),0,.16);
+        const outer=(2*blend-1)**2;
+        const amount=hemFalloff*(.10+.12*outer)*(1-.82*front);
+        const flare=hemFalloff*.72*front;
+        const thigh=legs[x>=0?0:1].thigh;
+        const sideFollow=amount*T.MathUtils.smoothstep(Math.abs(x),0,.32*torso.max.x);
+        const remaining=1-sideFollow-flare;
+        indices[i*4+2]=bones.indexOf(thigh);
+        indices[i*4+3]=bones.indexOf(hemBone);
+        weights[i*4]=(1-w)*remaining;
+        weights[i*4+1]=w*remaining;
+        weights[i*4+2]=sideFollow;
+        weights[i*4+3]=flare;
       }
     }
     g.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
@@ -284,8 +286,10 @@ export function autoRig(root){
       if(name==='Dance'){spine.rotation.z=.18*s;hips.position.x=.11*s;hips.position.y+=.055*s*s;skull.rotation.y=.25*c;}
       bodyGesture(name,phase,hips,spine,skull,legs);
       ground(legs,hips,hipPos,gaits[name],name,phase);
-      const forward=Math.max(0,...legs.map(l=>-l.thigh.rotation.x));
-      hemBone.rotation.x=-Math.min(1.54,forward*(gaits[name]?.flight?1.23:.8));
+      const forward=Math.hypot(...legs.map(({thigh})=>Math.max(0,-thigh.rotation.x)));
+      // Softly limit the bend so it slows down as the knee reaches its peak.
+      const response=gaits[name]?.flight?1.24:.78;
+      hemBone.rotation.x=-1.48*Math.tanh(response*forward/1.48);
       if(name==='Zombie walk'){
         skull.rotation.z=.19+.085*s;
         for(const {arm,elbow,side} of arms){
