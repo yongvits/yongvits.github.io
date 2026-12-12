@@ -1,0 +1,13 @@
+{
+ "name":"Mushroom Character Studio",
+ "short_name":"Mushroom",
+ "start_url":"./",
+ "scope":"./",
+ "display":"standalone",
+ "background_color":"#98dfd7",
+ "theme_color":"#fff9eb",
+ "icons":[
+  {"src":"./avatar-192.png","sizes":"192x192","type":"image/png"},
+  {"src":"./avatar-512.png","sizes":"512x512","type":"image/png"}
+ ]
+}
