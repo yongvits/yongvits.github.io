@@ -1,8 +1,9 @@
+import {dressSpirit} from './yokai.js';
 import {suit} from './kaiju.js';
 import {inkMesh} from './ink.js?v=save4';
 import {beard} from './beard.js?v=save4';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
-import {tailoring,themes,skirts} from './wardrobe.js?v=monster6';
+import {tailoring,themes,skirts} from './wardrobe.js?v=yokai8';
 import {faceScale,crossSection} from './faces.js';
 import * as T from 'three';
 
@@ -325,6 +326,7 @@ export function character(state) {
     if(cap)closeHairline(part,state);
     if(part.name==='Hair lengths')thickenHairSheet(part);
   }
+  if(state.outfit in themes.Yokai)dressSpirit(body,skull,state,d,y,turned,sphere,material,stroke);
   return root;
 }
 export function disposeCharacter(root){

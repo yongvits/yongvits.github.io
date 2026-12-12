@@ -1,5 +1,5 @@
-import {panels} from './options.js?v=monster6';
-import {defaults} from './character.js?v=monster6';
+import {panels} from './options.js?v=yokai8';
+import {defaults} from './character.js?v=yokai8';
 import {poses,motions} from './rig.js?v=fluid7';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};

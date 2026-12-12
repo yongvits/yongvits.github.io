@@ -2,6 +2,12 @@ import * as T from 'three';
 export const colors={'#28364d':'Midnight','#454852':'Graphite','#e9dfc7':'Ivory','#903d44':'Wine','#365b50':'Pine','#c89138':'Mustard','#54759a':'Denim','#846546':'Chestnut','#839070':'Olive','#e4af9a':'Peach','#477e88':'Teal','#b2b9c0':'Silver','#5f78be':'Indigo','#55938b':'Mint','#d37670':'Coral','#c1a253':'Ochre','#89679e':'Purple','#525363':'Charcoal','#926d56':'Brown','#738472':'Green','#a77988':'Pink'};
 const [navy,grey,cream,red,green,gold,blue,brown,olive,pink,teal,silver]=Object.keys(colors);
 export const themes={
+ Yokai:{
+  kitsune:['Kitsune','#ac3426',navy,'#e99538'],neko:['Nekomata','#bc5345',navy,'#ffc956'],
+  kappa:['Kappa','#518865','#264d40','#aeddc5'],kasa:['Kasa-obake','#a72b25','#3d2931',gold],
+  chochin:['Chochin-obake','#df552f','#882626',gold],oni:['Oni','#a4382b','#e6ad41',cream],
+  tengu:['Tengu','#873428','#414154',gold],snow:['Yuki-onna','#88b7d2','#355080','#fca8ad'],tanuki:['Tanuki','#a56c45','#483433','#f4dcac']
+ },
  Kaiju:{
  lava:['Lava Beetle',grey,red,'#ff7835'],reef:['Reef Dragon',teal,blue,cream],thorn:['Thornback',green,olive,gold],crab:['Crimson Crab',red,brown,cream],frost:['Frost Yeti',silver,navy,blue],bat:['Cave Glider',navy,grey,'#bb8cd4']},
  'Office ’80s':{
@@ -27,7 +33,7 @@ export const labels=Object.fromEntries(Object.entries(catalog).map(([id,item])=>
 export const skirts=['sailor','winter','secretary','knit','court'];
 export function tailoring(body,s,rings,y,depth,turned,material){
  const id=s.outfit;
- if(id in themes.Basics)return;
+ if(id in themes.Yokai||id in themes.Basics)return;
  const accent=s.accentColor||catalog[id][3],white='#fff2d8',ink='#232d40';
  const buckets=new Map();
  function radius(h){
