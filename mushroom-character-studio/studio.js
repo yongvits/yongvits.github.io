@@ -1,8 +1,8 @@
 import tiles from './tiles.js?v=monster6';
-import {readProject} from './project.js?v=monster6';
+import {readProject} from './project.js?v=fluid7';
 import {editor} from './ink.js?v=step5';
 import {themes,catalog} from './wardrobe.js?v=monster6';
-import {autoRig,poses,motions} from './rig.js?v=monster6';
+import {autoRig,poses,motions} from './rig.js?v=fluid7';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
@@ -34,7 +34,7 @@ import {expressions,skinBlush,headSize} from './retro.js?v=clean-skin-1';
 let state={...defaults,...roundChibi};
 const canvas=document.querySelector('canvas');
 function start(){
-  const layer=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  const layer=canvas;
   const emotion=byId('emotion'),angle=byId('light');
   for(const name of Object.keys(expressions))emotion.add(new Option(name,name));
   let keyLight;
@@ -76,7 +76,7 @@ function start(){
   motion.add(new Option('None',''));
   Object.keys(motions).forEach(name=>motion.add(new Option(name,name)));
   function tick(now){
-    const elapsed=Math.min(.1,(now-lastTime)/1000);lastTime=now;
+    const elapsed=Math.max(0,Math.min(1/24,(now-lastTime)/1000));lastTime=now;
     const before=mixer.existingAction(clip).time;
     mixer.update(elapsed);
     if(playing || Math.abs(before-clip.duration*.54)<.32)draw();
@@ -111,29 +111,19 @@ function start(){
     keyLight.position.set(Math.sin(a)*6,5,Math.cos(a)*6);
     renderer.angle=a;
     renderer.render(scene,camera);
-    const {width:w,height:h}=layer;
-    if(!w||!h)return;
-    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    ctx.clearRect(0,0,w,h);
-    if(showGround&&!closeUp){
-      ctx.fillStyle='rgba(42,37,54,.043)';
-      for(let r=.25;r<.84;r+=.12){
-        ctx.beginPath();
-        for(let j=0;j<=48;j++){
-          const v=new T.Vector3(r*Math.cos(j*Math.PI/24),0,r*.65*Math.sin(j*Math.PI/24)).project(camera);
-          ctx.lineTo((v.x+1)*w/2,(1-v.y)*h/2);
-        }
-        ctx.fill();
-      }
-    }
-    ctx.drawImage(layer,0,0);
+    // Keep the preview shadow outside the GPU buffer and the transparent PNG.
+    const floor=new T.Vector3(0,0,0).project(camera);
+    const radius=100*.85/(2*camera.position.distanceTo(orbit.target)*Math.tan(camera.fov*Math.PI/360)*camera.aspect);
+    const shadow=showGround&&!closeUp&&floor.y>-1.2?
+      'radial-gradient(ellipse '+radius+'% 2% at 50% '+(50-50*floor.y)+'%, rgba(42,37,54,.18), transparent)':'none';
+    if(canvas.dataset.shadow!==shadow){canvas.style.backgroundImage=shadow;canvas.dataset.shadow=shadow}
   }
   angle.oninput=draw;
   emotion.onchange=()=>{editFeature('expression',emotion.value);controls();closeUp=true;rebuild();setView(0);};
   orbit.addEventListener('change',draw);
   new ResizeObserver(()=>{
     const {width,height}=canvas.getBoundingClientRect();
-    renderer.setSize(width,height,false);camera.aspect=width/Math.max(height,1);
+    if(!width||!height)return;renderer.setSize(width,height,false);camera.aspect=width/Math.max(height,1);
     camera.updateProjectionMatrix();setView(orbit.getAzimuthalAngle());draw();
   }).observe(canvas);
   let active=panels.findIndex(panel=>panel[2].some(f=>f.key==='outfit'));

@@ -10,9 +10,9 @@ export function ground(legs,hips,rest,g,name,t){
  if(name==='Hop'){
   // Bend, extend, tuck in flight, absorb the landing and recover.
   const f=Math.max(0,Math.min(1,(cycle-.30)/.40));
-  lift=.26*4*f*(1-f);
-  const bend=cycle<.2?.24*ease(cycle/.2):cycle<.3?.24*ease((.3-cycle)/.1):
-    cycle<.7?.115*Math.sin(Math.PI*f)**2:cycle<.8?.21*ease((cycle-.7)/.1):.21*ease((1-cycle)/.2);
+  lift=.26*Math.sin(Math.PI*f)**2;
+  const bend=cycle<.16?.21*ease(cycle/.16):cycle<.3?.21*ease((.3-cycle)/.14):
+    cycle<.7?.115*Math.sin(Math.PI*f)**2:cycle<.84?.19*ease((cycle-.7)/.14):.19*ease((1-cycle)/.16);
   hips.position.y+=length0*(lift-bend-.008);
   hips.position.z-=length0*bend*.34;
  }else if(name==='Side step'){
@@ -27,7 +27,7 @@ export function ground(legs,hips,rest,g,name,t){
   if(g){
    const swing=Math.max(0,side*c);
    end.z+=side*s*g.reach*length;
-   end.y+=length*(g.lift*swing*swing+g.flight*Math.max(0,1-9*c*c)**2);
+   end.y+=length*(g.lift*swing*swing+g.flight*.78*Math.max(0,1-1.85*c*c)**2);
   }else if(name==='Hop')end.y+=lift*length0;
   else if(name==='Side step'){
    // Out and together, then back and together. Never move the support target.

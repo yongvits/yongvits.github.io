@@ -16,9 +16,12 @@ const zAxis=new T.Vector3(0,0,1),xAxis=new T.Vector3(1,0,0);
 export function gaitFrame(root,g,phase,hips,spine,head){
   const sin=Math.sin(phase),cos=Math.cos(phase);
   const legLength=2*root.getObjectByName('Shin_L').position.length();
-  const stride=g.reach*sin;
-  const height=Math.sqrt(1-stride*stride)-.02-(g.flight ? .13 : .015)*cos*cos;
-  hips.position.y+=legLength*(height-1+g.flight*sin*sin);
+
+  // Keep the pelvis within reach for the entire stride, including toe-off.
+  const height=g.flight
+    ? Math.sqrt(1-g.reach*g.reach)-.043+.55*g.flight-.087*cos*cos
+    : Math.sqrt(1-(g.reach*sin)**2)-.020-.015*cos*cos;
+  hips.position.y+=legLength*(height-1);
   hips.position.x=-legLength*g.roll*cos;
   spine.rotation.set(g.lean,-g.swing*.12*sin,g.roll*cos);
   head.rotation.set(-g.lean*.78,g.swing*.095*sin,-g.roll*.78*cos);

@@ -1,5 +1,5 @@
-import {ground} from './ground.js?v=step5';
-import {gaits,gaitFrame} from './gait.js?v=ink2';
+import {ground} from './ground.js?v=fluid7';
+import {gaits,gaitFrame} from './gait.js?v=fluid7';
 import * as T from 'three';
 import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=step5';
 export const poses=['A-pose','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
@@ -68,23 +68,28 @@ export function autoRig(root){
   const zAxis=new T.Vector3(0,0,1),turn=new T.Quaternion(),initial=new T.Quaternion();
   const wrist=new T.Vector3(),jointPoint=new T.Vector3();
   function keepArmsClear({side,arm,elbow,palm},armClearance){
-    if(!armClearance)return;
+    if(!armClearance)return 0;
     initial.copy(arm.quaternion);
     const padding=.035+armClearance*.0018;
     const width=torso.max.x+padding,depth=torso.max.z+padding;
     const steps=Math.ceil(armClearance/2);
     const blocked=point=>point.y+positions[1].y>torso.min.y-.05&&point.y+positions[1].y<torso.max.y
       &&Math.hypot(point.x/width,point.z/depth)<1;
+    let correction=0;
     for(let i=0;i<=steps;i++){
+      correction=Math.min(armClearance,i*2);
       arm.quaternion.copy(initial).premultiply(turn.setFromAxisAngle(zAxis,side*Math.min(armClearance,i*2)*Math.PI/180));
       jointPoint.copy(elbow.position).applyQuaternion(arm.quaternion).add(arm.position);
       wrist.copy(palm.position).applyQuaternion(elbow.quaternion).applyQuaternion(arm.quaternion).add(jointPoint);
       if(!blocked(jointPoint)&&!blocked(wrist)&&!blocked(wrist.lerp(jointPoint,.5))&&!blocked(jointPoint.lerp(arm.position,.25)))break;
     }
+    arm.quaternion.copy(initial);return correction;
   }
   function clip(name,{armClearance=12,armSpread=0,leftArm=0,rightArm=0}={}){
-    const duration=motions[name]||1,steps=['Hop','Side step'].includes(name)?120:motions[name]?48:1;
+    const duration=motions[name]||1,steps=motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
+    const corrections=new Map(arms.map(({arm})=>[arm,[]]));
     const times=[],rotations=bones.map(()=>[]),offsets=[];
+    let correction=0;
     for(let i=0;i<=steps;i++){
       const phase=2*Math.PI*i/steps,s=Math.sin(phase),c=Math.cos(phase);
       times.push(i*duration/steps);
@@ -128,11 +133,31 @@ export function autoRig(root){
             turn.setFromAxisAngle(zAxis,limb.side*spread*Math.PI/180);
             limb.arm.quaternion.premultiply(turn);
           }
-          keepArmsClear(limb,armClearance);
+          corrections.get(limb.arm).push(keepArmsClear(limb,armClearance));
         }
       }
       bones.forEach((b,j)=>rotations[j].push(...b.quaternion.toArray()));
       offsets.push(...hips.position.toArray());
+    }
+    // Ease clearance over adjacent frames on both sides of the loop.
+    // A raised-cosine envelope never reduces the required separation.
+    for(const {arm,side} of arms){
+      const samples=corrections.get(arm);
+      if(!samples.length||!armClearance)continue;
+      const keys=rotations[bones.indexOf(arm)],q=new T.Quaternion();
+      const radius=steps===1?1:Math.ceil(.115*steps/duration);
+      const envelope=samples.slice(0,steps).map((_,i)=>{
+        let peak=0;
+        for(let j=-radius;j<=radius;j++)peak=Math.max(peak,samples[(i+j+steps)%steps]);
+        return peak;
+      });
+      for(let i=0;i<=steps;i++){
+        let angle=0;
+        for(let j=-radius;j<=radius;j++)
+          angle+=envelope[(i+j+steps)%steps]*(.5+.5*Math.cos(Math.PI*j/radius))/radius;
+        turn.setFromAxisAngle(zAxis,side*angle*Math.PI/180);
+        q.fromArray(keys,4*i).premultiply(turn).toArray(keys,4*i);
+      }
     }
     const tracks=bones.map((b,i)=>new T.QuaternionKeyframeTrack(b.name+'.quaternion',times,rotations[i]));
     tracks.push(new T.VectorKeyframeTrack('Hips.position',times,offsets));
