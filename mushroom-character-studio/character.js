@@ -1,7 +1,7 @@
 import {controls,mouthRig,gazeInk} from './blend.js';
 import {dressSpirit} from './yokai.js?v=wing11';
 import {suit} from './kaiju.js?v=wing11';
-import {inkMesh} from './ink.js?v=save4';
+import {inkMesh} from './ink.js?v=profile13';
 import {beard} from './beard.js?v=save4';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
 import {tailoring,themes,skirts} from './wardrobe.js?v=yokai8';
@@ -14,7 +14,7 @@ import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=studio
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=studio-tiles-1';
 import {drawGlasses} from './glasses.js';
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
-export const defaults = {...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72});
@@ -131,7 +131,9 @@ export function character(state) {
   const skull=new T.Group();root.add(skull);skull.name='Head assembly';
   const size=headSize(state);
   const [faceX,faceY]=faceScale(state.face);
-  skull.scale.set(size*faceX,size*faceY,size);
+  // Keep the front silhouette and carry hair, glasses and ink with the profile.
+  const depthRatio=1+.72*(faceY/.70-1);
+  skull.scale.set(size*faceX,size*faceY,size*depthRatio);
   skull.position.y=neckHeight*body.scale.y-.49*skull.scale.y;
   const head=sphere(skull,'Head',skin,0,1.43,0,.79,1,.70);
   head.geometry.dispose();head.geometry=new T.SphereGeometry(1,96,72);
@@ -204,7 +206,31 @@ export function character(state) {
     const ear=sphere(skull,'Ear',skin,side*.775,1.37,-.03,.151,.205,.125);
     ear.rotation.z=-side*.19;
     sphere(skull,'Inner ear',material('#b97361'),side*.827,1.37,.066,.066,.108,.032);
+    const firstBrow=skull.children.length;
     if(!inkMesh(state,'brows',side,skull,faceDepth,stroke,material,eyeBox.max.y))drawBrow(skull,state,side,faceDepth,state.browColor?material(state.browColor):hair,eyeBox);
+    const patches=skull.children.slice(firstBrow);
+    const bounds=new T.Box3();
+    for(const part of patches){part.geometry.computeBoundingBox();bounds.union(part.geometry.boundingBox)}
+    const pivot=bounds.getCenter(new T.Vector3()),factor=.4+.012*state.browSize;
+    const rotation=side*(state.browAngle-50)*Math.PI/200;
+    const shift=(state.browX-50)*.002+side*(state.browGap-50)*.002;
+    const points=[];
+    let low=Infinity,high=-Infinity,left=Infinity,right=-Infinity;
+    for(const part of patches){
+      const pos=part.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const x=pos.getX(i),h=pos.getY(i),dx=(x-pivot.x)*factor,dy=(h-pivot.y)*factor;
+        const X=pivot.x+shift+dx*Math.cos(rotation)-dy*Math.sin(rotation);
+        const Y=pivot.y+dy*Math.cos(rotation)+dx*Math.sin(rotation);
+        low=Math.min(low,Y);high=Math.max(high,Y);left=Math.min(left,side*X);right=Math.max(right,side*X);
+        points.push([pos,i,X,Y,pos.getZ(i)-faceDepth(x,h)]);
+      }
+    }
+    const lift=Math.max(0,eyeBox.max.y+.014-low);
+    const move=side*(Math.max(0,.014-left)-Math.max(0,right-.644));
+    for(const [p,i,x,h,z] of points)p.setXYZ(i,x+move,h+lift,faceDepth(x+move,h+lift)+z);
+    for(const part of patches){part.geometry.computeVertexNormals();part.geometry.computeBoundingBox()}
+
     for(let j=0;j<freckleCount;j++){
       const y=Math.min(1.247,eyeBox.min.y-.044)+.015*Math.sin(j*2)-.037*Math.floor(j/4);
       const width=.79*crossSection(state.face,y-1.43,state.jaw)*Math.sqrt(1-(y-1.43)**2);

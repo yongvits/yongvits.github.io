@@ -1,6 +1,7 @@
+import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
-import {panels} from './options.js?v=blend12';
-import {defaults} from './character.js?v=blend12';
+import {panels} from './options.js?v=profile13';
+import {defaults} from './character.js?v=profile13';
 import {poses,motions} from './rig.js?v=blend12';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
@@ -21,11 +22,16 @@ export function readProject(text){
  if(Object.hasOwn(presets,state.expression))clean.expression=state.expression;
  else applyPreset(clean,({Happy:'Smile',Laugh:'Smile',Shock:'O',Sleepy:'Blink'})[state.expression]||'Custom');
  clean.ink={};
- for(const key of ['eyeShape','brows','noseType','mouth','texture']){
+ for(const key of ['eyeShape','eyeOther','brows','noseType','mouth','texture']){
+  if(key==='eyeOther'&&!Array.isArray(state.ink?.eyeOther))continue;
   const lines=state.ink?.[key]??[];
   check(Array.isArray(lines));
   for(const l of lines){
    check(hex(l.hex));
+   if(l.nodes){
+    check(!l.spans&&Array.isArray(l.nodes)&&l.nodes.length>0&&l.nodes.every(([x,y])=>range(x,0,720)&&range(y,0,420)));
+    l.points=sample(l).points;
+   }
    if(l.spans)check(!l.points&&Array.isArray(l.spans)&&l.spans.length&&l.spans.every(([a,b,y])=>range(a,0,719)&&range(b,a+1,720)&&range(y,0,419)));
    else check(range(l.width,3,70)&&Array.isArray(l.points)&&l.points.length>=2&&l.points.every(([x,y])=>range(x,0,721)&&range(y,0,421)));
   }

@@ -1,9 +1,10 @@
+import {pathEditor} from './paths.js';
 import {crossSection} from './faces.js';
 import {smooth,outline,region} from './paint.js';
 import {SphereGeometry,Mesh,BufferGeometry,Float32BufferAttribute} from "three";
 export function editor(area,state,update){
  area.innerHTML=`<fieldset><legend>Draw on face</legend>
- <select aria-label="Feature"><option value="eyeShape">Eyes · mirrored</option><option value="noseType">Nose</option><option value="mouth">Mouth</option><option value="brows">Eyebrows · mirrored</option><option value="texture">Face texture · freehand</option></select>
+ <select aria-label="Feature"><option value="eyeShape">Eyes</option><option value="noseType">Nose</option><option value="mouth">Mouth</option><option value="brows">Eyebrows · mirrored</option><option value="texture">Face texture · freehand</option></select>
  <div class="tools"><button>Brush</button><button>Smooth Brush</button><button>Fill Color</button></div>
  <label class="range">Smoothing <output>55</output><input type="range" min="1" max="100" value="55"></label>
  <p role="status"></p>
@@ -13,19 +14,46 @@ export function editor(area,state,update){
  const pad=area.querySelector('canvas'),ctx=pad.getContext('2d'),select=area.querySelector('select');
  const [amount,color,size]=area.querySelectorAll('input'),[brush,soft,bucket,undo,clear]=area.querySelectorAll('button');
  const message=area.querySelector('[role=status]');
- let mode,raw;
+ let mode,raw,paths;
  function tool(b){
-  mode=b;
+  mode=b;paths?.reset();
   for(const btn of [brush,soft,bucket])btn.setAttribute('aria-pressed',btn===b);
   amount.parentElement.style.display=b===soft?'grid':'none';
   size.disabled=b===bucket;
   message.textContent=b===bucket?'Pick a color and tap inside a closed outline.':'Draw a stroke and lift to preview.';
+  paths?.mode(b);if(paths)paint();
  }
  amount.oninput=()=>area.querySelector('output').textContent=amount.value;
  for(const btn of [brush,soft,bucket])btn.onclick=()=>tool(btn);
  tool(soft);
  state.ink??={};
- const lines=()=>state.ink[select.value]??=[];
+ const eyeTools=document.createElement('div');
+ eyeTools.innerHTML='<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:22px;height:22px">Mirror eyes</label><select aria-label="Edit eye"><option value="eyeShape">Screen right</option><option value="eyeOther">Screen left</option></select><small>Turn off Mirror to edit each eye separately.</small>';
+ select.after(eyeTools);
+ const mirror=eyeTools.querySelector('input'),sideMenu=eyeTools.querySelector('select');
+ mirror.checked=!Object.hasOwn(state.ink,'eyeOther');
+ const flipped=()=>select.value==='eyeShape'&&!mirror.checked&&sideMenu.value==='eyeOther';
+ const lines=()=>state.ink[flipped()?'eyeOther':select.value]??=[];
+ paths=pathEditor({area,pad,lines,paint,update,color,size,message,choose:tool});
+ function syncEyes(){
+  paths.reset();
+  eyeTools.hidden=select.value!=='eyeShape';
+  sideMenu.hidden=mirror.checked;
+  paint();
+ }
+ mirror.onchange=()=>{
+  if(!mirror.checked){
+   state.ink.eyeOther=structuredClone(state.ink.eyeShape||[]);
+  }else{
+   const current=state.ink[sideMenu.value]||[];
+   if(JSON.stringify(state.ink.eyeOther)!==JSON.stringify(state.ink.eyeShape||[])&&!confirm('Copy the selected eye to both sides?')){
+    mirror.checked=false;return;
+   }
+   state.ink.eyeShape=current;delete state.ink.eyeOther;sideMenu.value='eyeShape';
+  }
+  syncEyes();update();
+ };
+ sideMenu.onchange=syncEyes;
  let active=null;
  function paint(){
   ctx.clearRect(0,0,720,420);ctx.lineCap=ctx.lineJoin='round';
@@ -42,19 +70,22 @@ export function editor(area,state,update){
    const lip=h(1.06+(state.mouthY-50)*.0018);
    ctx.beginPath();ctx.moveTo(285,lip);ctx.quadraticCurveTo(360,lip+24,435,lip);ctx.stroke();ctx.restore();
   }
+  ctx.save();
+  if(flipped()){ctx.translate(720,0);ctx.scale(-1,1)}
   for(const line of lines())if(line.spans){
    ctx.fillStyle=line.hex;
    for(const [a,b,y] of line.spans)ctx.fillRect(a,y,b-a,1);
   }
   for(const line of lines())if(line.points)outline(ctx,line);
+  paths.draw(ctx);ctx.restore();
   undo.disabled=clear.disabled=!lines().length;
  }
- select.onchange=paint;
- undo.onclick=()=>{lines().pop();paint();update()};
- clear.onclick=()=>{lines().length=0;paint();update()};
+ select.onchange=syncEyes;
+ undo.onclick=()=>{paths.reset();lines().pop();paint();update()};
+ clear.onclick=()=>{paths.reset();lines().length=0;paint();update()};
  function point(e){
   const b=pad.getBoundingClientRect();
-  return [Math.min(720,Math.max(0,(e.clientX-b.left)*720/b.width)),Math.min(420,Math.max(0,(e.clientY-b.top)*420/b.height))];
+  return [Math.min(720,Math.max(0,(flipped()?b.right-e.clientX:e.clientX-b.left)*720/b.width)),Math.min(420,Math.max(0,(e.clientY-b.top)*420/b.height))];
  }
  pad.onpointerdown=e=>{
   if(active!==null)return;
@@ -69,20 +100,22 @@ export function editor(area,state,update){
    lines().push({hex:color.value,spans});paint();update();tool(bucket);return;
   }
   active=e.pointerId;pad.setPointerCapture(active);
+  if(mode===paths.toggle){paths.down(x,y);return}
   raw=[[x,y],[x+.1,y]];
   lines().push({hex:color.value,width:+size.value,points:raw});paint();
  };
  pad.onpointermove=e=>{
   if(active!==e.pointerId)return;
+  if(mode===paths.toggle){paths.move(...point(e));return}
   const p=raw,[x,y]=point(e),[a,b]=p.at(-1);
   if(Math.hypot(x-a,y-b)>3){if(p.length===2&&Math.abs(p[1][0]-p[0][0])<.2&&p[1][1]===p[0][1])p.pop();p.push([x,y]);lines().at(-1).points=mode===soft?smooth(raw,+amount.value):raw;paint()}
  };
- pad.onlostpointercapture=()=>{active=null;update()};
- paint();
+ pad.onlostpointercapture=()=>{active=null;paths.end();update()};
+ syncEyes();
 }
 
 export function inkMesh(state,key,side,parent,depth,stroke,material,eyeTop=0){
- const lines=state.ink?.[key];
+ const lines=key==='eyeShape'&&side<0&&state.ink?.eyeOther!==undefined?state.ink.eyeOther:state.ink?.[key];
  if(!lines?.length)return false;
  const brow=key==='brows',texture=key==='texture';
  const eye=key==='eyeShape',mouth=key==='mouth';

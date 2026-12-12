@@ -1,18 +1,18 @@
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=blend12';
-import {editor} from './ink.js?v=step5';
+import {readProject} from './project.js?v=profile13';
+import {editor} from './ink.js?v=profile13';
 import {themes,catalog} from './wardrobe.js?v=yokai8';
 import {autoRig,poses,motions} from './rig.js?v=blend12';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=blend12';
+import {defaults,character,disposeCharacter} from './character.js?v=profile13';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js';
-import {panels} from './options.js?v=blend12';
+import {panels} from './options.js?v=profile13';
 
 const roundChibi = {
   face: 'dumpling',
@@ -146,6 +146,7 @@ function start(){
   let hairFilter='all',theme='Yokai';
   function editFeature(key,value){
     if(state.ink)delete state.ink[key];
+    if(key==='eyeShape'&&state.ink)delete state.ink.eyeOther;
     if(key==='outfit')for(const k of ['accentColor','sleeveColor','shoeColor'])delete state[k];
     if(key==='blush'){
       state.blushOverride=value;
@@ -185,8 +186,9 @@ function start(){
       if(kind==='range'){
         const row=document.createElement('label'),val=document.createElement('output'),input=document.createElement('input');
         row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];
-        input.setAttribute('aria-label',label);val.textContent=state[key];row.append(label,val,input);area.append(row);
-        input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=input.value;rebuild();};
+        const display=v=>key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
+        input.setAttribute('aria-label',label);val.textContent=display(state[key]);row.append(label,val,input);area.append(row);
+        input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);rebuild();};
         if(Object.hasOwn(channels,key))input.oninput=()=>{
           state[key]=+input.value;val.textContent=input.value;emotion.value=state.expression='Mix';
           area.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));draw();

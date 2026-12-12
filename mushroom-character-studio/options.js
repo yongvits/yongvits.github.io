@@ -22,8 +22,9 @@ export const panels=[
  palette('iris','Eye color',{'#382b28':'Espresso','#48796c':'Green','#563c31':'Brown','#7194b0':'Blue','#82729a':'Purple','#c18a3e':'Amber'})]],
  ['Brows & mouth','⌣',[
  palette('browColor','Brow color',colors),palette('lipColor','Lip color',colors),pick('brows','Brow shape',browNames),
+ range('browSize','Brow size'),range('browAngle','Brow rotation'),range('browX','Brow horizontal position'),range('browGap','Brow spacing'),range('browY','Brow height'),
  pick('mouth','Mouth shape',{smile:'Smile',neutral:'Neutral',pout:'Pout',open:'Open',gasp:'Gasp',cat:'Cat smile',grin:'Toothy grin',wavy:'Wavy'}),
- range('browY','Brow height'),range('mouthY','Mouth height'),range('mouthWidth','Mouth width')]],
+ range('mouthY','Mouth height'),range('mouthWidth','Mouth width')]],
  ['Expressions','☺',[
  ...Object.entries(controls).map(([key,label])=>range(key,label)) ]],
  ['Skin details','∴',[
