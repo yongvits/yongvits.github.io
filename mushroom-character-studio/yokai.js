@@ -59,7 +59,7 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
   }
   if(id==='oni')cone(head,gold,sign*.465,2.46,.315,.132,.55,-sign*.32);
   if(id==='tengu'){
-   for(let j=0;j<7;j++)orb(j%2?ink:contrast,sign*(.69-j*.045),1.27-j*.077,-.31,.59-j*.039,.087,.065).rotation.z=sign*(.53-.13*j);
+   for(let j=0;j<7;j++)orb(j%2?ink:contrast,sign*(.69-j*.045),1.27-j*.077,-.31,.59-j*.039,.087,.065,'Wing_'+part).rotation.z=sign*(.53-.13*j);
   }
   if(id==='snow'){
    for(let j=0;j<4;j++){

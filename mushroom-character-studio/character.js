@@ -1,5 +1,5 @@
-import {dressSpirit} from './yokai.js?v=fit10';
-import {suit} from './kaiju.js?v=reach9';
+import {dressSpirit} from './yokai.js?v=wing11';
+import {suit} from './kaiju.js?v=wing11';
 import {inkMesh} from './ink.js?v=save4';
 import {beard} from './beard.js?v=save4';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';

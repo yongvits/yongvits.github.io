@@ -1,13 +1,13 @@
-import tiles from './tiles.js?v=yokai8';
-import {readProject} from './project.js?v=fit10';
+import tiles from './tiles.js?v=wing11';
+import {readProject} from './project.js?v=wing11';
 import {editor} from './ink.js?v=step5';
 import {themes,catalog} from './wardrobe.js?v=yokai8';
-import {autoRig,poses,motions} from './rig.js?v=fluid7';
+import {autoRig,poses,motions} from './rig.js?v=wing11';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=fit10';
+import {defaults,character,disposeCharacter} from './character.js?v=wing11';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js';

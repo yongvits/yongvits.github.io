@@ -59,7 +59,7 @@ export function suit(body,s,d,y,turned,sphere,mat){
   }
   ball('Shoulder shell',lava||crab?legs:base,start.x,1.29,0,r*1.34*arm,r*.88*arm,r*1.42*arm,upper);
   if(wing){
-   for(let i=0;i<5;i++)ball('Wing feather',i%2?base:trim,sign*(shoulder+.13),1.26-i*.099,-.22,.56-i*.066,.095,.078).rotation.z=sign*.41;
+   for(let i=0;i<5;i++)ball('Wing feather',i%2?base:trim,sign*(shoulder+.13),1.26-i*.099,-.22,.56-i*.066,.095,.078,'Wing_'+side).rotation.z=sign*.41;
   }else if(frost){
    for(let i=0;i<5;i++)spike(base,[start.x+(i-2)*.076*arm,start.y,.13],[sign*.052,-.24+.025*(i%2),.028],.078*arm,upper);
   }else{

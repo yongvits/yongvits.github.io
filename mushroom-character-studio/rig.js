@@ -46,10 +46,34 @@ export function autoRig(root){
     bindings.set(leg,[femur,shin]);bindings.set(shoe,[foot,foot]);
   }
   root.updateMatrixWorld(true);
+  // Split each fan into a hinge and a flexible outer panel.
+  const wings=[];
+  for(const side of ['L','R']){
+    const sign=side==='L'?1:-1;
+    const feathers=parts.filter(m=>m.userData.joint==='Wing_'+side);
+    if(!feathers.length)continue;
+    const depth=Math.max(.46,torso.max.z+.105);
+    const pivot=new T.Vector3(sign*.09,hipPos.y+(neck.y-hipPos.y)*.65,-depth);
+    const hinge=joint('Wing_'+side,spine,pivot);
+    const tip=joint('WingTip_'+side,hinge,pivot.clone().add(new T.Vector3(sign*.56,0,0)));
+    for(const feather of feathers){
+      feather.position.z=-depth/body.scale.z;
+      feather.position.x+=sign*.045/body.scale.x;
+      bindings.set(feather,[hinge,tip]);
+    }
+    // A padded base keeps the hinge connected even on slim torsos.
+    const rootPad=new T.Mesh(new T.SphereGeometry(1,16,10),feathers[1].material);
+    rootPad.name='Wing base '+side;
+    rootPad.position.set(sign*.10/body.scale.x,pivot.y/body.scale.y,-depth*.68/body.scale.z);
+    rootPad.scale.set(.144/body.scale.x,.195/body.scale.y,.42*depth/body.scale.z);
+    body.add(rootPad);parts.push(rootPad);bindings.set(rootPad,[spine,spine]);
+    wings.push({sign,hinge,tip,depth});
+  }
+  root.updateMatrixWorld(true);
   const skeleton=new T.Skeleton(bones);
   for(const mesh of parts){
     const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);
-    const linked=mesh.userData.joint&&bones.find(b=>b.name===mesh.userData.joint);
+    const linked=!bindings.has(mesh)&&mesh.userData.joint&&bones.find(b=>b.name===mesh.userData.joint);
     const [a,b]=linked?[linked,linked]:bindings.get(mesh)||[hips,spine];
     const ia=bones.indexOf(a),ib=bones.indexOf(b),p=g.attributes.position;
     const indices=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4);
@@ -84,6 +108,25 @@ export function autoRig(root){
       if(!blocked(jointPoint)&&!blocked(wrist)&&!blocked(wrist.lerp(jointPoint,.5))&&!blocked(jointPoint.lerp(arm.position,.25)))break;
     }
     arm.quaternion.copy(initial);return correction;
+  }
+  // Limit rearward joint travel in spine space, preserving bone lengths.
+  function clearWings({arm,elbow,palm},depth){
+    const upper=elbow.position.clone().applyQuaternion(arm.quaternion);
+    const lower=palm.position.clone().applyQuaternion(elbow.quaternion).applyQuaternion(arm.quaternion);
+    function redirect(v,room){
+      if(v.z>=-room*.54)return v;
+      const z=-room*(.54+.46*Math.tanh((-v.z/room-.54)/.46));
+      const radius=Math.sqrt(Math.max(0,v.lengthSq()-z*z));
+      const scale=radius/Math.max(.00001,Math.hypot(v.x,v.y));
+      return new T.Vector3(v.x*scale,v.y*scale,z);
+    }
+    const room=depth-.29;
+    const up=redirect(upper,room*.77);
+    const low=redirect(lower,Math.max(.025,room+up.z));
+    const global=arm.quaternion.clone().multiply(elbow.quaternion);
+    const delta=(a,b)=>new T.Quaternion().setFromUnitVectors(a.clone().normalize(),b.clone().normalize());
+    arm.quaternion.premultiply(delta(upper,up));
+    elbow.quaternion.copy(arm.quaternion).invert().multiply(delta(lower,low)).multiply(global);
   }
   function clip(name,{armClearance=12,armSpread=0,leftArm=0,rightArm=0}={}){
     const duration=motions[name]||1,steps=motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
@@ -127,12 +170,21 @@ export function autoRig(root){
           elbow.rotation.set(.16+.09*c,0,0);
         }
       }
+      for(const {sign,hinge,tip} of wings){
+        const moving=!!motions[name],beat=phase*(gaits[name]?2:1);
+        const amp=gaits[name]?.145:name==='Hop'?.24:name==='Idle'?.045:.095;
+        hinge.rotation.y=sign*(.40+(moving?amp*Math.sin(beat):0));
+        hinge.rotation.z=sign*(moving?.085*Math.cos(beat):.04);
+        tip.rotation.y=sign*(.16+(moving?amp*.7*Math.sin(beat-.65):0));
+        tip.rotation.z=sign*(moving?.07*Math.cos(beat-.65):0);
+      }
       if(name!=='A-pose'&&name!=='T-pose'){
         for(const limb of arms){
           const spread=armSpread+(limb.side>0?leftArm:rightArm);if(spread){
             turn.setFromAxisAngle(zAxis,limb.side*spread*Math.PI/180);
             limb.arm.quaternion.premultiply(turn);
           }
+          if(wings.length)clearWings(limb,wings[0].depth);
           corrections.get(limb.arm).push(keepArmsClear(limb,armClearance));
         }
       }
