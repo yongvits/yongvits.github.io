@@ -1,6 +1,7 @@
-import {panels} from './options.js?v=fit10';
-import {defaults} from './character.js?v=wing11';
-import {poses,motions} from './rig.js?v=wing11';
+import {presets,applyPreset} from './blend.js';
+import {panels} from './options.js?v=blend12';
+import {defaults} from './character.js?v=blend12';
+import {poses,motions} from './rig.js?v=blend12';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -17,6 +18,8 @@ export function readProject(text){
   clean[key]=v;
  }
  if(['off','flush','oval','marks'].includes(state.blushOverride))clean.blushOverride=state.blushOverride;
+ if(Object.hasOwn(presets,state.expression))clean.expression=state.expression;
+ else applyPreset(clean,({Happy:'Smile',Laugh:'Smile',Shock:'O',Sleepy:'Blink'})[state.expression]||'Custom');
  clean.ink={};
  for(const key of ['eyeShape','brows','noseType','mouth','texture']){
   const lines=state.ink?.[key]??[];

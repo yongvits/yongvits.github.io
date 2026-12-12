@@ -126,10 +126,25 @@ export function drawEye(head,s,side,depth,ink,white,iris){
       const dx=(side*base.getX(i)-cx)/scale,dy=(base.getY(i)-cy)/scale;
       const x=dx*Math.cos(angle)+dy*Math.sin(angle);
       const arc=Math.max(0,1-(x/w)**2);
-      const thickness=lid?(.5-i%5/4)*.027*Math.sqrt(arc):0;
+      const thickness=lid?(i%5/4-.5)*.034*Math.sqrt(arc):0;
       target.setXYZ(i,...project(x,-.026*arc+thickness,lid?.015:.005));
     }
-    target.name='Blink';g.morphAttributes.position=[target];mesh.updateMorphTargets();
+    target.name='Blink';g.morphAttributes.position=[target];
+    if(['Iris','Pupil','Glint','Second glint','Star glint','Heart glint','Spiral'].includes(mesh.name)||type==='dot'){
+      for(const sign of [1,-1]){
+        const dest=base.clone();
+        for(let i=0;i<base.count;i++){
+          const X=base.getX(i),Y=base.getY(i),Z=base.getZ(i);
+          const dx=side*(X-side*cx)/scale,dy=(Y-cy)/scale;
+          const u=dx*Math.cos(angle)+dy*Math.sin(angle),v=dy*Math.cos(angle)-dx*Math.sin(angle);
+          const free=type==='dot'||type==='spiral';
+          const x=free?u+sign*side*.04:T.MathUtils.clamp(u+sign*side*w*.32,-w,w);
+          dest.setXYZ(i,...project(x,free?v:T.MathUtils.clamp(v,lo(x),hi(x)),Z-depth(X,Y)));
+        }
+        dest.name=sign===1?'LookLeft':'LookRight';g.morphAttributes.position.push(dest);
+      }
+    }
+    mesh.updateMorphTargets();
     mesh.name='Eye_'+(side>0?'L':'R')+'_'+index;
   }
 

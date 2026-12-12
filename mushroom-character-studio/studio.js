@@ -1,17 +1,18 @@
+import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=wing11';
+import {readProject} from './project.js?v=blend12';
 import {editor} from './ink.js?v=step5';
 import {themes,catalog} from './wardrobe.js?v=yokai8';
-import {autoRig,poses,motions} from './rig.js?v=wing11';
+import {autoRig,poses,motions} from './rig.js?v=blend12';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=wing11';
+import {defaults,character,disposeCharacter} from './character.js?v=blend12';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js';
-import {panels} from './options.js?v=fit10';
+import {panels} from './options.js?v=blend12';
 
 const roundChibi = {
   face: 'dumpling',
@@ -36,7 +37,9 @@ const canvas=document.querySelector('canvas');
 function start(){
   const layer=canvas;
   const emotion=byId('emotion'),angle=byId('light');
-  for(const name of Object.keys(expressions))emotion.add(new Option(name,name));
+  for(const [key,label] of Object.entries(presets)){
+    const option=new Option(label,key);option.disabled=key==='Mix';emotion.add(option);
+  }
   let keyLight;
   const context=layer.getContext('webgl2',{antialias:true,alpha:true});
   const renderer=context ? new T.WebGLRenderer({canvas:layer,context,alpha:true}) : new SoftwareRenderer(layer);
@@ -79,7 +82,7 @@ function start(){
     const elapsed=Math.max(0,Math.min(1/24,(now-lastTime)/1000));lastTime=now;
     const before=mixer.existingAction(clip).time;
     mixer.update(elapsed);
-    if(playing || Math.abs(before-clip.duration*.54)<.32)draw();
+    if(playing || state.Talk || Math.abs(before-clip.duration*.54)<.32)draw();
     frame=requestAnimationFrame(tick);
   }
   function playback(on){
@@ -91,7 +94,7 @@ function start(){
     mixer.stopAllAction();mixer.uncacheRoot(model);
     const name=motion.value||pose.value;
     left.disabled=right.disabled=armClearance.disabled=armSpread.disabled=name==='A-pose'||name==='T-pose';
-    clip=rig.clip(name,rigSettings());
+    clip=rig.clip(name,{...rigSettings(),bakeFace:false});
     const action=mixer.clipAction(clip);
     action.play();
     action.time=time;
@@ -110,6 +113,7 @@ function start(){
     const a=Number(angle.value)*Math.PI/180;
     keyLight.position.set(Math.sin(a)*6,5,Math.cos(a)*6);
     renderer.angle=a;
+    if(clip)rig.updateFace(state,mixer.existingAction(clip)?.time||0,clip.duration);
     renderer.render(scene,camera);
     // Keep the preview shadow outside the GPU buffer and the transparent PNG.
     const floor=new T.Vector3(0,0,0).project(camera);
@@ -119,7 +123,7 @@ function start(){
     if(canvas.dataset.shadow!==shadow){canvas.style.backgroundImage=shadow;canvas.dataset.shadow=shadow}
   }
   angle.oninput=draw;
-  emotion.onchange=()=>{editFeature('expression',emotion.value);controls();closeUp=true;rebuild();setView(0);};
+  emotion.onchange=()=>{applyPreset(state,emotion.value);controls();closeUp=true;setView(0);draw()};
   orbit.addEventListener('change',draw);
   new ResizeObserver(()=>{
     const {width,height}=canvas.getBoundingClientRect();
@@ -147,23 +151,21 @@ function start(){
       state.blushOverride=value;
       return;
     }
-    const expression=expressions[state.expression];
-    if(Object.hasOwn(expression,key)){
-      Object.assign(state,expression);
-      state.expression='Custom';
-      emotion.value='Custom';
-      // Wink is a pose detail rather than a feature picker value.
-      delete state.wink;
-    }
     state[key]=value;
-    if(key==='expression'){
-      delete state.blushOverride;
-      emotion.value=value;
-    }
   }
   function controls(){
     tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
     const area=byId('panel');area.replaceChildren();
+    if(panels[active][0]==='Expressions'){
+      const box=document.createElement('fieldset'),legend=document.createElement('legend'),row=document.createElement('div');
+      legend.textContent='Blend Shapes';row.className='hair-filters';box.append(legend,row);area.append(box);
+      for(const [key,label] of Object.entries(presets)){
+        if(key==='Mix')continue;
+        const btn=button(label,row,()=>{applyPreset(state,key);emotion.value=key;controls();draw()});
+        btn.setAttribute('aria-pressed',key===state.expression);
+      }
+      const hint=document.createElement('p');hint.textContent='Mix sliders on your current face. Base Face resets only these sliders. Talk cycles through vowels.';box.append(hint);
+    }
     if(panels[active][0]==='Face Draw')return editor(area,state,()=>rebuild(mixer.time));
     if(panels[active][0]==='Skin details'){
       const clear=button('Clear skin details',area,()=>{
@@ -185,6 +187,10 @@ function start(){
         row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];
         input.setAttribute('aria-label',label);val.textContent=state[key];row.append(label,val,input);area.append(row);
         input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=input.value;rebuild();};
+        if(Object.hasOwn(channels,key))input.oninput=()=>{
+          state[key]=+input.value;val.textContent=input.value;emotion.value=state.expression='Mix';
+          area.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));draw();
+        };
         if(key.startsWith('mole')&&state.mole==='off')input.disabled=true;
       }else{
         const group=document.createElement('fieldset'),legend=document.createElement('legend'),row=document.createElement('div');
@@ -237,6 +243,7 @@ function start(){
     
     delete state.blushOverride;delete state.ink;
     for(const [,,fields] of panels)for(const field of fields){
+      if(Object.hasOwn(channels,field.key)){state[field.key]=0;continue}
       const keys=Object.keys(field.values||{});
       state[field.key]=field.kind==='range'?Math.round(Math.random()*100):keys[Math.floor(Math.random()*keys.length)];
     }

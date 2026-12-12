@@ -2,7 +2,7 @@ import {styles} from './beard.js?v=paint3';
 import {labels,colors} from './wardrobe.js?v=yokai8';
 import {faceNames} from './faces.js';
 import {eyeNames,noseNames} from './features.js';
-import {expressions} from './retro.js';
+import {controls} from './blend.js';
 import {hairNames} from './hairstyles.js';
 import {browNames} from './brows.js';
 import {glassesNames} from './glasses.js';
@@ -25,7 +25,7 @@ export const panels=[
  pick('mouth','Mouth shape',{smile:'Smile',neutral:'Neutral',pout:'Pout',open:'Open',gasp:'Gasp',cat:'Cat smile',grin:'Toothy grin',wavy:'Wavy'}),
  range('browY','Brow height'),range('mouthY','Mouth height'),range('mouthWidth','Mouth width')]],
  ['Expressions','☺',[
- pick('expression','Expression',Object.fromEntries(Object.keys(expressions).map(name=>[name,name]))) ]],
+ ...Object.entries(controls).map(([key,label])=>range(key,label)) ]],
  ['Skin details','∴',[
  pick('freckles','Freckles',{off:'No freckles',light:'Light',many:'Dense'}),
  pick('mole','Beauty mark',{off:'No beauty mark',left:'Left cheek',right:'Right cheek',lip:'Beside lips',eye:'Under eye'}),

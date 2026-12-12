@@ -1,0 +1,82 @@
+import * as T from 'three';
+export const vowels=['A','E','I','O','U'];
+export const controls={Blink:'Close eyes',LookLeft:'Look left',LookRight:'Look right',Smile:'Smile',JawOpen:'Open mouth',Talk:'Talk',...Object.fromEntries(vowels.map(v=>[v,v]))};
+export const presets={Custom:'Base Face',...controls,Mix:'Custom mix'};
+export function applyPreset(s,name){
+ if(name==='Mix')return;
+ for(const k in controls)s[k]=k===name?100:0;
+ s.expression=name;
+}
+export function faceWeights(s,t,duration){
+ const w={};for(const k in controls)w[k]=(s[k]||0)/100;
+ const blink=Math.min(1,Math.max(0,(.103-Math.abs(t-duration*.54))/.08));
+ w.Blink+=blink*(1-w.Blink);
+ const gaze=(w.LookLeft-w.LookRight)*(1-w.Blink);
+ w.LookLeft=Math.max(0,gaze);w.LookRight=Math.max(0,-gaze);
+ const f=t/duration*5*Math.max(1,Math.round(duration/1.65));
+ const syllable=Math.floor(f)%5;
+ w[vowels[syllable]]+=w.Talk*Math.sin(Math.PI*f)**2;
+ const sum=Math.max(1,vowels.reduce((n,v)=>n+w[v],w.JawOpen));
+ for(const k of [...vowels,'JawOpen'])w[k]/=sum;
+ return w;
+}
+export function setFace(meshes,w){
+ for(const m of meshes)for(const [key,i] of Object.entries(m.morphTargetDictionary))m.morphTargetInfluences[i]=w[key]||0;
+}
+function morph(mesh,key,fn){
+ const g=mesh.geometry,p=g.attributes.position.clone();
+ for(let i=0;i<p.count;i++)p.setXYZ(i,...fn(p.getX(i),p.getY(i),p.getZ(i),i));
+ p.name=key;(g.morphAttributes.position??=[]).push(p);
+}
+export function gazeInk(mesh,depth){
+ for(const sign of [-1,1])morph(mesh,sign<0?'LookRight':'LookLeft',(x,y,z)=>{
+  const X=x+sign*.038;return [X,y,z+depth(X,y)-depth(x,y)];
+ });
+ mesh.updateMorphTargets();
+}
+export function mouthRig(head,first,depth,width,cy,dark){
+ const parts=head.children.slice(first);
+ const solid=parts[0].name==='Mouth cavity';
+ const size=solid?parts[0].scale.x:width;
+ const height=solid?parts[0].scale.y:.074;
+ // Bake the existing local offsets into the neutral vertices once.
+ for(const m of parts){
+  m.updateMatrix();m.geometry.applyMatrix4(m.matrix);
+  m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.setScalar(1);
+ }
+ let sheet;
+ if(!solid){
+  const g=new T.PlaneGeometry(2,2,48,10),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i)*width;
+   p.setXYZ(i,x,cy,depth(x,cy)-.003);
+  }
+  sheet=new T.Mesh(g,dark);head.add(sheet);parts.push(sheet);
+ }
+ const shapes={JawOpen:[.86,.095,.012],A:[.91,.111,.018],E:[1.12,.058,.042],I:[1.21,.029,.025],O:[.60,.092,0],U:[.43,.052,0]};
+ for(const [index,m] of parts.entries()){
+  m.name='Lip_'+index;
+  const span=Math.min(.26,Math.max(.105,width));
+  morph(m,'Smile',(x,y,z)=>{
+   const X=x*1.09,Y=y+.056*Math.min(1,(x/size)**2);
+   return [X,Y,z+depth(X,Y)-depth(x,y)];
+  });
+  for(const [name,[wide,h,bend]] of Object.entries(shapes)){
+   morph(m,name,(x,y,z,i)=>{
+    const u=T.MathUtils.clamp(x/size,-1,1),arc=Math.sqrt(1-u*u);
+    const X=x/size*span*wide,mid=cy-.24*h+bend*u*u;
+    if(m===sheet){
+     const Y=mid+(1-2*Math.floor(i/49)/10)*arc*h;
+     return [X,Y,depth(X,Y)+.009];
+    }
+    if(solid){
+     const Y=mid+(y-cy)*h/height;
+     return [X,Y,depth(X,Y)+z-depth(0,cy)];
+    }
+    const Y=mid+h*arc+(y-cy)*.18;
+    return [X,Y,depth(X,Y)+z-depth(x,y)+.006];
+   });
+  }
+  m.updateMorphTargets();
+ }
+}

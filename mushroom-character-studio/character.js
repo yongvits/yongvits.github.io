@@ -1,3 +1,4 @@
+import {controls,mouthRig,gazeInk} from './blend.js';
 import {dressSpirit} from './yokai.js?v=wing11';
 import {suit} from './kaiju.js?v=wing11';
 import {inkMesh} from './ink.js?v=save4';
@@ -7,13 +8,13 @@ import {tailoring,themes,skirts} from './wardrobe.js?v=yokai8';
 import {faceScale,crossSection} from './faces.js';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=save4';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=blend12';
 import {addHaircut} from './hairstyles.js?v=studio-tiles-1';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=studio-tiles-1';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=studio-tiles-1';
 import {drawGlasses} from './glasses.js';
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
-export const defaults = {yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72});
@@ -46,7 +47,8 @@ function scalp(parent,mat,state) {
   const m=new T.Mesh(g,mat); m.name='Hair cap'; parent.add(m);
 }
 export function character(state) {
-  state={...state,...expressions[state.expression],blush:skinBlush(state)};
+  state={...state,blush:state.blushOverride??state.blush};
+  state.expression='Custom';
   const root=new T.Group(); root.name='Mushroom Character';
   const skin=material(state.skin),hair=material(state.hairColor), iris=material(state.iris);
   const dark=material('#2b232a'),white=material('#fff4e5'), jersey=material('#5f78be'), collar=material('#465c97');
@@ -179,6 +181,7 @@ export function character(state) {
     if(!inkMesh(state,'eyeShape',side,skull,faceDepth,stroke,material))drawEye(skull,state,side,faceDepth,dark,white,iris);
     const eyeBox=new T.Box3();
     for(const eye of skull.children.slice(firstEyeMesh)){
+      if(eye.name.startsWith('Ink_'))gazeInk(eye,faceDepth);
       eye.geometry.computeBoundingBox();
       eyeBox.union(eye.geometry.boundingBox);
     }
@@ -230,6 +233,7 @@ export function character(state) {
     const sx=.79*crossSection(state.face,y-1.43,state.jaw);
     return .70*Math.sqrt(Math.max(.01,1-(x/sx)**2-(y-1.43)**2))+noseRelief(x,y,state);
   }
+  const firstLip=skull.children.length;
   const mouthShift=(state.mouthY-50)*.0018;
   const mw=.12+state.mouthWidth*.0018;
   const mouthY=1.06+mouthShift;
@@ -257,6 +261,7 @@ export function character(state) {
     });
     stroke(skull,'Mouth',lip,points,.015);
   }
+  mouthRig(skull,firstLip,faceDepth,mw,mouthY,dark);
   if(state.mole!=='off'){
     const [mx,my]={left:[.43,1.27],right:[-.43,1.27],lip:[.22,1.06],eye:[-.33,1.33]}[state.mole];
     const x=mx+(state.moleX-50)*.002,r=.016+state.moleSize*.00047;
@@ -328,6 +333,7 @@ export function character(state) {
     if(part.name==='Hair lengths')thickenHairSheet(part);
   }
   if(state.outfit in themes.Yokai)dressSpirit(body,skull,state,d,y,turned,sphere,material,stroke);
+  root.userData.faceWeights=Object.fromEntries(Object.keys(controls).map(k=>[k,state[k]]));
   return root;
 }
 export function disposeCharacter(root){

@@ -1,3 +1,4 @@
+import {faceWeights,setFace} from './blend.js';
 import {ground} from './ground.js?v=fluid7';
 import {gaits,gaitFrame} from './gait.js?v=fluid7';
 import * as T from 'three';
@@ -128,7 +129,9 @@ export function autoRig(root){
     arm.quaternion.premultiply(delta(upper,up));
     elbow.quaternion.copy(arm.quaternion).invert().multiply(delta(lower,low)).multiply(global);
   }
-  function clip(name,{armClearance=12,armSpread=0,leftArm=0,rightArm=0}={}){
+  const faceMeshes=head.children.filter(m=>m.morphTargetInfluences?.length);
+  const updateFace=(s,time,duration)=>setFace(faceMeshes,faceWeights(s,time,duration));
+  function clip(name,{armClearance=12,armSpread=0,leftArm=0,rightArm=0,bakeFace=true}={}){
     const duration=motions[name]||1,steps=motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
     const corrections=new Map(arms.map(({arm})=>[arm,[]]));
     const times=[],rotations=bones.map(()=>[]),offsets=[];
@@ -214,8 +217,6 @@ export function autoRig(root){
     const tracks=bones.map((b,i)=>new T.QuaternionKeyframeTrack(b.name+'.quaternion',times,rotations[i]));
     tracks.push(new T.VectorKeyframeTrack('Hips.position',times,offsets));
     bones.forEach(b=>b.rotation.set(0,0,0));hips.position.copy(hipPos);
-    const lids=head.children.filter(m=>m.morphTargetDictionary?.Blink===0);
-    if(!lids.length)return new T.AnimationClip(name,duration,tracks);
     // Repeat whole strides to avoid blinking once per foot cycle.
     const cycles=Math.max(1,Math.round(3.6/duration)),length=cycles*duration;
     for(const track of tracks){
@@ -228,10 +229,19 @@ export function autoRig(root){
       }
       track.times=new Float32Array(keys);track.values=new Float32Array(values);
     }
-    const at=length*.54;
-    for(const lid of lids)tracks.push(new T.NumberKeyframeTrack(lid.name+'.morphTargetInfluences',
-      [0,at-.09,at-.045,at,at+.035,at+.10,at+.18,length],[0,0,.38,1,1,.43,0,0]));
+    if(bakeFace){
+      const settings=root.userData.faceWeights;
+      const frames=Math.ceil(length*45);
+      const samples=Array.from({length:frames+1},(_,i)=>length*i/frames);
+      const weights=samples.map(t=>faceWeights(settings,t,length));
+      updateFace(settings,0,length);
+      for(const mesh of faceMeshes){
+        const keys=Object.keys(mesh.morphTargetDictionary);
+        const values=weights.flatMap(w=>keys.map(k=>w[k]));
+        tracks.push(new T.NumberKeyframeTrack(mesh.name+'.morphTargetInfluences',samples,values));
+      }
+    }
     return new T.AnimationClip(name,length,tracks);
   }
-  return {clip,skeleton};
+  return {clip,skeleton,updateFace};
 }
