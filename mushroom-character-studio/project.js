@@ -1,6 +1,6 @@
-import {panels} from './options.js?v=step5';
-import {defaults} from './character.js?v=step5';
-import {poses,motions} from './rig.js?v=step5';
+import {panels} from './options.js?v=monster6';
+import {defaults} from './character.js?v=monster6';
+import {poses,motions} from './rig.js?v=monster6';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -8,6 +8,7 @@ export function readProject(text){
  const {version,state,pose,motion,light,rig,playing}=JSON.parse(text);
  check(version==='Mushroom-1'&&poses.includes(pose)&&(motion===''||Object.hasOwn(motions,motion))&&range(light,-85,85));
  for(const [key,min] of Object.entries({armClearance:0,armSpread:-35,leftArm:-55,rightArm:-55}))check(range(rig[key],min,85));
+ if(['comet','bolt','moth','gear','jade','prism'].includes(state.outfit))state.outfit='tee';
  const clean={...defaults};
  for(const [,,fields] of panels)for(const {key,values,kind} of fields){
   const v=state[key];

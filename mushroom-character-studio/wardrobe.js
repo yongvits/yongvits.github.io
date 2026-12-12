@@ -2,8 +2,6 @@ import * as T from 'three';
 export const colors={'#28364d':'Midnight','#454852':'Graphite','#e9dfc7':'Ivory','#903d44':'Wine','#365b50':'Pine','#c89138':'Mustard','#54759a':'Denim','#846546':'Chestnut','#839070':'Olive','#e4af9a':'Peach','#477e88':'Teal','#b2b9c0':'Silver','#5f78be':'Indigo','#55938b':'Mint','#d37670':'Coral','#c1a253':'Ochre','#89679e':'Purple','#525363':'Charcoal','#926d56':'Brown','#738472':'Green','#a77988':'Pink'};
 const [navy,grey,cream,red,green,gold,blue,brown,olive,pink,teal,silver]=Object.keys(colors);
 export const themes={
- 'Cartoon Heroes':{
- comet:['Comet Courier',blue,navy,gold],bolt:['Volt Racer',red,grey,cream],moth:['Moon Moth',navy,teal,pink],gear:['Gear Pilot',gold,grey,navy],jade:['Jade Guardian',green,navy,gold],prism:['Prism Knight',silver,blue,teal]},
  Kaiju:{
  lava:['Lava Beetle',grey,red,'#ff7835'],reef:['Reef Dragon',teal,blue,cream],thorn:['Thornback',green,olive,gold],crab:['Crimson Crab',red,brown,cream],frost:['Frost Yeti',silver,navy,blue],bat:['Cave Glider',navy,grey,'#bb8cd4']},
  'Office ’80s':{
@@ -79,50 +77,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
    const base=rings[2][0];
    turned('Pleated skirt',material(s.pants),[[0,.48],[base*1.19,.48],[base*1.19,.51],[base*1.02,.75],[0,.76]].map(([r,h])=>[r,y(h)]),.74*depth);
  }
- const hero=id in themes['Cartoon Heroes'],beast=id in themes.Kaiju;
- if(hero||beast){
-   const detail=material(accent),base=material(s.shirt);
-   function piece(name,geometry,mat,x,h,z,tilt=0){
-     const part=new T.Mesh(geometry,mat);part.name=name;part.position.set(x,y(h),z*depth);part.rotation.z=tilt;body.add(part);return part;
-   }
-   const shoulder=rings[7][0];
-   band(ink,.79,.072);panel(accent,.785,.87,-.21,.21,4);
-   if(hero){
-     vneck(accent,1.02,1.35);vneck(s.shirt,1.11,1.07,2);
-     for(const k of [-1,1]){
-       const pad=piece('Pauldron',new T.SphereGeometry(.135,16,10),id==='prism'?detail:base,k*shoulder,1.30,0,-k*.30);
-       pad.scale.set(1.28,.63,1.28);
-       if(id==='moth'||id==='jade'){
-         const fin=piece('Wing',new T.SphereGeometry(.2,16,10),detail,k*.43,1.16,-.22,-k*.88);
-         fin.scale.set(.64,1.84,.23);
-       }
-     }
-     const marks={comet:5,bolt:3,moth:4,gear:8,jade:6,prism:4};
-     const emblem=piece('Badge',new T.CylinderGeometry(.106,.106,.034,marks[id]),detail,0,1.17,radius(1.17)*.72+.04);
-     emblem.rotation.x=Math.PI/2;emblem.scale.z=.73;
-     if(id==='bolt'||id==='comet')panel(white,.88,1.28,t=>-.70+1.37*t,t=>-.55+1.37*t,3);
-     if(id==='gear'||id==='prism')for(let i=0;i<3;i++)band(accent,.9+i*.05,.022);
-   }else{
-     panel(accent,.87,1.32,t=>-.75+.29*t,t=>.75-.29*t);
-     for(let i=0;i<4;i++)panel(ink,.92+i*.09,.937+i*.09,-.52,.52,3);
-     for(const k of [-1,1]){
-       if(id==='bat'||id==='reef'){
-         const wing=piece('Glider fin',new T.ConeGeometry(.21,.67,4),detail,k*.45,1.16,-.21,-k*.94);
-         wing.scale.z=.29;
-       }else{
-         const pads=piece('Shell',new T.SphereGeometry(.17,20,12),id==='frost'?material(white):base,k*shoulder,1.28,0);
-         pads.scale.y=.72;
-         const n=id==='thorn'?3:id==='crab'?1:2;
-         for(let j=0;j<n;j++)piece('Horn',new T.ConeGeometry(.07,.16+j*.023,8),detail,k*(shoulder+.035+j*.062),1.385-j*.036,0,-k*(.4+j*.32));
-       }
-     }
-     if(id==='lava'||id==='thorn'||id==='reef')for(let i=0;i<4;i++){
-       const h=.84+i*.14;
-       const spine=piece('Back plate',new T.ConeGeometry(.095,.26,5),detail,0,h,-radius(h)*.72-.067);
-       spine.rotation.x=-1.12;
-     }
-   }
- }else if(['salary','bank','blazer','manager','prefect','commute'].includes(id)){
+ if(['salary','bank','blazer','manager','prefect','commute'].includes(id)){
    vneck(ink,1.0,.97);vneck(white,1.04,.72,2);tie();
    buttons(.14,2,gold);
    if(['manager','bank','commute'].includes(id))buttons(-.23,2,gold);

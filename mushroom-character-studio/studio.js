@@ -1,17 +1,17 @@
-import tiles from './tiles.js';
-import {readProject} from './project.js';
+import tiles from './tiles.js?v=monster6';
+import {readProject} from './project.js?v=monster6';
 import {editor} from './ink.js?v=step5';
-import {themes,catalog} from './wardrobe.js?v=step5';
-import {autoRig,poses,motions} from './rig.js?v=step5';
+import {themes,catalog} from './wardrobe.js?v=monster6';
+import {autoRig,poses,motions} from './rig.js?v=monster6';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=step5';
+import {defaults,character,disposeCharacter} from './character.js?v=monster6';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js';
-import {panels} from './options.js?v=step5';
+import {panels} from './options.js?v=monster6';
 
 const roundChibi = {
   face: 'dumpling',
@@ -149,7 +149,7 @@ function start(){
     const mark=document.createElement('span');mark.textContent=icon;mark.setAttribute('aria-hidden','true');b.prepend(mark);
     return b;
   });
-  let hairFilter='all',theme='Office ’80s';
+  let hairFilter='all',theme='Kaiju';
   function editFeature(key,value){
     if(state.ink)delete state.ink[key];
     if(key==='outfit')for(const k of ['accentColor','sleeveColor','shoeColor'])delete state[k];
@@ -187,6 +187,7 @@ function start(){
       clear.disabled=state.freckles==='off'&&state.mole==='off'&&skinBlush(state)==='off';
     }
     for(const {kind,key,label,values} of panels[active][2]){
+      if(key.startsWith('monster')&&!(state.outfit in themes.Kaiju))continue;
       if(kind==='range'){
         const row=document.createElement('label'),val=document.createElement('output'),input=document.createElement('input');
         row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];
@@ -256,7 +257,7 @@ function start(){
     camera.position.copy(orbit.target).add(v);orbit.update();
   }
   byId('zoomIn').onclick=()=>zoom(.85);byId('zoomOut').onclick=()=>zoom(1.18);
-  byId('reset').onclick=()=>{emotion.selectedIndex=0;angle.value=32;left.value=right.value=0;byId('leftArmValue').textContent=byId('rightArmValue').textContent='0°';armClearance.value=12;armValue.textContent='12°';armSpread.value=0;spreadValue.textContent='0°';theme='Office ’80s';state={...defaults,...roundChibi};pose.value='A-pose';motion.value='';playback(false);closeUp=false;setView(.13);refresh();byId('status').textContent='Defaults restored.';};
+  byId('reset').onclick=()=>{emotion.selectedIndex=0;angle.value=32;left.value=right.value=0;byId('leftArmValue').textContent=byId('rightArmValue').textContent='0°';armClearance.value=12;armValue.textContent='12°';armSpread.value=0;spreadValue.textContent='0°';theme='Kaiju';state={...defaults,...roundChibi};pose.value='A-pose';motion.value='';playback(false);closeUp=false;setView(.13);refresh();byId('status').textContent='Defaults restored.';};
   function download(blob,name){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);

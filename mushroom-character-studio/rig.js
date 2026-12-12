@@ -49,7 +49,8 @@ export function autoRig(root){
   const skeleton=new T.Skeleton(bones);
   for(const mesh of parts){
     const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);
-    const [a,b]=bindings.get(mesh)||[hips,spine];
+    const linked=mesh.userData.joint&&bones.find(b=>b.name===mesh.userData.joint);
+    const [a,b]=linked?[linked,linked]:bindings.get(mesh)||[hips,spine];
     const ia=bones.indexOf(a),ib=bones.indexOf(b),p=g.attributes.position;
     const indices=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4);
     const vector=positions[ib].clone().sub(positions[ia]),point=new T.Vector3();

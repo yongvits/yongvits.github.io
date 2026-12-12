@@ -1,7 +1,8 @@
+import {suit} from './kaiju.js';
 import {inkMesh} from './ink.js?v=save4';
 import {beard} from './beard.js?v=save4';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
-import {tailoring,themes,skirts} from './wardrobe.js?v=save4';
+import {tailoring,themes,skirts} from './wardrobe.js?v=monster6';
 import {faceScale,crossSection} from './faces.js';
 import * as T from 'three';
 
@@ -11,7 +12,7 @@ import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=studio
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=studio-tiles-1';
 import {drawGlasses} from './glasses.js';
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
-export const defaults = {expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72});
@@ -58,6 +59,7 @@ export function character(state) {
     const mesh=new T.Mesh(geometry,mat);
     mesh.name=name;mesh.scale.z=depth;body.add(mesh);return mesh;
   }
+  if(state.outfit in themes.Kaiju)suit(body,state,d,y,turned,sphere,material);else{
   const loose=state.outfit in themes['Street ’90s'];
   const sports=state.outfit in themes['PE & sports'];
   const shortLegs=['pe','relay','court'].includes(state.outfit);
@@ -119,6 +121,7 @@ export function character(state) {
     patch(-.83,.83,.746,1.085);patch(-.82,-.54,1.085,1.365);patch(.54,.82,1.085,1.365);
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();
     const bib=new T.Mesh(g,pants);bib.name='Bib';body.add(bib);
+  }
   }
   const neckHeight=y(1.45);
   const skull=new T.Group();root.add(skull);skull.name='Head assembly';
