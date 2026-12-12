@@ -1,19 +1,19 @@
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=fit16';
-import {editor} from './ink.js?v=fit16';
+import {readProject} from './project.js?v=anchor17';
+import {editor} from './ink.js?v=anchor17';
 import {themes,catalog} from './wardrobe.js?v=yokai8';
-import {autoRig,poses,motions} from './rig.js?v=fit16';
+import {autoRig,poses,motions} from './rig.js?v=anchor17';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=fit16';
+import {defaults,character,disposeCharacter} from './character.js?v=anchor17';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js';
-import {panels} from './options.js?v=fit16';
+import {panels} from './options.js?v=anchor17';
 
 const roundChibi = {
   face: 'dumpling',

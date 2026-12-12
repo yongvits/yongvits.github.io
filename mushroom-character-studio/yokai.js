@@ -17,6 +17,12 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
  id==='chochin'?[[0,.54],[H*.8,.54],[H,.63],[W*1.4,.81],[W*1.45,1.04],[S*1.27,1.26],[.27,1.375],[0,1.38]]:
  [[0,robe?.44:.58],[H*1.09,robe?.44:.58],[H,.74],[W,.93],[S,1.23],[S*.92,1.33],[.15,1.41],[0,1.41]];
  const torso=body.getObjectByName('Torso');body.remove(torso);torso.geometry.dispose();
+ if(id==='kasa'||id==='chochin'){
+   const i=profile.findIndex(q=>q[1]>.82);
+   const [a,b]=profile[i-1],[c,e]=profile[i];
+   profile.splice(i,0,[a+(c-a)*(.82-b)/(e-b),.82]);
+ }
+ body.userData.sleeveRadius=(robe?.17:.117)*armScale;
  turned('Torso',fabric,profile.map(([r,h])=>[r,y(h)]),.84*d.depth);
  const radius=h=>{
   const i=profile.findIndex(q=>q[1]>=h);
@@ -104,8 +110,19 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
    orb(ink,x,1.05,z+.099,.049,.048,.028);
    orb(ivory,x-.016,1.07,z+.124,.016,.012,.008);
   }
-  orb(ink,0,.8,depth(.8),.174,.055,.05);
-  const tongue=orb(red,.031,.722,depth(.8)+.041,.079,.134,.046,'Tongue');tongue.rotation.set(umbrella?-.42:.16,0,.24);
+  const mouth=orb(ink,0,.8,depth(.8)+.016,.174,.055,.056,'Hips');
+  mouth.name='Costume mouth';
+  // Model the tongue from its root, following the actual garment slope.
+  const tongue=orb(red,0,.8,mouth.position.z,1,1,1,'Tongue');
+  tongue.name='Costume tongue';
+  tongue.geometry.dispose();
+  const g=tongue.geometry=new T.SphereGeometry(1,28,24),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const t=(1-p.getY(i))/2,h=.8-.19*t;
+   const offset=.038+.057*(1-Math.exp(-7*t))+.025*t*t;
+   p.setXYZ(i,.045*t+.078*p.getX(i),y(h)-y(.8),Math.max(0,depth(h)-depth(.8))+offset+.032*p.getZ(i));
+  }
+  g.computeVertexNormals();
  }
  if(id==='kappa'||id==='tanuki'){
   orb(accent,0,.915,depth(.915)*.81,.287,.283,.154);

@@ -89,7 +89,8 @@ export function autoRig(root){
     });
   }
   const tongue=parts.find(m=>m.userData.joint==='Tongue');
-  if(tongue)secondary.push({bone:joint('Tongue',spine,center(tongue).add(new T.Vector3(0,.08,0))),type:'tongue'});
+  const mouthY=tongue&&center(tongue).y;
+  if(tongue)secondary.push({bone:joint('Tongue',hips,center(tongue)),type:'tongue'});
   const hairBindings=new Map();
   const atHead=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(head.matrixWorld);
   const headLocal=head.matrixWorld.clone().invert();
@@ -167,7 +168,7 @@ export function autoRig(root){
         continue;
       }
       const t=ia===ib?0:point.fromBufferAttribute(p,i).sub(positions[ia]).dot(vector)/vector.lengthSq();
-      const w=T.MathUtils.smoothstep(t,.72,1.28);
+      const w=tongue&&a===hips&&b===spine?T.MathUtils.smoothstep(p.getY(i),mouthY+.038,neck.y-.18):T.MathUtils.smoothstep(t,.72,1.28);
       indices[i*4]=ia;indices[i*4+1]=ib;weights[i*4]=1-w;weights[i*4+1]=w;
     }
     g.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
@@ -181,7 +182,8 @@ export function autoRig(root){
   function keepArmsClear({side,arm,elbow,palm},armClearance){
     if(!armClearance)return 0;
     initial.copy(arm.quaternion);
-    const padding=.035+armClearance*.0018;
+    if(body.userData.sleeveRadius)armClearance=Math.max(armClearance,30);
+    const padding=(body.userData.sleeveRadius||.035)+armClearance*.0018;
     const width=torso.max.x+padding,depth=torso.max.z+padding;
     const steps=Math.ceil(armClearance/2);
     const blocked=point=>point.y+positions[1].y>torso.min.y-.05&&point.y+positions[1].y<torso.max.y
@@ -267,7 +269,7 @@ export function autoRig(root){
           if(type==='tail')bone.rotation.set(.19*bounce*scale,.36*sway*scale,.14*sway*scale);
           if(type==='hair')bone.rotation.set(.082*bounce,0,.062*sway+side*.023*bounce);
           if(type==='ear')bone.rotation.set(.058*bounce,0,side*.095*bounce);
-          if(type==='tongue')bone.rotation.set(.18*bounce,0,.19*sway);
+          if(type==='tongue')bone.rotation.set(-.045+.061*bounce,0,.135*sway);
         }
       }
       for(const {sign,hinge,tip} of wings){

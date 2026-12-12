@@ -1,7 +1,7 @@
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk} from './blend.js';
-import {dressSpirit} from './yokai.js?v=fit16';
-import {suit} from './kaiju.js?v=fit16';
+import {dressSpirit} from './yokai.js?v=anchor17';
+import {suit} from './kaiju.js?v=anchor17';
 import {inkMesh} from './ink.js?v=profile13';
 import {beard} from './beard.js?v=save4';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
@@ -9,7 +9,7 @@ import {tailoring,themes,skirts} from './wardrobe.js?v=yokai8';
 import {faceScale,crossSection} from './faces.js';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=fit16';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=anchor17';
 import {addHaircut} from './hairstyles.js?v=studio-tiles-1';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=studio-tiles-1';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=studio-tiles-1';
