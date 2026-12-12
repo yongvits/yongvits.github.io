@@ -76,7 +76,7 @@ export function drawEye(head,s,side,depth,ink,white,iris){
   })[type]||[.184,.098,.070,.82];
   const contour=x=>Math.max(0,1-(x/w)**2)**power,hi=x=>top*contour(x),lo=x=>-bottom*contour(x);
   const line=(name,path,r)=>pen(head,name,ink,project,path,r,.013);
-  const lash=(x,y)=>line('Lash',t=>[x+.039*t,y+.034*t],.008);
+  const lash=(x,y)=>s.lashStyle==='auto'&&line('Lash',t=>[x+.039*t,y+.034*t],.008);
   if(type==='closed'||type==='smileLash'){
     line('Smile lid',t=>[(2*t-1)*w,.054*Math.sin(t*Math.PI)-.011],.017);
     if(type==='smileLash')lash(.15,.012);return;

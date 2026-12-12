@@ -1,6 +1,7 @@
+import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=secondary14';
+import {readProject} from './project.js?v=lash15';
 import {editor} from './ink.js?v=secondary14';
 import {themes,catalog} from './wardrobe.js?v=yokai8';
 import {autoRig,poses,motions} from './rig.js?v=secondary14';
@@ -8,11 +9,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=secondary14';
+import {defaults,character,disposeCharacter} from './character.js?v=lash15';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js';
-import {panels} from './options.js?v=secondary14';
+import {panels} from './options.js?v=lash15';
 
 const roundChibi = {
   face: 'dumpling',
@@ -229,7 +230,7 @@ function start(){
             Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
           });
           if(kind==='pick'){
-            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;img.src=tiles[key+'-'+value];
+            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;img.src=key==='lashStyle'?lashIcon(value):tiles[key+'-'+value];
             
             b.prepend(img);
           }

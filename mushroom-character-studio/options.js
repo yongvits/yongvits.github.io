@@ -1,3 +1,4 @@
+import {lashNames} from './lashes.js';
 import {styles} from './beard.js?v=paint3';
 import {labels,colors} from './wardrobe.js?v=yokai8';
 import {faceNames} from './faces.js';
@@ -17,6 +18,7 @@ export const panels=[
  palette('skin','Skin tone',{'#f4c7a8':'Light','#df9d77':'Peach','#bc805d':'Honey','#8a583e':'Tan','#593a32':'Deep'})]],
  ['Eyes','◌',[
  pick('eyeShape','Eye shape',eyeNames),
+ pick('lashStyle','Eyelashes',lashNames),range('lashLength','Lash length'),range('lashWeight','Lash thickness'),
  pick('pupil','Pupil shape',{round:'Round',slit:'Slender',wide:'Large'}),
  range('eyes','Eye size'),range('eyeAngle','Eye tilt'),range('spacing','Eye spacing'),range('eyeY','Eye height'),
  palette('iris','Eye color',{'#382b28':'Espresso','#48796c':'Green','#563c31':'Brown','#7194b0':'Blue','#82729a':'Purple','#c18a3e':'Amber'})]],
