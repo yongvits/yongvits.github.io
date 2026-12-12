@@ -52,7 +52,9 @@ function start(){
     const light=new T.DirectionalLight(0xfff2ea,power);if(x>0)keyLight=light;light.position.set(x,y,z);scene.add(light);
   }
   const orbit=new OrbitControls(camera,canvas);
-  orbit.enablePan=false;orbit.minDistance=3;orbit.maxDistance=9;
+  orbit.enablePan=true;
+  orbit.screenSpacePanning=true;
+  orbit.touches={ONE:T.TOUCH.ROTATE,TWO:T.TOUCH.DOLLY_PAN};
   orbit.minPolarAngle=.22;orbit.maxPolarAngle=Math.PI*.78;
   let closeUp=false;
   function setView(angle){
