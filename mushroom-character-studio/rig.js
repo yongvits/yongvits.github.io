@@ -121,10 +121,29 @@ export function autoRig(root){
     }
     parts.push(m);hairBindings.set(m,locks.get(key));
   }
+  // Bind only after all accessory joints have their world-space rest transforms.
+  root.updateMatrixWorld(true);
+  const tubes=new Map();
+  for(const [key,points] of tails){
+    const nodes=parts.filter(m=>m.userData.joint?.startsWith('Tail_'+key+'_')&&m.name==='Cat tail');
+    if(!nodes.length)continue;
+    const curve=new T.CatmullRomCurve3(points);
+    const radius=new T.Box3().setFromObject(nodes[0]).getSize(new T.Vector3()).x*.50;
+    const tube=new T.TubeGeometry(curve,64,radius,14,false);
+    const chain=nodes.map(m=>bones.findIndex(b=>b.name===m.userData.joint));
+    const split=Math.round(curve.getLengths(64)[54]/curve.getLength()*64)*14*6;
+    for(const [start,end,mat] of [[0,split,nodes[0].material],[split,tube.index.count,nodes.at(-1).material]]){
+      const g=tube.clone();g.setIndex(Array.from(tube.index.array.slice(start,end)));
+      const mesh=new T.Mesh(g,mat);mesh.name='Nekomata tail '+key;
+      parts.push(mesh);tubes.set(mesh,{chain,curve});
+    }
+    tube.dispose();
+    for(const m of nodes.slice(1,-1)){parts.splice(parts.indexOf(m),1);m.geometry.dispose();}
+  }
   const skeleton=new T.Skeleton(bones);
   for(const mesh of parts){
     if(mesh.parent===head)head.remove(mesh);
-    const lock=hairBindings.get(mesh);
+    const lock=hairBindings.get(mesh),tube=tubes.get(mesh);
     const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);
     const linked=!bindings.has(mesh)&&mesh.userData.joint&&bones.find(b=>b.name===mesh.userData.joint);
     const [a,b]=linked?[linked,linked]:bindings.get(mesh)||[hips,spine];
@@ -132,6 +151,14 @@ export function autoRig(root){
     const indices=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4);
     const vector=positions[ib].clone().sub(positions[ia]),point=new T.Vector3();
     for(let i=0;i<p.count;i++){
+      if(tube){
+        const {chain,curve}=tube;
+        const f=curve.getUtoTmapping(g.attributes.uv.getX(i))*(chain.length-1);
+        const j=Math.min(chain.length-2,Math.floor(f));
+        indices[i*4]=chain[j];indices[i*4+1]=chain[j+1];
+        weights[i*4]=1-(f-j);weights[i*4+1]=f-j;
+        continue;
+      }
       if(lock){
         const distance=lock.top-point.fromBufferAttribute(p,i).applyMatrix4(headLocal).y;
         const base=T.MathUtils.smoothstep(distance,0,.48),end=T.MathUtils.smoothstep(distance,.48,1);

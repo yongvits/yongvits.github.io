@@ -105,7 +105,7 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
    orb(ivory,x-.016,1.07,z+.124,.016,.012,.008);
   }
   orb(ink,0,.8,depth(.8),.174,.055,.05);
-  orb(red,.044,.707,depth(.7)+.07,.079,.134,.046,'Tongue').rotation.z=.28;
+  const tongue=orb(red,.031,.722,depth(.8)+.041,.079,.134,.046,'Tongue');tongue.rotation.set(umbrella?-.42:.16,0,.24);
  }
  if(id==='kappa'||id==='tanuki'){
   orb(accent,0,.915,depth(.915)*.81,.287,.283,.154);
@@ -123,10 +123,11 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
    const a=count===1?.82:(i/(count-1)-.5)*2;
    for(let j=0;j<=16;j++){
     const t=j/16,fox=id==='kitsune',cat=id==='neko';
-    const r=fox?.079+.11*Math.sin(t*Math.PI)-.055*t:cat?.07:.175;
+    const r=fox?.079+.11*Math.sin(t*Math.PI)-.022*t:cat?.07:.175;
     const x=a*(.16+.83*Math.sin(t*1.74))+(cat?.12*Math.sin(7*t):0);
     const h=.72+(fox?1.18-.56*Math.abs(a):cat?.58:.17)*t-.21*Math.sin(t*3);
     const tuft=orb(fox?(j>12?ivory:accent):cat?(j>13?ivory:ink):(j%6<3?contrast:fabric),x,h,-depth(.74)*.71-.61*t,r,r,r,'Tail_'+i+'_'+j);
+    if(cat)tuft.name='Cat tail';
     tuft.geometry.dispose();tuft.geometry=new T.SphereGeometry(1,14,10);
    }
   }
