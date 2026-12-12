@@ -46,7 +46,7 @@ export function suit(body,s,d,y,turned,sphere,mat){
    spike(trim,[X,H*.68/sy,z+P*.34],[toe*.019,-H*.13/sy,P*.82],P*.24,foot);
   }
   const start=new T.Vector3(sign*shoulder*.87,y(1.29),0),dir=new T.Vector3(sign*.643,-.766,0);
-  const length=reach*(y(1.316)-y(.68))*sy;
+  const length=reach*(.6+s.armLength*.008)*(y(1.316)-y(.68))*sy;
   const sleeve=turned('Arm.'+side,arms,[[0,-.085],[r*.83,-.04],[r,.08],[r,.24],[r*.74,.46],[w*.84,.54],[w,.72],[w*.89,.88],[w*.63,1],[0,1]].map(([R,t])=>[R*arm,t*length]),1);
   sleeve.position.copy(start);
   sleeve.geometry.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir)).scale(1/sx,1/sy,1/sz);

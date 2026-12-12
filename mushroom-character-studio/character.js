@@ -1,5 +1,5 @@
 import {dressSpirit} from './yokai.js';
-import {suit} from './kaiju.js';
+import {suit} from './kaiju.js?v=reach9';
 import {inkMesh} from './ink.js?v=save4';
 import {beard} from './beard.js?v=save4';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
@@ -13,7 +13,7 @@ import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=studio
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=studio-tiles-1';
 import {drawGlasses} from './glasses.js';
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
-export const defaults = {monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72});
@@ -91,9 +91,10 @@ export function character(state) {
     const start=new T.Vector3(side*shoulder*.86,y(1.316),0);
     const suffix=side>0?'.L':'.R';
     const angle=40*Math.PI/180;
-    const worldLength=(y(1.316)-y(.68))*body.scale.y;
+    const baseLength=(y(1.316)-y(.68))*body.scale.y;
+    const worldLength=baseLength*(state.outfit in themes.Yokai ? .6+state.armLength*.008 : 1);
     const end=start.clone().add(new T.Vector3(side*Math.sin(angle)*worldLength/body.scale.x,-Math.cos(angle)*worldLength/body.scale.y,.012));
-    const axis=end.clone().sub(start),len=worldLength,f=clamp(len/.929,.84,1.17),r=(loose?.114:.082)*f;
+    const axis=end.clone().sub(start),len=worldLength,f=clamp(baseLength/.929,.84,1.17),r=(loose?.114:.082)*f;
     const arm=turned('Arm'+suffix,sleeveMat,[[0,0],[r*.71,.015*len],[r,.075*len],[r,.33*len],
       [r*.94,.46*len],[r*.93,.5*len],[r*.92,.54*len],[r*.85,.79*len],[r*.80,.98*len],[r*.74,len],[0,len]],1.04);
     arm.position.copy(start);arm.scale.z=1;
