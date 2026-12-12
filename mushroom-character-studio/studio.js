@@ -1,0 +1,387 @@
+import tiles from './tiles.js';
+import {readProject} from './project.js';
+import {editor} from './ink.js?v=step5';
+import {themes,catalog} from './wardrobe.js?v=step5';
+import {autoRig,poses,motions} from './rig.js?v=step5';
+import * as T from 'three';
+import {SoftwareRenderer} from './software-renderer.js';
+import {OrbitControls} from './vendor/OrbitControls.js';
+import {GLTFExporter} from './vendor/GLTFExporter.js';
+import {defaults,character,disposeCharacter} from './character.js?v=step5';
+const byId=id=>document.getElementById(id);
+import {dimensions,vertical,bodyHeightScale} from './shaping.js';
+import {hairGroups} from './hairstyles.js';
+import {panels} from './options.js?v=step5';
+
+const roundChibi = {
+  face: 'dumpling',
+  jaw: 86,
+  eyeShape: 'oval',
+  eyeY: 13,
+  eyes: 30,
+  spacing: 64,
+  eyeAngle: 50,
+  pupil: 'wide',
+  browY: 34,
+  noseType: 'bead',
+  nose: 22,
+  noseY: 24,
+  mouthWidth: 17,
+  blush: 'flush',
+  mouthY: 25
+};
+import {expressions,skinBlush,headSize} from './retro.js?v=clean-skin-1';
+let state={...defaults,...roundChibi};
+const canvas=document.querySelector('canvas');
+function start(){
+  const layer=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  const emotion=byId('emotion'),angle=byId('light');
+  for(const name of Object.keys(expressions))emotion.add(new Option(name,name));
+  let keyLight;
+  const context=layer.getContext('webgl2',{antialias:true,alpha:true});
+  const renderer=context ? new T.WebGLRenderer({canvas:layer,context,alpha:true}) : new SoftwareRenderer(layer);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+  const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.1,100);
+  scene.add(new T.HemisphereLight(0xfff3eb,0xb3accc,2.05));
+  for(const [x,y,z,power] of [[3,6,5,2.7],[-4,3,-3,2]]){
+    const light=new T.DirectionalLight(0xfff2ea,power);if(x>0)keyLight=light;light.position.set(x,y,z);scene.add(light);
+  }
+  const orbit=new OrbitControls(camera,canvas);
+  orbit.enablePan=false;orbit.minDistance=3;orbit.maxDistance=9;
+  orbit.minPolarAngle=.22;orbit.maxPolarAngle=Math.PI*.78;
+  let closeUp=false;
+  function setView(angle){
+    const narrow=Math.max(1, .72/camera.aspect);
+    const bodyHeight=bodyHeightScale(state),headScale=headSize(state);
+    const top=vertical(1.45,dimensions(state))*bodyHeight+2.13*headScale;
+    orbit.target.set(0,closeUp?top-.96*headScale:top/2,0);
+    const r=(closeUp?4.25*headScale:top*2.10)*narrow;
+    camera.position.set(Math.sin(angle)*r,orbit.target.y+.14,Math.cos(angle)*r);orbit.update();
+    byId('frame').textContent=closeUp?'Full body':'Face view';
+  }
+  orbit.minDistance=.4;orbit.maxDistance=17;
+  let model,rig,mixer,clip,playing=false,frame,lastTime;
+  const pose=byId('pose'),motion=byId('motion'),play=byId('play');
+  const armClearance=byId('armClearance'),armValue=byId('armClearanceValue');
+  const armSpread=byId('armSpread'),spreadValue=byId('armSpreadValue');
+  const left=byId('leftArm'),right=byId('rightArm');
+  const rigSettings=()=>({leftArm:+left.value,rightArm:+right.value,armClearance:Number(armClearance.value),armSpread:Number(armSpread.value)});
+  left.oninput=right.oninput=armClearance.oninput=armSpread.oninput=()=>{
+    for(const el of [left,right])byId(el.id+'Value').textContent=el.value+'°';
+    armValue.textContent=armClearance.value+'°';
+    spreadValue.textContent=armSpread.value+'°';
+    animate(playing,mixer.existingAction(clip)?.time??0);
+  };
+  poses.forEach(name=>pose.add(new Option(name,name)));
+  motion.add(new Option('None',''));
+  Object.keys(motions).forEach(name=>motion.add(new Option(name,name)));
+  function tick(now){
+    const elapsed=Math.min(.1,(now-lastTime)/1000);lastTime=now;
+    const before=mixer.existingAction(clip).time;
+    mixer.update(elapsed);
+    if(playing || Math.abs(before-clip.duration*.54)<.32)draw();
+    frame=requestAnimationFrame(tick);
+  }
+  function playback(on){
+    cancelAnimationFrame(frame);playing=on;play.disabled=!motion.value;
+    play.textContent=on?'Pause':'Play';
+    if(on||!motion.value){lastTime=performance.now();frame=requestAnimationFrame(tick);}
+  }
+  function animate(on, time=0){
+    mixer.stopAllAction();mixer.uncacheRoot(model);
+    const name=motion.value||pose.value;
+    left.disabled=right.disabled=armClearance.disabled=armSpread.disabled=name==='A-pose'||name==='T-pose';
+    clip=rig.clip(name,rigSettings());
+    const action=mixer.clipAction(clip);
+    action.play();
+    action.time=time;
+    mixer.update(0);playback(on);draw();
+  }
+  pose.onchange=()=>{motion.value='';closeUp=false;setView(0);animate(false);};
+  motion.onchange=()=>{closeUp=false;setView(orbit.getAzimuthalAngle());animate(Boolean(motion.value));};
+  play.onclick=()=>playback(!playing);
+  function rebuild(time=0){
+    if(model){mixer.stopAllAction();rig.skeleton.dispose();scene.remove(model);disposeCharacter(model);}
+    model=character(state);rig=autoRig(model);scene.add(model);mixer=new T.AnimationMixer(model);
+    animate(playing,time);
+  }
+  function draw(showGround=true){
+    if(!model)return;
+    const a=Number(angle.value)*Math.PI/180;
+    keyLight.position.set(Math.sin(a)*6,5,Math.cos(a)*6);
+    renderer.angle=a;
+    renderer.render(scene,camera);
+    const {width:w,height:h}=layer;
+    if(!w||!h)return;
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    ctx.clearRect(0,0,w,h);
+    if(showGround&&!closeUp){
+      ctx.fillStyle='rgba(42,37,54,.043)';
+      for(let r=.25;r<.84;r+=.12){
+        ctx.beginPath();
+        for(let j=0;j<=48;j++){
+          const v=new T.Vector3(r*Math.cos(j*Math.PI/24),0,r*.65*Math.sin(j*Math.PI/24)).project(camera);
+          ctx.lineTo((v.x+1)*w/2,(1-v.y)*h/2);
+        }
+        ctx.fill();
+      }
+    }
+    ctx.drawImage(layer,0,0);
+  }
+  angle.oninput=draw;
+  emotion.onchange=()=>{editFeature('expression',emotion.value);controls();closeUp=true;rebuild();setView(0);};
+  orbit.addEventListener('change',draw);
+  new ResizeObserver(()=>{
+    const {width,height}=canvas.getBoundingClientRect();
+    renderer.setSize(width,height,false);camera.aspect=width/Math.max(height,1);
+    camera.updateProjectionMatrix();setView(orbit.getAzimuthalAngle());draw();
+  }).observe(canvas);
+  let active=panels.findIndex(panel=>panel[2].some(f=>f.key==='outfit'));
+  function button(text,parent,onClick){
+    const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=onClick;
+    parent.append(b);return b;
+  }
+  function selectPanel(i){
+    active=i;closeUp=!panels[i][2].some(f=>['build','outfit'].includes(f.key));setView(0);controls();
+  }
+  const tabs=panels.map(([title,icon],i)=>{
+    const b=button(title,byId('categories'),()=>selectPanel(i));
+    const mark=document.createElement('span');mark.textContent=icon;mark.setAttribute('aria-hidden','true');b.prepend(mark);
+    return b;
+  });
+  let hairFilter='all',theme='Office ’80s';
+  function editFeature(key,value){
+    if(state.ink)delete state.ink[key];
+    if(key==='outfit')for(const k of ['accentColor','sleeveColor','shoeColor'])delete state[k];
+    if(key==='blush'){
+      state.blushOverride=value;
+      return;
+    }
+    const expression=expressions[state.expression];
+    if(Object.hasOwn(expression,key)){
+      Object.assign(state,expression);
+      state.expression='Custom';
+      emotion.value='Custom';
+      // Wink is a pose detail rather than a feature picker value.
+      delete state.wink;
+    }
+    state[key]=value;
+    if(key==='expression'){
+      delete state.blushOverride;
+      emotion.value=value;
+    }
+  }
+  function controls(){
+    tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
+    const area=byId('panel');area.replaceChildren();
+    if(panels[active][0]==='Face Draw')return editor(area,state,()=>rebuild(mixer.time));
+    if(panels[active][0]==='Skin details'){
+      const clear=button('Clear skin details',area,()=>{
+        state.freckles='off';
+        state.mole='off';
+        state.blushOverride='off';
+        controls();
+        rebuild(mixer.existingAction(clip)?.time??0);
+        area.querySelector('[data-key="freckles"][data-value="off"]')?.focus({preventScroll:true});
+      });
+      clear.disabled=state.freckles==='off'&&state.mole==='off'&&skinBlush(state)==='off';
+    }
+    for(const {kind,key,label,values} of panels[active][2]){
+      if(kind==='range'){
+        const row=document.createElement('label'),val=document.createElement('output'),input=document.createElement('input');
+        row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];
+        input.setAttribute('aria-label',label);val.textContent=state[key];row.append(label,val,input);area.append(row);
+        input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=input.value;rebuild();};
+        if(key.startsWith('mole')&&state.mole==='off')input.disabled=true;
+      }else{
+        const group=document.createElement('fieldset'),legend=document.createElement('legend'),row=document.createElement('div');
+        legend.textContent=label;group.append(legend,row);area.append(group);row.className=kind==='pick'?'choices tile-grid':'choices';
+        if(key==='hair'){
+          const filters=document.createElement('div');filters.className='hair-filters';
+          group.insertBefore(filters,row);
+          for(const [id,title] of Object.entries({all:'All',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'})){
+            const filter=button(title,filters,()=>{hairFilter=id;controls();});
+            filter.setAttribute('aria-pressed',hairFilter===id);
+          }
+        }
+        if(key==='outfit'){
+          const filters=document.createElement('div');filters.className='hair-filters';group.insertBefore(filters,row);
+          for(const title of ['All',...Object.keys(themes)]){
+            const filter=button(title,filters,()=>{theme=title;controls();});
+            filter.setAttribute('aria-pressed',theme===title);
+          }
+        }
+        if(kind==='color'){
+          const picker=document.createElement('input');picker.type='color';
+          picker.value=state[key]||({browColor:state.hairColor,beardColor:state.hairColor,lipColor:'#8e514d',shoeColor:'#423a48',sleeveColor:state.shirt,accentColor:catalog[state.outfit][3]})[key]||'#333333';
+          picker.setAttribute('aria-label','Custom '+label);picker.title='Custom '+label;
+          picker.onchange=()=>{editFeature(key,picker.value);controls();rebuild(mixer.time)};
+          row.append(picker);
+        }
+        const visible=key==='hair'&&hairFilter!=='all'?hairGroups[hairFilter]:values;
+        for(const [value,name] of Object.entries(visible)){
+          if(key==='outfit'&&theme!=='All'&&!(value in themes[theme]))continue;
+          const b=button(kind==='color'?'':name,row,()=>{
+            if(key==='outfit') [,state.shirt,state.pants]=catalog[value];
+            editFeature(key,value);controls();rebuild();
+            const buttons=area.querySelectorAll('button');
+            Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
+          });
+          if(kind==='pick'){
+            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;img.src=tiles[key+'-'+value];
+            
+            b.prepend(img);
+          }
+          b.dataset.key=key;b.dataset.value=value;b.setAttribute('aria-pressed',(key==='blush'?skinBlush(state):state[key])===value);
+          if(kind==='color'){b.className='swatch';b.style.background=value;b.setAttribute('aria-label',label+' '+name);b.title=name;}
+        }
+      }
+    }
+  }
+  function refresh(){controls();rebuild();}
+  byId('frame').onclick=()=>{closeUp=!closeUp;setView(orbit.getAzimuthalAngle());};
+  byId('shuffle').onclick=()=>{
+    
+    delete state.blushOverride;delete state.ink;
+    for(const [,,fields] of panels)for(const field of fields){
+      const keys=Object.keys(field.values||{});
+      state[field.key]=field.kind==='range'?Math.round(Math.random()*100):keys[Math.floor(Math.random()*keys.length)];
+    }
+    emotion.selectedIndex=0;state.expression='Custom';closeUp=false;setView(.12);refresh();byId('status').textContent='Character randomized.';
+  };
+  byId('front').onclick=()=>setView(0);byId('side').onclick=()=>setView(Math.PI/2);
+  function zoom(factor){
+    const v=camera.position.clone().sub(orbit.target);
+    v.setLength(T.MathUtils.clamp(v.length()*factor,orbit.minDistance,orbit.maxDistance));
+    camera.position.copy(orbit.target).add(v);orbit.update();
+  }
+  byId('zoomIn').onclick=()=>zoom(.85);byId('zoomOut').onclick=()=>zoom(1.18);
+  byId('reset').onclick=()=>{emotion.selectedIndex=0;angle.value=32;left.value=right.value=0;byId('leftArmValue').textContent=byId('rightArmValue').textContent='0°';armClearance.value=12;armValue.textContent='12°';armSpread.value=0;spreadValue.textContent='0°';theme='Office ’80s';state={...defaults,...roundChibi};pose.value='A-pose';motion.value='';playback(false);closeUp=false;setView(.13);refresh();byId('status').textContent='Defaults restored.';};
+  function download(blob,name){
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }
+  const file=byId('projectFile'),notice=byId('fileStatus');
+  const list=byId('savedList'),restore=byId('restoreCharacter'),backup=byId('downloadCharacter'),send=byId('shareCharacter');
+  const prefix='mushroom:character:';
+  let backupFile;
+  function listSaves(){
+    list.replaceChildren();
+    try{
+      for(const key of Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort().reverse())
+        list.add(new Option(new Date(+key.slice(prefix.length)).toLocaleString(),key));
+    }catch{}
+    restore.disabled=list.disabled=!list.length;
+    if(!list.length)list.add(new Option('No saved characters',''));
+  }
+  listSaves();
+  byId('saveCharacter').onclick=()=>{
+    const text=JSON.stringify({version:'Mushroom-1',state,rig:rigSettings(),pose:pose.value,motion:motion.value,light:+angle.value,playing});
+    const stamp=Date.now(),key=prefix+stamp;
+    try{
+      localStorage.setItem(key,text);
+      if(localStorage.getItem(key)!==text)throw Error();
+      listSaves();list.value=key;
+      notice.textContent='Saved in this browser. Use Load Character to reopen or download a backup.';
+    }catch{
+      notice.textContent='Browser storage unavailable or full. Save the JSON below to keep this character.';
+    }
+    backupFile=new File([text],'Mushroom-'+stamp+'.json',{type:'application/json'});
+    if(backup.href)URL.revokeObjectURL(backup.href);
+    backup.href=URL.createObjectURL(backupFile);backup.download=backupFile.name;
+    byId('backupActions').hidden=false;
+    send.hidden=!navigator.share;
+  };
+  send.onclick=async()=>{
+    try{await navigator.share({files:[backupFile]})}
+    catch(e){if(e.name!=='AbortError')notice.textContent='File sharing unavailable. Use Download JSON.'}
+  };
+  restore.onclick=()=>{
+    try{loadText(localStorage.getItem(list.value),list.selectedOptions[0].text)}
+    catch{notice.textContent='Could not open that browser save.'}
+  };
+  byId('loadCharacter').onclick=()=>file.click();
+  file.onchange=async()=>{
+    const source=file.files[0];if(!source)return;
+    file.value='';
+    try{loadText(await source.text(),source.name)}
+    catch{notice.textContent='Choose a valid Mushroom character JSON.'}
+  };
+  function loadText(text,name){
+      const data=readProject(text);
+      state=data.state;emotion.value=state.expression;angle.value=data.light;
+      pose.value=data.pose;motion.value=data.motion;
+      for(const el of [armClearance,armSpread,left,right]){
+        el.value=data.rig[el.id];byId(el.id+'Value').textContent=el.value+'°';
+      }
+      hairFilter='all';theme='All';playing=data.playing;
+      closeUp=false;setView(0);refresh();result.hidden=true;
+      byId('backupActions').hidden=true;notice.textContent='Loaded '+name;
+  };
+  byId('png').onclick=()=>{draw(false);canvas.toBlob(blob=>{
+    if(blob){download(blob,'mushroom-portrait.png');byId('status').textContent='Transparent PNG created.';}
+    else byId('status').textContent='Could not create the image. Please try again.';
+  },'image/png');draw();};
+  const exportButton=byId('glb'),result=byId('exportResult');
+  const save=byId('saveGlb'),share=byId('shareGlb'),status=byId('status');
+  let preparedFile;
+  share.onclick=async()=>{
+    try{
+      await navigator.share({files:[preparedFile]});
+    }catch(error){
+      if(error.name!=='AbortError')byId('saveInfo').textContent='Sharing unavailable. Tap Download GLB or open this page in Safari.';
+    }
+  };
+  exportButton.onclick=async()=>{
+    if(exportButton.disabled)return;
+    exportButton.disabled=true;
+    exportButton.textContent='Preparing…';
+    status.textContent='Building the rig and animation…';
+    result.hidden=true;
+    let copy,exportRig;
+    try{
+      const snapshot={...state},selected=motion.value||pose.value;
+      copy=character(snapshot);
+      exportRig=autoRig(copy);
+      const animations=[exportRig.clip(selected,rigSettings())];
+      const data=await new GLTFExporter().parseAsync(copy,{binary:true,animations,trs:true});
+      const header=new DataView(data);
+      if(header.getUint32(0,true)!==0x46546c67 || header.getUint32(8,true)!==data.byteLength){
+        throw new Error('Incomplete GLB file');
+      }
+      const filename='portrait-'+snapshot.outfit+'-'+selected.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.glb';
+      const file=new File([data],filename,{type:'application/octet-stream'});
+      const url=URL.createObjectURL(file);
+      if(preparedFile){
+        const previous=save.href;
+        setTimeout(()=>URL.revokeObjectURL(previous),60000);
+      }
+      preparedFile=file;
+      save.href=url;
+      save.download=filename;
+      share.hidden=true;
+      try{
+        share.hidden=!(navigator.share && navigator.canShare?.({files:[file]}));
+      }catch{ /* File sharing can be restricted in embedded browsers. */ }
+      byId('fileInfo').textContent=filename+' · '+(file.size/1048576).toFixed(2)+' MB';
+      byId('saveInfo').textContent=share.hidden?'If the download did not start, tap Download GLB.':'Tap Share, then Save to Files, or download directly.';
+      result.hidden=false;
+      status.textContent='';
+      result.scrollIntoView({block:'nearest'});
+      save.click();
+    }catch(error){
+      console.error('GLB export failed',error);
+      status.textContent=result.hidden?'GLB export failed. '+error.message:'Tap Download GLB to save the prepared file.';
+    }finally{
+      exportRig?.skeleton.dispose();
+      if(copy)disposeCharacter(copy);
+      exportButton.disabled=false;
+      exportButton.textContent='Export GLB';
+    }
+  };
+  setView(.13);refresh();
+}
+try{start();}catch(error){
+  byId('status').textContent='Unable to open the 3D view. Please try a browser with WebGL 2 support.';
+  document.querySelectorAll('button').forEach(b=>b.disabled=true);console.error(error);
+}

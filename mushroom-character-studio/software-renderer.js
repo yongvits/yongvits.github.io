@@ -1,0 +1,69 @@
+// A small opaque triangle renderer for browsers with GPU acceleration disabled.
+// Uses the same Three.js meshes, transforms, camera and material colours.
+import * as T from 'three';
+export class SoftwareRenderer {
+  constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext('2d');}
+  setPixelRatio(){}
+  setSize(w,h){
+    const scale=Math.min(1,780/Math.max(w,h));
+    this.canvas.width=Math.max(1,Math.round(w*scale));this.canvas.height=Math.max(1,Math.round(h*scale));
+  }
+  render(scene,camera){
+    const w=this.canvas.width,h=this.canvas.height, image=this.ctx.createImageData(w,h);
+    const depth=new Float32Array(w*h).fill(Infinity),rgba=image.data;
+    scene.updateMatrixWorld();camera.updateMatrixWorld();
+    const vp=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    const point=new T.Vector3(),normal=new T.Vector3();
+    scene.traverse(mesh=>{
+      if(!mesh.isMesh||!mesh.visible)return;
+      const geometry=mesh.geometry,pos=geometry.attributes.position,norm=geometry.attributes.normal;
+      const matrix=new T.Matrix4().multiplyMatrices(vp,mesh.matrixWorld);
+      const normals=new T.Matrix3().getNormalMatrix(mesh.matrixWorld);
+      const v=new Float32Array(pos.count*4);
+      const paint=mesh.material.vertexColors?geometry.attributes.color:null;
+      const shades=paint?new Float32Array(pos.count*4):null;
+      const paintColor=new T.Color();
+      for(let i=0;i<pos.count;i++){
+        mesh.getVertexPosition(i,point);
+        
+        point.applyMatrix4(matrix);
+        normal.fromBufferAttribute(norm,i).applyNormalMatrix(normals);
+        const j=i*4;
+        if(paint){
+          paintColor.fromBufferAttribute(paint,i).convertLinearToSRGB();
+          shades[j]=paintColor.r;shades[j+1]=paintColor.g;shades[j+2]=paintColor.b;
+        }
+        v[j]=(point.x*.5+.5)*w;v[j+1]=(.5-point.y*.5)*h;v[j+2]=point.z;
+        v[j+3]=.67+.35*Math.max(0,normal.x*Math.sin(this.angle??.55)*.73+normal.y*.68+normal.z*Math.cos(this.angle??.55)*.73)+.09*Math.max(0,-normal.x);
+      }
+      const color=mesh.material.color.clone().convertLinearToSRGB(),idx=geometry.index.array;
+      for(let t=0;t<idx.length;t+=3){
+        const a=idx[t]*4,b=idx[t+1]*4,c=idx[t+2]*4;
+        const ax=v[a],ay=v[a+1],bx=v[b],by=v[b+1],cx=v[c],cy=v[c+1];
+        const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
+        if(det>=-.00001)continue;
+        const right=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx))),bottom=Math.min(h-1,Math.ceil(Math.max(ay,by,cy)));
+        const left=Math.max(0,Math.floor(Math.min(ax,bx,cx))),top=Math.max(0,Math.floor(Math.min(ay,by,cy)));
+        for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+          const u=((by-cy)*(x+.5-cx)+(cx-bx)*(y+.5-cy))/det;
+          const s=((cy-ay)*(x+.5-cx)+(ax-cx)*(y+.5-cy))/det,q=1-u-s;
+          if(Math.min(u,s,q)<0)continue;
+          const z=u*v[a+2]+s*v[b+2]+q*v[c+2],pixel=y*w+x;
+          if(z>=depth[pixel]||z< -1||z>1)continue;
+          depth[pixel]=z;
+          const shade=u*v[a+3]+s*v[b+3]+q*v[c+3];
+          const light=255*(!mesh.material.isMeshToonMaterial?shade:shade<.77?.63:shade<.94&&this.style!=='Classic 80s'?.83:1.07),j=pixel*4;
+          if(shades){
+            for(let channel=0;channel<3;channel++){
+              rgba[j+channel]=(u*shades[a+channel]+s*shades[b+channel]+q*shades[c+channel])*light;
+            }
+          }else{
+            rgba[j]=color.r*light;rgba[j+1]=color.g*light;rgba[j+2]=color.b*light;
+          }
+          rgba[j+3]=255;
+        }
+      }
+    });
+    this.ctx.putImageData(image,0,0);
+  }
+}

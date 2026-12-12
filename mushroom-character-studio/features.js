@@ -1,0 +1,172 @@
+import * as T from 'three';
+import {browProfile} from './brows.js';
+
+export const eyeNames={almond:'Almond',round:'Round',sleepy:'Sleepy',up:'Upswept',down:'Downturned',closed:'Smiling',dot:'Dot',lashes:'Outer lashes',heavy:'Bold liner',doe:'Doe',narrow:'Narrow',half:'Half moon',gentle:'Gentle',lined:'Creased',lower:'Lower liner',calm:'Calm',spark:'Sparkle',oval:'Tall oval',smileLash:'Smiling lashes',flat:'Flat lid',star:'Star sparkle',heart:'Heart sparkle',glance:'Side glance',kitten:'Kitten liner',spiral:'Spirals'};
+export const noseNames={button:'Button',flat:'Wide',long:'Long bridge',up:'Upturned',petite:'Petite curve',dots:'Twin dots',angle:'Angled bridge',round:'Rounded U',arch:'Upper arch',softV:'Soft V',short:'Short bridge',wing:'Winged',bead:'Round bead',pebble:'Oval pebble',triangle:'Soft triangle'};
+const ellipse=t=>Math.sqrt(Math.max(0,1-t*t));
+
+// Build narrow strips directly on the curved head. Texture-free surfaces also export as GLB.
+function strip(parent,name,mat,project,section,layer,n=32){
+  const pos=[],idx=[];
+  for(let i=0;i<=n;i++){
+    const [a,b]=section(i/n);
+    for(let j=0;j<5;j++){
+      const k=j/4;pos.push(...project(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,layer));
+      if(i&&j){const end=i*5+j;idx.push(end-6,end-1,end,end-6,end,end-5);}
+    }
+  }
+  const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  // Keep outward-facing winding for mirrored eyes and strokes of either direction.
+  for(let i=0;i<idx.length;i+=3){
+    const [a,b,c]=idx.slice(i,i+3).map(k=>k*3);
+    if((pos[b]-pos[a])*(pos[c+1]-pos[a+1])<(pos[b+1]-pos[a+1])*(pos[c]-pos[a]))[idx[i+1],idx[i+2]]=[idx[i+2],idx[i+1]];
+  }
+  geom.setIndex(idx);geom.computeVertexNormals();const mesh=new T.Mesh(geom,mat);mesh.name=name;parent.add(mesh);
+}
+function pen(parent,name,mat,project,path,r,layer){
+  strip(parent,name,mat,project,t=>{
+    const [x,y]=path(t),a=path(Math.max(t-.005,0)),b=path(Math.min(t+.005,1));
+    const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+    const width=r*(.15+.85*Math.sin(Math.PI*t)**.45),nx=-dy/len*width,ny=dx/len*width;
+    return [[x-nx,y-ny],[x+nx,y+ny]];
+  },layer);
+}
+export function drawBrow(head,state,side,depth,mat,eyeBox){
+  const [,width,heights,root,tip,thickness]=browProfile(state.brows);
+  const centerX=.29+(state.spacing-50)*.00155;
+  const centerY=Math.max(1.72+(state.eyeY-50)*.0022+(state.browY-50)*.0022,eyeBox.max.y+.052);
+  const curve=new T.SplineCurve(heights.map((y,i)=>new T.Vector2((i/2-1)*width,y)));
+  const project=(x,y,z)=>[x,y,depth(x,y)+z];
+  const sections=state.brows==='split'?[[0,.62],[.67,.79],[.84,1]]:[[0,1]];
+  for(const [start,end] of sections){
+    strip(head,'Brow',mat,project,t=>{
+      const u=T.MathUtils.lerp(start,end,t);
+      const point=curve.getPoint(u);
+      const taper=T.MathUtils.lerp(root,tip,u);
+      const rounded=Math.sqrt(Math.min(1,t*14,(1-t)*14));
+      const texture=state.brows==='feather'?.84+.16*Math.cos(u*29):1;
+      const weight=thickness*(.40+taper)*rounded;
+      const x=side*(centerX+point.x),y=centerY+point.y;
+      return [[x,y-weight],[x,y+weight*texture]];
+    },.008,38);
+  }
+}
+
+export function drawSpot(head,name,material,depth,x,y,width,height){
+  const project=(px,py,z)=>[px,py,depth(px,py)+z];
+  strip(head,name,material,project,t=>{
+    const u=2*t-1,px=x+width*u,halfHeight=height*ellipse(u);
+    return [[px,y-halfHeight],[px,y+halfHeight]];
+  },.003,14);
+}
+
+export function drawEye(head,s,side,depth,ink,white,iris){
+  const type=s.wink&&side>0?'closed':s.eyeShape,cy=1.48+(s.eyeY-50)*.0022,cx=.29+(s.spacing-50)*.00155;
+  const scale=.83+s.eyes*.0034,angle=(s.eyeAngle-50)*.006+((type==='up'||type==='kitten')?.23:type==='down'?-.22:0);
+  const project=(x,y,z)=>{
+    const X=side*(cx+scale*(x*Math.cos(angle)-y*Math.sin(angle))),Y=cy+scale*(x*Math.sin(angle)+y*Math.cos(angle));
+    return [X,Y,depth(X,Y)+z];
+  };
+  const [w,top,bottom,power]=({
+    round:[.17,.126,.112,.50],oval:[.118,.136,.126,.49],sleepy:[.19,.034,.078,.72],
+    narrow:[.205,.062,.045,.79],half:[.17,.128,.016,.52],doe:[.178,.143,.079,.61],
+    calm:[.189,.052,.073,.64],flat:[.18,.023,.11,.46],gentle:[.19,.084,.054,.72],
+    star:[.154,.143,.134,.52],heart:[.154,.140,.128,.52],glance:[.161,.125,.106,.52],kitten:[.18,.112,.077,.67],
+    heavy:[.195,.099,.059,.78],dot:[.060,.072,.072,.5],spark:[.17,.124,.097,.5]
+  })[type]||[.184,.098,.070,.82];
+  const contour=x=>Math.max(0,1-(x/w)**2)**power,hi=x=>top*contour(x),lo=x=>-bottom*contour(x);
+  const line=(name,path,r)=>pen(head,name,ink,project,path,r,.013);
+  const lash=(x,y)=>line('Lash',t=>[x+.039*t,y+.034*t],.008);
+  if(type==='closed'||type==='smileLash'){
+    line('Smile lid',t=>[(2*t-1)*w,.054*Math.sin(t*Math.PI)-.011],.017);
+    if(type==='smileLash')lash(.15,.012);return;
+  }
+  const first=head.children.length;
+  if(type==='spiral'){
+    line('Spiral',t=>{const r=.122*t,a=t*4.5*Math.PI;return [Math.cos(a)*r,Math.sin(a)*r];},.017);
+  }else{
+    strip(head,'Eye white',type==='dot'?iris:white,project,t=>{const x=w*(2*t-1);return [[x,lo(x)],[x,hi(x)]];},.004);
+    const ry=type==='dot'?.061:Math.min(.102,(top+bottom)*.60),rx=type==='dot'?.048:Math.min(.086,w*.56);
+    const center=(top-bottom)*.42;
+    function disc(name,mat,ox,oy,dx,dy,z){
+      strip(head,name,mat,project,t=>{const k=2*t-1,x=ox+dx*k,span=dy*ellipse(k);
+        return [[x,T.MathUtils.clamp(oy-span,lo(x),hi(x))],[x,T.MathUtils.clamp(oy+span,lo(x),hi(x))]];},z);
+    }
+    const gaze=type==='glance'?-side*.046:0;
+    disc('Iris',iris,gaze,center,rx,ry,.0065);
+    disc('Pupil',ink,gaze,center,rx*({slit:.40,wide:.85,round:.65}[s.pupil]),ry*.77,.009);
+    if(type!=='dot')disc('Glint',white,gaze-side*rx*.25,center+ry*.42,.014,.012,.011);
+    if(type==='star'){
+      const gold=new T.MeshStandardMaterial({color:'#ffc867',roughness:.70});
+      for(const [w,h] of [[.039,.010],[.011,.048]]){
+        strip(head,'Star glint',gold,project,t=>{
+          const x=w*(2*t-1),y=h*(1-Math.abs(2*t-1));
+          return [[x,center-y],[x,center+y]];
+        },.013);
+      }
+    }
+    if(type==='heart'){
+      const pink=new T.MeshStandardMaterial({color:'#ff9aab',roughness:.70});
+      strip(head,'Heart glint',pink,project,t=>{
+        const x=.038*(2*t-1),edge=Math.abs(2*t-1),top=.029+.017*Math.sin(edge*Math.PI);
+        return [[x,center-.033+.063*edge],[x,center+top]];
+      },.013);
+    }
+    if(type==='spark')disc('Second glint',white,side*.028,center-.029,.018,.018,.011);
+    if(type!=='dot')line('Upper contour',t=>{const x=w*(2*t-1);return [x,hi(x)];},type==='heavy'?.024:.015);
+    if(['round','almond','heavy','oval','lower','flat','half','star','heart','glance','kitten'].includes(type))
+      line('Lower contour',t=>{const x=w*(2*t-1);return [x,lo(x)];},type==='lower'?.015:.007);
+    if(type==='lined'||type==='calm')line('Lid crease',t=>{const x=w*(t*1.38-.67);return [x,hi(x)+.038];},.0065);
+    if(type==='lashes'||type==='doe'||type==='kitten'){lash(w*.84,hi(w*.84));lash(w*.96,hi(w*.96));}
+  }
+  for(const [index,mesh] of head.children.slice(first).entries()){
+    const g=mesh.geometry,base=g.attributes.position,target=base.clone();
+    const lid=(mesh.name==='Upper contour'||mesh.name==='Spiral')||(type==='dot'&&mesh.name==='Eye white');
+    for(let i=0;i<base.count;i++){
+      const dx=(side*base.getX(i)-cx)/scale,dy=(base.getY(i)-cy)/scale;
+      const x=dx*Math.cos(angle)+dy*Math.sin(angle);
+      const arc=Math.max(0,1-(x/w)**2);
+      const thickness=lid?(.5-i%5/4)*.027*Math.sqrt(arc):0;
+      target.setXYZ(i,...project(x,-.026*arc+thickness,lid?.015:.005));
+    }
+    target.name='Blink';g.morphAttributes.position=[target];mesh.updateMorphTargets();
+    mesh.name='Eye_'+(side>0?'L':'R')+'_'+index;
+  }
+
+}
+const noses={
+ button:[[-.082,.014],[-.075,-.010],[-.042,-.033],[0,-.041],[.045,-.033],[.079,-.010],[.082,.014]],
+ flat:[[-.124,.004],[-.107,-.027],[-.063,-.038],[0,-.026],[.063,-.038],[.107,-.027],[.124,.004]],
+ long:[[.006,.145],[.003,.084],[-.018,.022],[-.054,-.033],[-.031,-.053],[.052,-.048]],
+ up:[[-.089,-.019],[-.069,.010],[-.019,.030],[.025,.024],[.065,.005],[.084,-.025]],
+ petite:[[-.056,.008],[-.032,-.018],[0,-.025],[.039,-.016],[.058,.003]],
+ angle:[[.018,.10],[-.005,.048],[-.048,-.019],[-.033,-.040],[.054,-.035]],
+ round:[[-.073,.061],[-.077,.012],[-.059,-.040],[0,-.061],[.059,-.040],[.077,.012],[.073,.061]],
+ arch:[[-.079,-.018],[-.049,.022],[0,.040],[.050,.022],[.079,-.018]],
+ softV:[[-.080,.028],[-.045,-.013],[0,-.047],[.045,-.013],[.080,.028]],
+ short:[[-.006,.075],[-.017,.026],[-.023,-.020],[.002,-.032],[.040,-.029]]
+};
+export function drawNose(head,s,depth,ink){
+  if(['bead','pebble','triangle'].includes(s.noseType))return;
+  const scale=.76+s.nose*.005,cy=1.312+(s.noseY-50)*.0018;
+  const project=(x,y,z)=>{const X=x*scale,Y=cy+y*scale;return [X,Y,depth(X,Y)+z];};
+  function curve(points,r){
+    const spline=new T.SplineCurve(points.map(([x,y])=>new T.Vector2(x,y)));
+    pen(head,'Nose contour',ink,project,t=>spline.getPoint(t).toArray(),r,.007);
+  }
+  if(s.noseType==='dots'||s.noseType==='wing'){
+    for(const side of [-1,1]){
+      if(s.noseType==='wing')curve([[side*.060,-.025],[side*.096,-.018],[side*.101,.002],[side*.085,.024]],.012);
+      else strip(head,'Nostril',ink,project,t=>{const k=t*2-1,x=side*.046+.017*k;
+        return [[x,-.015-.014*ellipse(k)],[x,-.015+.014*ellipse(k)]];},.007);
+    }
+  }else curve(noses[s.noseType],.012);
+}
+// A low continuous relief provides a natural profile without overlapping nose meshes.
+export function noseRelief(x,y,s){
+  if(s.ink?.noseType?.length)return 0;
+  if(['bead','pebble','triangle'].includes(s.noseType))return 0;
+  const scale=.76+s.nose*.005,dx=x/scale,dy=(y-1.312-(s.noseY-50)*.0018)/scale;
+  const w=s.noseType==='flat'?.13:.095,h=s.noseType==='long'?.155:.105;
+  return scale*(s.noseType==='dots'||s.noseType==='petite'?.041:.077)*Math.exp(-((dx/w)**2)-((dy/h)**2));
+}

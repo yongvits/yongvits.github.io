@@ -1,0 +1,159 @@
+import {ground} from './ground.js?v=step5';
+import {gaits,gaitFrame} from './gait.js?v=ink2';
+import * as T from 'three';
+import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=step5';
+export const poses=['A-pose','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
+export const motions={Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,...gestureTimes};
+
+export function autoRig(root){
+  root.updateMatrixWorld(true);
+  const body=root.getObjectByName('Chibi body'),head=root.getObjectByName('Head assembly');
+  const parts=[...body.children],bones=[],positions=[],bindings=new Map(),arms=[],legs=[];
+  const torso=new T.Box3().setFromObject(body.getObjectByName('Torso'));
+  function joint(name,parent,pos){
+    const bone=new T.Bone();
+    bone.name=name;bone.position.copy(pos);
+    if(parent)bone.position.sub(positions[bones.indexOf(parent)]);
+    (parent||root).add(bone);bones.push(bone);positions.push(pos.clone());return bone;
+  }
+  const center=m=>m.getWorldPosition(new T.Vector3());
+  const neck=center(body.getObjectByName('Neck'));
+  const hipPos=neck.clone().multiplyScalar(.48);
+  const hips=joint('Hips',null,hipPos),spine=joint('Spine',hips,hipPos.clone().lerp(neck,.3));
+  const skull=joint('HeadBone',spine,neck);
+  root.updateMatrixWorld(true);skull.attach(head);
+  for(const side of ['L','R']){
+    const sign=side==='L'?1:-1;
+    const arm=body.getObjectByName('Arm.'+side),hand=body.getObjectByName('Hand.'+side);
+    const leg=parts.find(m=>m.name==='Trouser leg'&&m.position.x*sign>0);
+    const shoe=parts.find(m=>m.name==='Shoe'&&m.position.x*sign>0);
+    const shoulder=center(arm),wrist=center(hand),ankle=center(shoe),thigh=ankle.clone();
+    thigh.z=0;thigh.y=hipPos.y;ankle.z=0;
+    const upper=joint('UpperArm_'+side,spine,shoulder);
+    const lower=joint('Forearm_'+side,upper,shoulder.clone().lerp(wrist,.48));
+    const palm=joint('Hand_'+side,lower,wrist);
+    const femur=joint('Thigh_'+side,hips,thigh);
+    const shin=joint('Shin_'+side,femur,thigh.clone().lerp(ankle,.5));
+    const foot=joint('Foot_'+side,shin,ankle);
+    arms.push({side:sign,arm:upper,elbow:lower,palm});
+    legs.push({side:sign,thigh:femur,shin,foot});
+    bindings.set(arm,[upper,lower]);bindings.set(hand,[palm,palm]);
+    for(const item of parts){
+      const suffix=side==='L'?'.L':'.R';
+      if(item.name==='Sock'+suffix)bindings.set(item,[shin,shin]);
+      if(item.name==='Shorts'+suffix)bindings.set(item,[femur,shin]);
+    }
+    bindings.set(leg,[femur,shin]);bindings.set(shoe,[foot,foot]);
+  }
+  root.updateMatrixWorld(true);
+  const skeleton=new T.Skeleton(bones);
+  for(const mesh of parts){
+    const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);
+    const [a,b]=bindings.get(mesh)||[hips,spine];
+    const ia=bones.indexOf(a),ib=bones.indexOf(b),p=g.attributes.position;
+    const indices=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4);
+    const vector=positions[ib].clone().sub(positions[ia]),point=new T.Vector3();
+    for(let i=0;i<p.count;i++){
+      const t=ia===ib?0:point.fromBufferAttribute(p,i).sub(positions[ia]).dot(vector)/vector.lengthSq();
+      const w=T.MathUtils.smoothstep(t,.72,1.28);
+      indices[i*4]=ia;indices[i*4+1]=ib;weights[i*4]=1-w;weights[i*4+1]=w;
+    }
+    g.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
+    g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+    const skin=new T.SkinnedMesh(g,mesh.material);skin.name=mesh.name;skin.frustumCulled=false;
+    root.add(skin);skin.bind(skeleton,new T.Matrix4());
+  }
+  root.remove(body);
+  const zAxis=new T.Vector3(0,0,1),turn=new T.Quaternion(),initial=new T.Quaternion();
+  const wrist=new T.Vector3(),jointPoint=new T.Vector3();
+  function keepArmsClear({side,arm,elbow,palm},armClearance){
+    if(!armClearance)return;
+    initial.copy(arm.quaternion);
+    const padding=.035+armClearance*.0018;
+    const width=torso.max.x+padding,depth=torso.max.z+padding;
+    const steps=Math.ceil(armClearance/2);
+    const blocked=point=>point.y+positions[1].y>torso.min.y-.05&&point.y+positions[1].y<torso.max.y
+      &&Math.hypot(point.x/width,point.z/depth)<1;
+    for(let i=0;i<=steps;i++){
+      arm.quaternion.copy(initial).premultiply(turn.setFromAxisAngle(zAxis,side*Math.min(armClearance,i*2)*Math.PI/180));
+      jointPoint.copy(elbow.position).applyQuaternion(arm.quaternion).add(arm.position);
+      wrist.copy(palm.position).applyQuaternion(elbow.quaternion).applyQuaternion(arm.quaternion).add(jointPoint);
+      if(!blocked(jointPoint)&&!blocked(wrist)&&!blocked(wrist.lerp(jointPoint,.5))&&!blocked(jointPoint.lerp(arm.position,.25)))break;
+    }
+  }
+  function clip(name,{armClearance=12,armSpread=0,leftArm=0,rightArm=0}={}){
+    const duration=motions[name]||1,steps=['Hop','Side step'].includes(name)?120:motions[name]?48:1;
+    const times=[],rotations=bones.map(()=>[]),offsets=[];
+    for(let i=0;i<=steps;i++){
+      const phase=2*Math.PI*i/steps,s=Math.sin(phase),c=Math.cos(phase);
+      times.push(i*duration/steps);
+      for(const bone of bones)bone.rotation.set(0,0,0);
+      hips.position.copy(hipPos);
+      for(const {side:k,arm,elbow} of arms){
+        let angle=10;
+        if(name==='A-pose')angle=40;
+        if(name==='T-pose')angle=90;
+        if(name==='Victory')angle=142;
+        if(name==='Reach'&&k===1)angle=108;
+        if(name==='Wave'&&k===1){angle=103;elbow.rotation.z=1.0+.39*Math.sin(phase*2);}
+        if(name==='Dance'){angle=87+k*44*s;elbow.rotation.z=k*(.45+.32*c);}
+        const adjustment=armGesture(name,k,phase);
+        if(adjustment){
+          const [spread,swing,elbowSpread,elbowBend]=adjustment;
+          angle=spread;
+          arm.rotation.x=swing;
+          elbow.rotation.z=elbowSpread;
+          elbow.rotation.x=elbowBend;
+        }
+        arm.rotation.z=k*(angle-40)*Math.PI/180;
+      }
+      if(gaits[name])gaitFrame(root,gaits[name],phase,hips,spine,skull);
+      if(name==='Bow')spine.rotation.x=.54;
+      if(name==='Idle'){spine.rotation.z=.028*s;skull.rotation.y=.12*s;hips.position.y+=.012*s;}
+      if(name==='Wave')skull.rotation.z=-.08+.035*s;
+      if(name==='Dance'){spine.rotation.z=.18*s;hips.position.x=.11*s;hips.position.y+=.055*s*s;skull.rotation.y=.25*c;}
+      bodyGesture(name,phase,hips,spine,skull,legs);
+      ground(legs,hips,hipPos,gaits[name],name,phase);
+      if(name==='Zombie walk'){
+        skull.rotation.z=.19+.085*s;
+        for(const {arm,elbow,side} of arms){
+          arm.rotation.set(-1.46+.11*side*s+.14*side,0,-side*.36);
+          elbow.rotation.set(.16+.09*c,0,0);
+        }
+      }
+      if(name!=='A-pose'&&name!=='T-pose'){
+        for(const limb of arms){
+          const spread=armSpread+(limb.side>0?leftArm:rightArm);if(spread){
+            turn.setFromAxisAngle(zAxis,limb.side*spread*Math.PI/180);
+            limb.arm.quaternion.premultiply(turn);
+          }
+          keepArmsClear(limb,armClearance);
+        }
+      }
+      bones.forEach((b,j)=>rotations[j].push(...b.quaternion.toArray()));
+      offsets.push(...hips.position.toArray());
+    }
+    const tracks=bones.map((b,i)=>new T.QuaternionKeyframeTrack(b.name+'.quaternion',times,rotations[i]));
+    tracks.push(new T.VectorKeyframeTrack('Hips.position',times,offsets));
+    bones.forEach(b=>b.rotation.set(0,0,0));hips.position.copy(hipPos);
+    const lids=head.children.filter(m=>m.morphTargetDictionary?.Blink===0);
+    if(!lids.length)return new T.AnimationClip(name,duration,tracks);
+    // Repeat whole strides to avoid blinking once per foot cycle.
+    const cycles=Math.max(1,Math.round(3.6/duration)),length=cycles*duration;
+    for(const track of tracks){
+      const size=track.getValueSize(),keys=[],values=[];
+      for(let i=0;i<cycles;i++){
+        for(let j=i?1:0;j<track.times.length;j++){
+          keys.push(i*duration+track.times[j]);
+          values.push(...track.values.subarray(j*size,(j+1)*size));
+        }
+      }
+      track.times=new Float32Array(keys);track.values=new Float32Array(values);
+    }
+    const at=length*.54;
+    for(const lid of lids)tracks.push(new T.NumberKeyframeTrack(lid.name+'.morphTargetInfluences',
+      [0,at-.09,at-.045,at,at+.035,at+.10,at+.18,length],[0,0,.38,1,1,.43,0,0]));
+    return new T.AnimationClip(name,length,tracks);
+  }
+  return {clip,skeleton};
+}

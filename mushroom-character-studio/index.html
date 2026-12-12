@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mushroom Character Studio</title>
+<link rel="stylesheet" href="style.css?v=step5"><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<header><div class="brand"><b class="logo">m.</b><span>Mushroom Studio</span></div><a href="./source.zip" download>Download source</a></header>
+<main><section class="stage" aria-label="Character preview"><div class="stage-title"><small>MUSHROOM STUDIO</small><h1>Retro Character Studio</h1></div><canvas aria-label="3D character. Drag to rotate."></canvas><div class="view"><button id="front">Front</button><button id="frame">Face view</button><button id="side">Side</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">＋</button></div></section>
+<aside><h2>Customize</h2><p class="hint">Drag to rotate · Pinch to zoom</p><fieldset><legend>Art direction</legend>
+<div class="rig"><label>Proportions<strong>Super Chibi</strong></label><label>Face preset<strong>Round Chibi</strong></label></div>
+<div class="actions"><button class="primary" id="saveCharacter">Save Character</button><button id="loadCharacter">Import JSON</button></div>
+<div class="actions"><select id="savedList" aria-label="Saved characters"></select><button id="restoreCharacter">Load Character</button></div>
+<div class="actions" id="backupActions" hidden><a id="downloadCharacter" download>Download JSON</a><button id="shareCharacter">Share / Save to Files</button></div>
+<input type="file" id="projectFile" accept=".json,application/json" hidden><small id="fileStatus" role="status"></small>
+<div class="rig"><label>Expression<select id="emotion"></select></label><label>Light angle<input id="light" type="range" min="-85" max="85" value="32"></label></div>
+</fieldset><fieldset><legend>Auto Rig</legend><div class="rig"><label>Pose<select id="pose"></select></label><label>Motion<select id="motion"></select></label><button id="play" disabled>Pause</button></div><label class="range">Arm clearance <output id="armClearanceValue">12°</output><input id="armClearance" type="range" min="0" max="85" value="12"></label><label class="range">Arm spread <output id="armSpreadValue">0°</output><input id="armSpread" type="range" min="-35" max="85" value="0"></label><label class="range">Left arm <output id="leftArmValue">0°</output><input id="leftArm" type="range" min="-55" max="85" value="0"></label><label class="range">Right arm <output id="rightArmValue">0°</output><input id="rightArm" type="range" min="-55" max="85" value="0"></label></fieldset><nav id="categories" aria-label="Customization categories"></nav><section id="panel" aria-label="Current options"></section>
+<button id="shuffle" class="shuffle">Randomize character</button>
+<div class="actions"><button class="primary" id="png">Save PNG</button><button id="glb">Export GLB</button></div>
+<section id="exportResult" hidden aria-label="GLB file">
+  <p id="fileInfo"></p>
+  <div class="actions">
+    <a id="saveGlb" download>Download GLB</a>
+    <button type="button" id="shareGlb" hidden>Share / Save to Files</button>
+  </div>
+  <p id="saveInfo" role="status"></p>
+</section>
+<button class="reset" id="reset">Restore defaults</button><p id="status" role="status"></p><a href="./sources.html">Sources and licenses</a></aside></main>
+<script type="module" src="./studio.js?v=step5"></script></html>

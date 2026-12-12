@@ -1,0 +1,127 @@
+import * as T from 'three';
+import {capLock} from './hair-fit.js?v=studio-tiles-1';
+import {chibiHair} from './chibi-hair.js';
+
+export const hairGroups={
+  chibi:chibiHair,
+  women:{straightLob:"Straight shoulder cut",bluntBob:"Blunt bob",lowPony:"Low ponytail",longSide:"Long side part",halfUp:"Half-up ponytail",bangsLong:"Long hair with bangs", tuckedBob:"Tucked bob",lowBraid:"Low single braid",bob:'Short bob',pony:'Ponytail',buns:'Twin buns',braids:'Twin braids',pigtails:'Pigtails',waves:'Long waves',page:'Straight bangs',
+    lob:'Collarbone lob',hime:'Hime cut',sleek:'Long center part',sideBraid:'Side braid',chignon:'Low bun',highPony:'High ponytail',pixie:'Swept pixie',butterfly:'Butterfly layers',asym:'Asymmetric bob',bubble:'Bubble ponytail'},
+  men:{shortTaper:"Short taper",business:"Classic side part",buzz:"Buzz cut",twoBlock:"Two-block cut",messyShort:"Tousled short cut",brushUp:"Brushed up",shortFringe:"Short fringe",crop:'Close crop',hawk:'Mohawk',crew:'Crew cut',french:'French crop',quiff:'Quiff',pomp:'Pompadour',slick:'Slicked back',ivy:'Ivy League',spikes:'Spiky',mullet:'Mullet',flat:'Flat top',sidePart:'Tapered side part'},
+  unisex:{midPart:"Short middle part",naturalWave:"Natural waves", earLength:"Ear-length cut",lowTie:"Low tie-back",softLayers:"Soft shoulder layers",sweep:'Side sweep',curls:'Short curls',topknot:'Topknot',afro:'Afro',bald:'Bald',curtain:'Curtains',wolf:'Wolf cut',shag:'Shag',bowl:'Bowl cut',locs:'Shoulder-length locs',doubleKnot:'Double half knots'}
+};
+export const hairNames=Object.assign({},...Object.values(hairGroups));
+
+export function addHaircut(head,key,mat,sphere){
+  const blob=(name,x,y,z,a,b,c,tilt=0)=>{
+    const m=sphere(head,name,mat,x,y,z,a,b,c);m.rotation.z=tilt;return m;
+  };
+  // Smooth locks grow from overlapping roots and taper independently at their ends.
+  function lock(points,radius,tip=.12){
+    const curve=new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v)));
+    const steps=18,sides=10,g=new T.TubeGeometry(curve,steps,radius,sides,false);
+    const attr=g.attributes.position,v=new T.Vector3();
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,center=curve.getPointAt(t);
+      const size=(.7+.3*Math.sin(Math.min(t*4,1)*Math.PI/2))*(1-(1-tip)*t*t);
+      for(let j=0;j<=sides;j++){
+        const k=i*(sides+1)+j;v.fromBufferAttribute(attr,k).sub(center).multiplyScalar(size).add(center);
+        attr.setXYZ(k,v.x,v.y,v.z);
+      }
+    }
+    capLock(g);const m=new T.Mesh(g,mat);m.name='Hair lock';head.add(m);
+  }
+  function lengthCut(end,flare=0,layers=false){
+    for(let i=0;i<=16;i++){
+      const a=1.12+i*(2*Math.PI-2.24)/16,x=Math.sin(a),z=Math.cos(a);
+      const bottom=end+(layers?.19*Math.cos(i*1.8):.06*Math.cos(i*.72));
+      lock([[.57*x,2.17,.53*z],[.79*x,1.84,.68*z],[.82*x,1.38,.70*z],
+        [( .81+flare)*x,bottom+.16,.69*z],[(.79+flare)*x,bottom,.70*z]],.17,layers?.13:.5);
+    }
+  }
+  function curtains(bottom=1.65){
+    for(const k of [-1,1])for(let i=0;i<3;i++){
+      const u=i*.063;
+      lock([[k*(.06+u),2.36,.25],[k*(.27+u),2.25,.47],[k*(.49+u),2.03,.55],[k*(.63+u),bottom+u,.43]],.15);
+    }
+  }
+  function bang(low,slant=0){
+    for(let i=-3;i<=3;i++){
+      const x=i*.18;
+      lock([[x*.68,2.38,.21],[x*.90,2.22,.48],[x+.065*slant,low+.10+slant*x*.25,.66-.49*x*x],
+        [x+.13*slant,low+slant*x*.25,.65-.50*x*x]],.135,.46);
+    }
+  }
+  function swept(lift,flow,back){
+    for(let i=-3;i<=3;i++){
+      const x=i*.163;
+      lock([[x*.83,2.11,.53-.27*x*x],[x,2.30+lift,.47],[x+flow*.55,2.43+lift,.15],
+        [x+flow,2.31,-back]],.146,.23);
+    }
+  }
+  function plait(k){
+    for(let i=0;i<8;i++)blob('Braid section',k*(.76+.05*Math.sin(i*2.6)),1.68-.138*i,.15+.032*Math.cos(i*2.6),.155-.009*i,.152-.005*i,.13-.006*i,k*.3*Math.cos(i*2.6));
+  }
+  // A connected sheet forms a clean, continuous fall of straight or wavy hair.
+  function drape(end,part=0,wave=0,tuck=0){
+    const verts=[],idx=[];const columns=36,rows=16;
+    for(let j=0;j<=rows;j++)for(let i=0;i<=columns;i++){
+      const a=1.01+(2*Math.PI-2.02)*i/columns,t=j/rows;
+      const front=Math.max(0,Math.cos(a)),swing=wave*Math.sin(t*8+a*3)*t;
+      const r=.53+.29*Math.sin(Math.min(1,t*2.8)*Math.PI/2)+swing-tuck*t*t;
+      const y=2.23+(end+part*Math.sin(a)*.19+.08*front-2.23)*t;
+      verts.push(r*Math.sin(a),y,(r*.88)*Math.cos(a)-.025);
+      if(i&&j){const k=j*(columns+1)+i;idx.push(k-columns-2,k-1,k,k-columns-2,k,k-columns-1);}
+    }
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();
+    const mesh=new T.Mesh(g,mat);mesh.name='Hair lengths';head.add(mesh);
+  }
+  switch(key){
+    case 'straightLob': drape(.90,0,0,.035);curtains(1.65);break;
+    case 'bluntBob': drape(1.25,0,0,.035);bang(1.96);break;
+    case 'lowPony': blob('Low ponytail',0,1.24,-.67,.24,.52,.24);curtains(1.76);break;
+    case 'longSide': drape(.37,.8,.018);bang(1.99,-.85);break;
+    case 'halfUp': drape(.89,0,.02);blob('Half ponytail',0,1.66,-.72,.22,.54,.23);break;
+    case 'bangsLong': drape(.43,0,.008);bang(1.84);break;
+    case 'tuckedBob': drape(1.27,.6,.014,.12);curtains(1.75);break;
+    case 'lowBraid': blob('Gathered nape',0,1.67,-.61,.18,.27,.26);for(let i=0;i<8;i++)blob('Back braid',.05*Math.sin(i*2.65),1.71-i*.135,-.68,.16-i*.009,.155,.15-i*.009);break;
+    case 'shortTaper': blob('Tapered top',0,2.20,-.10,.68,.30,.55);bang(2.18,.4);break;
+    case 'business': bang(2.05,.68);blob('Side part',-.26,2.26,.26,.44,.17,.30,.24);break;
+    case 'buzz': blob('Close crown',0,2.26,-.09,.58,.215,.47);break;
+    case 'twoBlock': drape(1.76,0,.01,.075);curtains(1.83);break;
+    case 'messyShort': for(let i=-3;i<=3;i++){const x=i*.15;lock([[x*.64,2.33,.13],[x,2.40,.37],[x+.09*Math.sin(i+1),2.12+.08*Math.cos(i),.57]],.15);}break;
+    case 'brushUp': swept(.095,-.065,.39);break;
+    case 'shortFringe': bang(2.11,-.1);break;
+    case 'midPart': drape(1.83,0,0,.04);curtains(1.79);break;
+    case 'naturalWave': drape(1.15,.24,.075);curtains(1.62);break;
+    case 'earLength': drape(1.52,-.2,.012,.065);bang(2.03,.7);break;
+    case 'lowTie': blob('Tied nape',0,1.51,-.69,.24,.28,.22);swept(-.04,0,.69);break;
+    case 'softLayers': lengthCut(.97,.025,true);curtains(1.68);break;
+    case 'lob': lengthCut(.98,.035);curtains(1.48);break;
+    case 'hime': lengthCut(.38);bang(1.88);for(const s of [-1,1])blob('Hime sidelock',s*.70,1.58,.29,.15,.34,.14);break;
+    case 'sleek': lengthCut(.19,-.035);curtains(1.25);break;
+    case 'sideBraid': curtains(1.80);blob('Gathered braid',.70,1.77,.11,.23,.28,.22);plait(1);break;
+    case 'chignon': blob('Low bun',0,1.28,-.65,.44,.34,.40);curtains(1.76);break;
+    case 'highPony': blob('Pony base',.035,2.38,-.46,.25,.21,.34);lock([[0,2.40,-.36],[.12,2.52,-.70],[.23,2.09,-.95],[.28,1.32,-.92],[.42,1.10,-.78]],.30);break;
+    case 'pixie': bang(1.92,-1.25);lock([[-.45,2.29,.23],[-.65,2.04,.37],[-.77,1.66,.21]],.15);break;
+    case 'butterfly': lengthCut(.51,.14,true);curtains(1.42);for(const s of [-1,1])lock([[s*.56,2.12,.43],[s*.75,1.80,.46],[s*.90,1.42,.30],[s*1.01,1.53,.16]],.19);break;
+    case 'asym': lengthCut(1.26,-.04);lock([[.46,2.24,.36],[.70,1.90,.43],[.76,1.40,.40],[.84,.86,.29]],.205);bang(1.97,.82);break;
+    case 'bubble': blob('Pony base',.20,2.16,-.49,.19,.24,.27);for(let i=0;i<5;i++)blob('Bubble pony',.24+i*.067,2.12-i*.28,-.62-i*.036,.23-i*.018,.20-i*.008,.22-i*.016);break;
+    case 'crew': blob('Crew crown',0,2.25,-.02,.63,.25,.52);break;
+    case 'french': bang(1.98);break;
+    case 'quiff': swept(.18,.24,.31);break;
+    case 'pomp': blob('Forelock root',.13,2.37,.05,.49,.30,.44);blob('Rolled forelock',0,2.38,.32,.64,.35,.39,-.10);swept(.19,.04,.50);break;
+    case 'slick': swept(-.04,0,.76);break;
+    case 'ivy': swept(.025,-.32,.40);break;
+    case 'spikes': for(let i=0;i<13;i++){const a=i*2.4,r=.17+.045*(i%6),x=r*Math.sin(a),z=r*Math.cos(a);lock([[x,2.27,z],[x*1.2,2.42,z*1.1],[x*1.65,2.68+.12*Math.cos(i),z*1.55]],.145,.018);}break;
+    case 'mullet': lengthCut(.95,-.13,true);bang(2.08);break;
+    case 'flat': {const g=new T.CylinderGeometry(.57,.65,.24,40);const m=new T.Mesh(g,mat);m.name='Flat crown';m.position.y=2.35;m.scale.z=.85;head.add(m);break;}
+    case 'sidePart': bang(2.00,-.72);swept(.035,.28,.40);break;
+    case 'curtain': curtains(1.53);break;
+    case 'wolf': lengthCut(.96,.19,true);bang(1.96,.30);curtains(1.54);break;
+    case 'shag': lengthCut(1.36,.13,true);bang(1.86,-.36);break;
+    case 'bowl': blob('Rounded bowl',0,2.03,-.025,.875,.49,.74);bang(1.88);break;
+    case 'locs': for(let i=0;i<19;i++){const a=1.02+i*(2*Math.PI-2.04)/18,x=Math.sin(a),z=Math.cos(a);
+      lock([[.61*x,2.16,.54*z],[.82*x,1.82,.71*z],[.83*x,1.27,.73*z],[(.86+.06*Math.cos(i))*x,.78+.13*Math.cos(i*2),.72*z]],.095,.69);}break;
+    case 'doubleKnot': lengthCut(1.06);for(const s of [-1,1])blob('Half-up knot',s*.50,2.42,-.19,.25,.25,.24);break;
+  }
+}

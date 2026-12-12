@@ -1,0 +1,48 @@
+import {styles} from './beard.js?v=paint3';
+import {labels,colors} from './wardrobe.js?v=paint3';
+import {faceNames} from './faces.js';
+import {eyeNames,noseNames} from './features.js';
+import {expressions} from './retro.js';
+import {hairNames} from './hairstyles.js';
+import {browNames} from './brows.js';
+import {glassesNames} from './glasses.js';
+const pick=(key,label,values)=>({kind:'pick',key,label,values});
+const range=(key,label)=>({kind:'range',key,label});
+const palette=(key,label,values)=>({kind:'color',key,label,values});
+export const panels=[
+ ['Face Draw','✎',[]],
+ ['Face','◉',[
+ pick('face','Face shape',faceNames),
+ range('jaw','Jaw width'),
+ palette('skin','Skin tone',{'#f4c7a8':'Light','#df9d77':'Peach','#bc805d':'Honey','#8a583e':'Tan','#593a32':'Deep'})]],
+ ['Eyes','◌',[
+ pick('eyeShape','Eye shape',eyeNames),
+ pick('pupil','Pupil shape',{round:'Round',slit:'Slender',wide:'Large'}),
+ range('eyes','Eye size'),range('eyeAngle','Eye tilt'),range('spacing','Eye spacing'),range('eyeY','Eye height'),
+ palette('iris','Eye color',{'#382b28':'Espresso','#48796c':'Green','#563c31':'Brown','#7194b0':'Blue','#82729a':'Purple','#c18a3e':'Amber'})]],
+ ['Brows & mouth','⌣',[
+ palette('browColor','Brow color',colors),palette('lipColor','Lip color',colors),pick('brows','Brow shape',browNames),
+ pick('mouth','Mouth shape',{smile:'Smile',neutral:'Neutral',pout:'Pout',open:'Open',gasp:'Gasp',cat:'Cat smile',grin:'Toothy grin',wavy:'Wavy'}),
+ range('browY','Brow height'),range('mouthY','Mouth height'),range('mouthWidth','Mouth width')]],
+ ['Expressions','☺',[
+ pick('expression','Expression',Object.fromEntries(Object.keys(expressions).map(name=>[name,name]))) ]],
+ ['Skin details','∴',[
+ pick('freckles','Freckles',{off:'No freckles',light:'Light',many:'Dense'}),
+ pick('mole','Beauty mark',{off:'No beauty mark',left:'Left cheek',right:'Right cheek',lip:'Beside lips',eye:'Under eye'}),
+ range('moleSize','Mark size'),range('moleX','Horizontal position'),range('moleY','Vertical position'),
+ pick('blush','Blush',{off:'No blush',flush:'Soft flush',oval:'Oval',marks:'Hatching'})]],
+ ['Hair','≋',[
+ pick('hair','Hairstyle',hairNames),
+ palette('hairColor','Hair color',{'#342a38':'Black','#794f3d':'Brown','#c8905d':'Copper','#b86c82':'Pink','#688092':'Slate blue','#cbb38f':'Blonde'})]],
+ ['Nose','◇',[pick('noseType','Nose shape',noseNames),range('nose','Nose size'),range('noseY','Nose height')]],
+ ['Accessories','◎',[pick('frames','Glasses',glassesNames),palette('frameColor','Frame color',{'#312d39':'Black','#995b42':'Copper','#b59956':'Gold','#617b98':'Blue'}),pick('facialHair','Facial hair',styles),palette('beardColor','Facial hair color',colors)]],
+ ['Body','♙',[
+ pick('build','Body shape',{classic:'Classic',slim:'Slim',round:'Round',pear:'Wide hips',athletic:'Broad shoulders',hourglass:'Hourglass',square:'Straight build',tiny:'Petite'}),
+ range('height','Body height'),range('width','Overall width'),range('headSize','Head size'),
+ range('shoulders','Shoulders'),range('waist','Waist'),range('hips','Hips'),range('depth','Torso depth'),range('legs','Leg length'),range('torso','Torso length')]],
+ ['Clothing','♧',[
+ pick('outfit','Japan · 1980–1999',labels),
+ palette('sleeveColor','Sleeve color',colors),palette('shoeColor','Shoe color',colors),palette('accentColor','Trim color',colors),
+ palette('shirt','Fabric color',colors),
+ palette('pants','Trousers, skirt or apron',colors)]]
+];
