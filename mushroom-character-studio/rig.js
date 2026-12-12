@@ -71,8 +71,60 @@ export function autoRig(root){
     wings.push({sign,hinge,tip,depth});
   }
   root.updateMatrixWorld(true);
+  // Chain pivots follow each tail's actual centerline after costume scaling.
+  const secondary=[];
+  const tails=new Map();
+  for(const m of parts){
+    const id=m.userData.joint;
+    if(!id?.startsWith('Tail_')||m.name==='Horn')continue;
+    const [,key,index]=id.split('_');
+    if(!tails.has(key))tails.set(key,[]);
+    tails.get(key)[+index]=center(m);
+  }
+  for(const [key,points] of tails){
+    let parent=hips;
+    points.forEach((point,i)=>{
+      parent=joint('Tail_'+key+'_'+i,parent,point);
+      secondary.push({bone:parent,type:'tail',delay:i/points.length*1.9+key*.32,scale:1/points.length});
+    });
+  }
+  const tongue=parts.find(m=>m.userData.joint==='Tongue');
+  if(tongue)secondary.push({bone:joint('Tongue',spine,center(tongue).add(new T.Vector3(0,.08,0))),type:'tongue'});
+  const hairBindings=new Map();
+  const atHead=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(head.matrixWorld);
+  const headLocal=head.matrixWorld.clone().invert();
+  for(const side of [-1,1]){
+    const id=side>0?'Ear_L':'Ear_R';
+    const ears=head.children.filter(m=>m.userData.joint===id);
+    if(!ears.length)continue;
+    const ear=joint(id,skull,atHead(side*.60,2.1,.08));
+    secondary.push({bone:ear,type:'ear',side});
+    for(const m of ears){parts.push(m);bindings.set(m,[ear,ear]);}
+  }
+  // Blend roots into the skull, letting only the loose ends follow through.
+  const locks=new Map();
+  for(const m of head.children){
+    if(!m.userData.hairPart)continue;
+    const box=new T.Box3().setFromObject(m).applyMatrix4(headLocal);
+    const tied=/ponytail|pigtail|tail section|bubble pony/i.test(m.name);
+    if(!tied&&box.min.y>1.55)continue;
+    const mid=box.getCenter(new T.Vector3());
+    const side=Math.abs(mid.x)<.5?0:Math.sign(mid.x);
+    const high=tied&&box.max.y>2.1;
+    const key=(high?'High':'Low')+(side===0?'Back':side>0?'L':'R');
+    if(!locks.has(key)){
+      const top=high?2.17:1.64;
+      const bone=joint('Hair_'+key,skull,atHead(side*.71,top,side?0:-.63));
+      const tip=joint('HairTip_'+key,bone,atHead(side*.71,top-.51,side?0:-.63));
+      locks.set(key,{bone,tip,top});
+      secondary.push({bone,type:'hair',side,delay:.35},{bone:tip,type:'hair',side,delay:.95});
+    }
+    parts.push(m);hairBindings.set(m,locks.get(key));
+  }
   const skeleton=new T.Skeleton(bones);
   for(const mesh of parts){
+    if(mesh.parent===head)head.remove(mesh);
+    const lock=hairBindings.get(mesh);
     const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);
     const linked=!bindings.has(mesh)&&mesh.userData.joint&&bones.find(b=>b.name===mesh.userData.joint);
     const [a,b]=linked?[linked,linked]:bindings.get(mesh)||[hips,spine];
@@ -80,6 +132,13 @@ export function autoRig(root){
     const indices=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4);
     const vector=positions[ib].clone().sub(positions[ia]),point=new T.Vector3();
     for(let i=0;i<p.count;i++){
+      if(lock){
+        const distance=lock.top-point.fromBufferAttribute(p,i).applyMatrix4(headLocal).y;
+        const base=T.MathUtils.smoothstep(distance,0,.48),end=T.MathUtils.smoothstep(distance,.48,1);
+        indices[i*4]=bones.indexOf(skull);indices[i*4+1]=bones.indexOf(lock.bone);indices[i*4+2]=bones.indexOf(lock.tip);
+        weights[i*4]=1-base;weights[i*4+1]=base-end;weights[i*4+2]=end;
+        continue;
+      }
       const t=ia===ib?0:point.fromBufferAttribute(p,i).sub(positions[ia]).dot(vector)/vector.lengthSq();
       const w=T.MathUtils.smoothstep(t,.72,1.28);
       indices[i*4]=ia;indices[i*4+1]=ib;weights[i*4]=1-w;weights[i*4+1]=w;
@@ -171,6 +230,17 @@ export function autoRig(root){
         for(const {arm,elbow,side} of arms){
           arm.rotation.set(-1.46+.11*side*s+.14*side,0,-side*.36);
           elbow.rotation.set(.16+.09*c,0,0);
+        }
+      }
+      if(motions[name]){
+        const power=name==='Idle'?.24:/run|hop|dance/i.test(name)?1:gaits[name]?.72:.52;
+        for(const {bone,type,delay=0,side=0,scale} of secondary){
+          const sway=Math.sin(phase-delay)*power;
+          const bounce=Math.sin(phase*(gaits[name]?2:1)-delay-.5)*power;
+          if(type==='tail')bone.rotation.set(.19*bounce*scale,.36*sway*scale,.14*sway*scale);
+          if(type==='hair')bone.rotation.set(.082*bounce,0,.062*sway+side*.023*bounce);
+          if(type==='ear')bone.rotation.set(.058*bounce,0,side*.095*bounce);
+          if(type==='tongue')bone.rotation.set(.18*bounce,0,.19*sway);
         }
       }
       for(const {sign,hinge,tip} of wings){

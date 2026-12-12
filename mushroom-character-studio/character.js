@@ -1,6 +1,6 @@
 import {controls,mouthRig,gazeInk} from './blend.js';
-import {dressSpirit} from './yokai.js?v=wing11';
-import {suit} from './kaiju.js?v=wing11';
+import {dressSpirit} from './yokai.js?v=secondary14';
+import {suit} from './kaiju.js?v=secondary14';
 import {inkMesh} from './ink.js?v=profile13';
 import {beard} from './beard.js?v=save4';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
@@ -354,6 +354,7 @@ export function character(state) {
   for(const part of skull.children.slice(firstHairMesh)){
     // The cap sits above the intentionally overlapping roots of the locks.
     const cap=part.name==='Hair cap'||part.name==='Sculpted hair cap';
+    if(!cap)part.userData.hairPart=true;
     fitHairMesh(part,state,cap?.038:.014);
     if(cap)closeHairline(part,state);
     if(part.name==='Hair lengths')thickenHairSheet(part);

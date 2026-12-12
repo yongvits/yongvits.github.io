@@ -70,8 +70,8 @@ export function suit(body,s,d,y,turned,sphere,mat){
  if(['thorn','reef','lava'].includes(id)){
   for(let i=0;i<11;i++){
    const t=i/10,r=(.225-.19*t)*bulk,z=-hip*dep*.52-t*.92,h=.736-.42*Math.sin(t*1.94);
-   ball('Tail',base,t*t*.39,h,z,r,r,r*1.3,'Hips');
-   if(i%2===0)spike(trim,[t*t*.39,y(h)+r*.67,z],[0,r*.86,-r*.73],r*.45,'Hips');
+   ball('Tail',base,t*t*.39,h,z,r,r,r*1.3,'Tail_0_'+i);
+   if(i%2===0)spike(trim,[t*t*.39,y(h)+r*.67,z],[0,r*.86,-r*.73],r*.45,'Tail_0_'+i);
   }
   for(let i=0;i<4;i++)spike(trim,[0,y(.8+i*.145),-mid*dep*.75],[0,.12,-.32],.105);
  }

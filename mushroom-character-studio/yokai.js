@@ -48,6 +48,7 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
   }
   if(['kitsune','neko','tanuki'].includes(id)){
    const round=id==='tanuki',fur=round?contrast:id==='neko'?ink:ivory;
+   const earStart=head.children.length;
    if(round){
     ball(head,'Ear',fur,sign*.646,2.28,.04,.231,.24,.14);
     ball(head,'Inner ear',accent,sign*.656,2.29,.166,.14,.155,.07);
@@ -56,7 +57,9 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
     cone(head,fur,sign*.636,2.386,.13,.253,h,-sign*.35);
     cone(head,red,sign*.658,2.42,.232,.15,h*.68,-sign*.35);
    }
+   for(const m of head.children.slice(earStart))m.userData.joint=sign>0?"Ear_L":"Ear_R";
   }
+  
   if(id==='oni')cone(head,gold,sign*.465,2.46,.315,.132,.55,-sign*.32);
   if(id==='tengu'){
    for(let j=0;j<7;j++)orb(j%2?ink:contrast,sign*(.69-j*.045),1.27-j*.077,-.31,.59-j*.039,.087,.065,'Wing_'+part).rotation.z=sign*(.53-.13*j);
@@ -102,7 +105,7 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
    orb(ivory,x-.016,1.07,z+.124,.016,.012,.008);
   }
   orb(ink,0,.8,depth(.8),.174,.055,.05);
-  orb(red,.044,.707,depth(.7)+.07,.079,.134,.046).rotation.z=.28;
+  orb(red,.044,.707,depth(.7)+.07,.079,.134,.046,'Tongue').rotation.z=.28;
  }
  if(id==='kappa'||id==='tanuki'){
   orb(accent,0,.915,depth(.915)*.81,.287,.283,.154);
@@ -123,7 +126,7 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
     const r=fox?.079+.11*Math.sin(t*Math.PI)-.055*t:cat?.07:.175;
     const x=a*(.16+.83*Math.sin(t*1.74))+(cat?.12*Math.sin(7*t):0);
     const h=.72+(fox?1.18-.56*Math.abs(a):cat?.58:.17)*t-.21*Math.sin(t*3);
-    const tuft=orb(fox?(j>12?ivory:accent):cat?(j>13?ivory:ink):(j%6<3?contrast:fabric),x,h,-depth(.74)*.71-.61*t,r,r,r,'Hips');
+    const tuft=orb(fox?(j>12?ivory:accent):cat?(j>13?ivory:ink):(j%6<3?contrast:fabric),x,h,-depth(.74)*.71-.61*t,r,r,r,'Tail_'+i+'_'+j);
     tuft.geometry.dispose();tuft.geometry=new T.SphereGeometry(1,14,10);
    }
   }
