@@ -3,6 +3,7 @@ import {catalog} from './wardrobe.js?v=yokai8';
 
 export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
  const id=s.outfit, robe=['kitsune','neko','snow','tengu'].includes(id);
+ const bulk=.75+.005*s.yokaiBody,armScale=.7+.006*s.yokaiArms,legScale=.74+.0052*s.yokaiLegs;
  const ink=material('#2d2431'),ivory=material('#fff1ce'),gold=material('#e9b451'),red=material('#c74431');
  const fabric=material(s.shirt),contrast=material(s.pants),accent=material(s.accentColor||catalog[id][3]);
  const orb=(mat,x,h,z,a,b,c,joint)=>{const m=ball(body,'Spirit detail',mat,x,y(h),z,a,b,c);if(joint)m.userData.joint=joint;return m};
@@ -27,10 +28,14 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
  for(const sign of [-1,1]){
   const part=sign===1?'L':'R',sleeve=body.getObjectByName('Arm.'+part);
   const palm=body.getObjectByName('Hand.'+part);
+  const shift=sleeve.position.x*(bulk-1);
+  sleeve.position.x+=shift;
+  palm.position.x+=shift;
+  palm.scale.multiplyScalar(armScale);
   const axis=palm.position.clone().sub(sleeve.position).multiply(body.scale);
   const len=axis.length()/1.04,wide=robe?.17:id==='oni'?.144:.097;
   sleeve.geometry.dispose();
-  sleeve.geometry=new T.LatheGeometry([[0,-.048],[.09,-.02],[.117,.09],[.107,.43],[wide,.85],[wide,.91],[.074,.94],[.069,1],[0,1]].map(([r,t])=>new T.Vector2(r,t*len)),24);
+  sleeve.geometry=new T.LatheGeometry([[0,-.048],[.09,-.02],[.117,.09],[.107,.43],[wide,.85],[wide,.91],[.074,.94],[.069,1],[0,1]].map(([r,t])=>new T.Vector2(r*armScale,t*len)),24);
   const {x,y:sy,z}=body.scale;
   sleeve.geometry.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize())).scale(1/x,1/sy,1/z);
   if(robe){
@@ -122,5 +127,23 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
     tuft.geometry.dispose();tuft.geometry=new T.SphereGeometry(1,14,10);
    }
   }
+ }
+
+ // Scale costume pieces about the spine, keeping limb lengths and soles fixed.
+ for(const piece of body.children){
+  if(/^(Arm\.|Hand\.|Neck$)/.test(piece.name))continue;
+  if(piece.name==='Trouser leg'||piece.name==='Shoe'){
+   piece.position.x*=Math.max(1,.86*legScale);
+   piece.scale.x*=legScale;
+   piece.scale.z*=legScale;
+   if(piece.name==='Shoe'){
+    const height=Math.sqrt(legScale);
+    piece.position.y*=height;
+    piece.scale.y*=height;
+   }
+   continue;
+  }
+  piece.position.x*=bulk;piece.position.z*=bulk;
+  piece.scale.x*=bulk;piece.scale.z*=bulk;
  }
 }

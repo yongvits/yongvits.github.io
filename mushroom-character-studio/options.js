@@ -42,7 +42,8 @@ export const panels=[
  range('shoulders','Shoulders'),range('waist','Waist'),range('hips','Hips'),range('depth','Torso depth'),range('legs','Leg length'),range('torso','Torso length')]],
  ['Clothing','♧',[
  pick('outfit','Japan · 1980–1999',labels),
- range('armLength','Arm Length'),range('monsterBody','Kaiju body bulk'),range('monsterArms','Kaiju arm thickness'),range('monsterLegs','Kaiju legs & feet'),
+ range('armLength','Arm Length'),range('yokaiBody','Yokai body bulk'),range('yokaiArms','Yokai arm thickness'),range('yokaiLegs','Yokai legs & feet'),
+ range('monsterBody','Kaiju body bulk'),range('monsterArms','Kaiju arm thickness'),range('monsterLegs','Kaiju legs & feet'),
  palette('sleeveColor','Sleeve color',colors),palette('shoeColor','Shoe color',colors),palette('accentColor','Trim color',colors),
  palette('shirt','Fabric color',colors),
  palette('pants','Trousers, skirt or apron',colors)]]
