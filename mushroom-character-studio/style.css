@@ -45,3 +45,5 @@ header,.stage{border-bottom:2px solid #202945}
 #panel .tools button[aria-pressed=true]{background:#176966;color:white}
 .rig strong{display:block;padding:9px 0;color:#176966} #projectFile[hidden]{display:none} #fileStatus{display:block;overflow-wrap:anywhere;margin:7px 0}
 #backupActions[hidden],#shareCharacter[hidden]{display:none} #savedList{min-width:0;width:100%} #fileStatus{font-weight:bold;color:#166761}
+[hidden]{display:none!important}#titleField,#chooseFace,#loadCharacter{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #9999ac;border-radius:10px}#chooseFace{background:#176966;color:white;font-weight:bold}#feedback,#cards small{display:block;margin:5px 0 12px;color:#535264}#cards{max-height:248px;overflow:auto;padding:6px 0}#cards button{width:100%;display:flex;align-items:center;text-align:left;gap:12px;margin:5px 0;overflow-wrap:anywhere}#cards img{width:64px;border-radius:9px;background:#e8f0f1}#cards small{margin:0}#shelf{padding:8px;background:#eee9db;border-radius:12px}
+.brand .release{background:#d8ebe6;color:#125958;font:700 13px/1.6 system-ui;letter-spacing:.02em;padding:1px 9px;border-radius:20px;white-space:nowrap}

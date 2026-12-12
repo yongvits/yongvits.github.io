@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {catalog} from './wardrobe.js?v=yokai8';
+import {catalog} from './wardrobe.js?v=studio20';
 
 export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
  const id=s.outfit, robe=['kitsune','neko','snow','tengu'].includes(id);
@@ -13,9 +13,10 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
  };
  const band=(mat,r,h,size)=>turned('Trim',mat,[[r-.03,h-size],[r,h-size],[r+.006,h],[r,h+size],[r-.03,h+size]].map(([x,t])=>[x,y(t)]),.84*d.depth);
  const H=.395*d.hip,W=.35*d.waist,S=.36*d.shoulder;
- const profile= id==='kasa'?[[0,.52],[1.52*H,.52],[1.52*H,.56],[.18,1.38],[0,1.4]]:
+ const profile= id==='kasa'?[[1.52*H,.52],[1.52*H,.56],[.18,1.38],[0,1.4]]:
  id==='chochin'?[[0,.54],[H*.8,.54],[H,.63],[W*1.4,.81],[W*1.45,1.04],[S*1.27,1.26],[.27,1.375],[0,1.38]]:
- [[0,robe?.44:.58],[H*1.09,robe?.44:.58],[H,.74],[W,.93],[S,1.23],[S*.92,1.33],[.15,1.41],[0,1.41]];
+ [[0,robe?.44:.58],[H*(robe?1.47:1.09),robe?.44:.58],[H,.74],[W,.93],[S,1.23],[S*.92,1.33],[.15,1.41],[0,1.41]];
+ if(robe){profile.shift();profile.splice(1,0,[H*1.39,.56],[H*1.20,.66]);}
  const torso=body.getObjectByName('Torso');body.remove(torso);torso.geometry.dispose();
  if(id==='kasa'||id==='chochin'){
    const i=profile.findIndex(q=>q[1]>.82);
@@ -24,6 +25,7 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
  }
  body.userData.sleeveRadius=(robe?.17:.117)*armScale;
  turned('Torso',fabric,profile.map(([r,h])=>[r,y(h)]),.84*d.depth);
+ if(robe||id==='kasa')fabric.side=T.DoubleSide;
  const radius=h=>{
   const i=profile.findIndex(q=>q[1]>=h);
   if(i<=0)return profile[1][0];
@@ -68,7 +70,7 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
   
   if(id==='oni')cone(head,gold,sign*.465,2.46,.315,.132,.55,-sign*.32);
   if(id==='tengu'){
-   for(let j=0;j<7;j++)orb(j%2?ink:contrast,sign*(.69-j*.045),1.27-j*.077,-.31,.59-j*.039,.087,.065,'Wing_'+part).rotation.z=sign*(.53-.13*j);
+   for(let j=0;j<7;j++)orb(j%2?ink:contrast,sign*(.69-j*.045),1.205-j*.077,-.31,.59-j*.039,.087,.065,'Wing_'+part).rotation.z=sign*(.53-.13*j);
   }
   if(id==='snow'){
    for(let j=0;j<4;j++){
@@ -127,7 +129,7 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
  if(id==='kappa'||id==='tanuki'){
   orb(accent,0,.915,depth(.915)*.81,.287,.283,.154);
   if(id==='kappa'){
-   orb(contrast,0,1,-depth(1),.454,.412,.24);
+   orb(contrast,0,.966,-depth(1),.454,.37,.24);
    ball(head,'Dish rim',fabric,0,2.515,0,.48,.093,.44);
    ball(head,'Water',accent,0,2.573,0,.405,.052,.382);
    for(let i=0;i<10;i++)orb(gold,0,.73+i*.043,depth(.915)*.81+.15-.038*((i-4.5)/4.5)**2,.21,.016,.014);
@@ -142,8 +144,8 @@ export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
     const t=j/16,fox=id==='kitsune',cat=id==='neko';
     const r=fox?.079+.11*Math.sin(t*Math.PI)-.022*t:cat?.07:.175;
     const x=a*(.16+.83*Math.sin(t*1.74))+(cat?.12*Math.sin(7*t):0);
-    const h=.72+(fox?1.18-.56*Math.abs(a):cat?.58:.17)*t-.21*Math.sin(t*3);
-    const tuft=orb(fox?(j>12?ivory:accent):cat?(j>13?ivory:ink):(j%6<3?contrast:fabric),x,h,-depth(.74)*.71-.61*t,r,r,r,'Tail_'+i+'_'+j);
+    const h=.72+(fox?.91-.42*Math.abs(a):cat?.58:.17)*t-.21*Math.sin(t*3);
+    const tuft=orb(fox?(j>12?ivory:accent):cat?(j>13?ivory:ink):(j%6<3?contrast:fabric),x,h,-depth(.74)*.71-(fox?.84:.61)*t,r,r,r,'Tail_'+i+'_'+j);
     if(cat)tuft.name='Cat tail';
     tuft.geometry.dispose();tuft.geometry=new T.SphereGeometry(1,14,10);
    }

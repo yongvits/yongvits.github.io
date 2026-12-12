@@ -1,15 +1,15 @@
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk} from './blend.js';
-import {dressSpirit} from './yokai.js?v=anchor17';
-import {suit} from './kaiju.js?v=anchor17';
+import {dressSpirit} from './yokai.js?v=studio20';
+import {suit} from './kaiju.js?v=studio20';
 import {inkMesh} from './ink.js?v=profile13';
 import {beard} from './beard.js?v=save4';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
-import {tailoring,themes,skirts} from './wardrobe.js?v=yokai8';
+import {tailoring,themes,skirts} from './wardrobe.js?v=studio20';
 import {faceScale,crossSection} from './faces.js';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=anchor17';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=studio20';
 import {addHaircut} from './hairstyles.js?v=studio-tiles-1';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=studio-tiles-1';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=studio-tiles-1';
@@ -79,7 +79,7 @@ export function character(state) {
   const hipCentre=.14*(.8+.2*d.hip),legRadius=(loose?.124:.085)*(.85+.15*d.hip);
   const {x:sx,y:sy,z:sz}=body.scale,footScale=clamp(d.legs*sy/1.46,.86,1.14),sole=.068*footScale;
   for(const side of [-1,1]){
-    const leg=turned('Trouser leg',shortLegs||skirts.includes(state.outfit)?skin:pants,[[0,.07],[.80,.07],[.84,.12],[.90,.40],[1.1,.67],[1.08,.77],[0,.77]]
+    const leg=turned('Trouser leg',shortLegs||skirts.includes(state.outfit)?skin:pants,[[0,.07],[.80,.07],[.84,.12],[.87,.29],[.88,.32],[.89,.35],[.90,.38],[.91,.41],[.94,.45],[1.1,.67],[1.08,.77],[0,.77]]
       .map(([r,h])=>[r*legRadius,h===.07?sole/sy:Math.max(y(h),sole/sy+.019)]),1.06);
     leg.position.x=side*hipCentre;
     if(shortLegs||skirts.includes(state.outfit)){
@@ -129,13 +129,15 @@ export function character(state) {
   }
   }
   const neckHeight=y(1.45);
+  const clearance=(state.outfit in themes.Kaiju?.119:state.outfit in themes.Yokai?.052:0);
+  if(clearance)body.getObjectByName("Neck").scale.y+=clearance/body.scale.y;
   const skull=new T.Group();root.add(skull);skull.name='Head assembly';
   const size=headSize(state);
   const [faceX,faceY]=faceScale(state.face);
   // Keep the front silhouette and carry hair, glasses and ink with the profile.
   const depthRatio=1+.72*(faceY/.70-1);
   skull.scale.set(size*faceX,size*faceY,size*depthRatio);
-  skull.position.y=neckHeight*body.scale.y-.49*skull.scale.y;
+  skull.position.y=clearance+neckHeight*body.scale.y-.49*skull.scale.y;
   const head=sphere(skull,'Head',skin,0,1.43,0,.79,1,.70);
   head.geometry.dispose();head.geometry=new T.SphereGeometry(1,96,72);
   const p=head.geometry.attributes.position;
@@ -362,6 +364,7 @@ export function character(state) {
     if(part.name==='Hair lengths')thickenHairSheet(part);
   }
   if(state.outfit in themes.Yokai)dressSpirit(body,skull,state,d,y,turned,sphere,material,stroke);
+  body.userData.hem=[y(.44),y(.82)].map(h=>h*body.scale.y);
   root.userData.faceWeights=Object.fromEntries(Object.keys(controls).map(k=>[k,state[k]]));
   return root;
 }

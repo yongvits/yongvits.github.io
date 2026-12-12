@@ -1,8 +1,8 @@
 import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
-import {panels} from './options.js?v=anchor17';
-import {defaults} from './character.js?v=anchor17';
-import {poses,motions} from './rig.js?v=anchor17';
+import {panels} from './options.js?v=studio20';
+import {defaults} from './character.js?v=studio20';
+import {poses,motions} from './rig.js?v=studio20';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;

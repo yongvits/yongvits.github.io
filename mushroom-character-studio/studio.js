@@ -1,19 +1,20 @@
+import {match} from './photo.js?v=studio20';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=anchor17';
-import {editor} from './ink.js?v=anchor17';
-import {themes,catalog} from './wardrobe.js?v=yokai8';
-import {autoRig,poses,motions} from './rig.js?v=anchor17';
+import {readProject} from './project.js?v=studio20';
+import {editor} from './ink.js?v=studio20';
+import {themes,catalog} from './wardrobe.js?v=studio20';
+import {autoRig,poses,motions} from './rig.js?v=studio20';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=anchor17';
+import {defaults,character,disposeCharacter} from './character.js?v=studio20';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js';
-import {panels} from './options.js?v=anchor17';
+import {panels} from './options.js?v=studio20';
 
 const roundChibi = {
   face: 'dumpling',
@@ -268,23 +269,51 @@ function start(){
   const list=byId('savedList'),restore=byId('restoreCharacter'),backup=byId('downloadCharacter'),send=byId('shareCharacter');
   const prefix='mushroom:character:';
   let backupFile;
+  const titleField=byId('titleField'),cards=byId('cards'),shelf=byId('shelf');
+  byId('browse').onclick=()=>{shelf.hidden=!shelf.hidden;listSaves()};
   function listSaves(){
-    list.replaceChildren();
+    list.replaceChildren();cards.replaceChildren();
     try{
-      for(const key of Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort().reverse())
-        list.add(new Option(new Date(+key.slice(prefix.length)).toLocaleString(),key));
+     for(const key of Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort().reverse()){
+      let data;try{data=JSON.parse(localStorage.getItem(key))}catch{continue}
+      const date=new Date(+key.slice(prefix.length)).toLocaleString();
+      const title=data.title||'Character';
+      list.add(new Option(title,key));
+      const item=document.createElement('button'),img=document.createElement('img'),label=document.createElement('span'),stamp=document.createElement('small');
+      if(data.thumb?.startsWith('data:image/png;base64,')){img.src=data.thumb;item.append(img)}
+      label.textContent=title;stamp.textContent=date;label.append(stamp);item.append(label);
+      item.onclick=()=>{list.value=key;restore.click()};cards.append(item);
+     }
     }catch{}
-    restore.disabled=list.disabled=!list.length;
-    if(!list.length)list.add(new Option('No saved characters',''));
+    restore.disabled=!list.length;
+    if(!list.length)cards.textContent='No characters saved on this device yet.';
   }
+  let previousFace;
+  byId('chooseFace').onclick=()=>byId('portraitFile').click();
+  byId('portraitFile').onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;e.target.value='';
+    const msg=byId('feedback');msg.textContent='Matching facial features…';byId('chooseFace').disabled=true;
+    try{
+      const changes=await match(file);previousFace=structuredClone(state);
+      Object.assign(state,changes);if(state.ink)for(const k of ['eyeShape','eyeOther','mouth','noseType','brows'])delete state.ink[k];
+      emotion.value=state.expression='Custom';closeUp=true;setView(0);refresh();
+      byId('undoFace').hidden=false;msg.textContent='Face matched. Adjust features before saving.';
+    }catch(err){console.error(err);msg.textContent=err.message.startsWith('Choose')?err.message:'Check your connection and try a front-facing JPEG.'}
+    finally{byId('chooseFace').disabled=false}
+  };
+  byId('undoFace').onclick=()=>{state=previousFace;emotion.value=state.expression;refresh();byId('undoFace').hidden=true;byId('feedback').textContent='Previous character restored.'};
   listSaves();
   byId('saveCharacter').onclick=()=>{
-    const text=JSON.stringify({version:'Mushroom-1',state,rig:rigSettings(),pose:pose.value,motion:motion.value,light:+angle.value,playing});
+    const title=titleField.value.trim()||'Character '+new Date().toLocaleTimeString();
+    titleField.value=title;draw();const mini=document.createElement('canvas');mini.width=mini.height=96;
+    const side=Math.min(canvas.width,canvas.height);
+    mini.getContext('2d').drawImage(canvas,(canvas.width-side)/2,(canvas.height-side)/2,side,side,0,0,96,96);
+    const text=JSON.stringify({title,thumb:mini.toDataURL(),version:'Mushroom-1',state,rig:rigSettings(),pose:pose.value,motion:motion.value,light:+angle.value,playing});
     const stamp=Date.now(),key=prefix+stamp;
     try{
       localStorage.setItem(key,text);
       if(localStorage.getItem(key)!==text)throw Error();
-      listSaves();list.value=key;
+      listSaves();list.value=key;shelf.hidden=false;
       notice.textContent='Saved in this browser. Use Load Character to reopen or download a backup.';
     }catch{
       notice.textContent='Browser storage unavailable or full. Save the JSON below to keep this character.';
@@ -312,7 +341,7 @@ function start(){
   };
   function loadText(text,name){
       const data=readProject(text);
-      state=data.state;emotion.value=state.expression;angle.value=data.light;
+      titleField.value=String(JSON.parse(text).title||'').slice(0,40);shelf.hidden=true;byId('undoFace').hidden=true;state=data.state;emotion.value=state.expression;angle.value=data.light;
       pose.value=data.pose;motion.value=data.motion;
       for(const el of [armClearance,armSpread,left,right]){
         el.value=data.rig[el.id];byId(el.id+'Value').textContent=el.value+'°';

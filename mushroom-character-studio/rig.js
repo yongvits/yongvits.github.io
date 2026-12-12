@@ -1,6 +1,6 @@
 import {faceWeights,setFace} from './blend.js';
-import {ground} from './ground.js?v=fluid7';
-import {gaits,gaitFrame} from './gait.js?v=fluid7';
+import {ground} from './ground.js?v=studio20';
+import {gaits,gaitFrame} from './gait.js?v=studio20';
 import * as T from 'three';
 import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=step5';
 export const poses=['A-pose','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
@@ -37,7 +37,18 @@ export function autoRig(root){
     const shin=joint('Shin_'+side,femur,thigh.clone().lerp(ankle,.5));
     const foot=joint('Foot_'+side,shin,ankle);
     arms.push({side:sign,arm:upper,elbow:lower,palm});
-    legs.push({side:sign,thigh:femur,shin,foot});
+    // Support envelope in ankle space, including the toes and claws.
+    const sole=new Map(),v=new T.Vector3();
+    for(const piece of parts){
+      if(piece!==shoe&&piece.userData.joint!==foot.name)continue;
+      const pos=piece.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        v.fromBufferAttribute(pos,i).applyMatrix4(piece.matrixWorld).sub(ankle);
+        const key=Math.round(v.z*1000);
+        if(!sole.has(key)||sole.get(key).y>v.y)sole.set(key,{y:v.y,z:v.z});
+      }
+    }
+    legs.push({side:sign,thigh:femur,shin,foot,sole:[...sole.values()]});
     bindings.set(arm,[upper,lower]);bindings.set(hand,[palm,palm]);
     for(const item of parts){
       const suffix=side==='L'?'.L':'.R';
@@ -141,6 +152,8 @@ export function autoRig(root){
     tube.dispose();
     for(const m of nodes.slice(1,-1)){parts.splice(parts.indexOf(m),1);m.geometry.dispose();}
   }
+  const hemBone=joint('HemFront',hips,hipPos);
+  root.updateMatrixWorld(true);
   const skeleton=new T.Skeleton(bones);
   for(const mesh of parts){
     if(mesh.parent===head)head.remove(mesh);
@@ -170,6 +183,23 @@ export function autoRig(root){
       const t=ia===ib?0:point.fromBufferAttribute(p,i).sub(positions[ia]).dot(vector)/vector.lengthSq();
       const w=tongue&&a===hips&&b===spine?T.MathUtils.smoothstep(p.getY(i),mouthY+.038,neck.y-.18):T.MathUtils.smoothstep(t,.72,1.28);
       indices[i*4]=ia;indices[i*4+1]=ib;weights[i*4]=1-w;weights[i*4+1]=w;
+      if(a===hips&&b===spine){
+        const [bottom,waist]=body.userData.hem;
+        const h=p.getY(i),x=p.getX(i);
+        const follow=.56*(1-T.MathUtils.smoothstep(h,bottom,waist));
+        const blend=T.MathUtils.smoothstep(x,-.48*torso.max.x,.48*torso.max.x);
+        const amount=follow*(.45+Math.abs(blend-.5))*(1-.75*T.MathUtils.smoothstep(p.getZ(i),0,.16));
+        indices[i*4+2]=bones.indexOf(legs[0].thigh);
+        indices[i*4+3]=bones.indexOf(legs[1].thigh);
+        const flare=follow*1.65*T.MathUtils.smoothstep(p.getZ(i),0,.16);
+        weights[i*4]*=1-amount;weights[i*4+1]*=1-amount;
+        if(flare>0){
+          indices[i*4+1]=bones.indexOf(hemBone);
+          weights[i*4+1]=Math.min(1-amount,flare);
+          weights[i*4]=1-amount-weights[i*4+1];
+        }
+        weights[i*4+2]=amount*blend;weights[i*4+3]=amount*(1-blend);
+      }
     }
     g.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
     g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
@@ -254,6 +284,8 @@ export function autoRig(root){
       if(name==='Dance'){spine.rotation.z=.18*s;hips.position.x=.11*s;hips.position.y+=.055*s*s;skull.rotation.y=.25*c;}
       bodyGesture(name,phase,hips,spine,skull,legs);
       ground(legs,hips,hipPos,gaits[name],name,phase);
+      const forward=Math.max(0,...legs.map(l=>-l.thigh.rotation.x));
+      hemBone.rotation.x=-Math.min(1.54,forward*(gaits[name]?.flight?1.23:.8));
       if(name==='Zombie walk'){
         skull.rotation.z=.19+.085*s;
         for(const {arm,elbow,side} of arms){

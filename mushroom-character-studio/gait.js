@@ -19,11 +19,13 @@ export function gaitFrame(root,g,phase,hips,spine,head){
 
   // Keep the pelvis within reach for the entire stride, including toe-off.
   const height=g.flight
-    ? Math.sqrt(1-g.reach*g.reach)-.043+.55*g.flight-.087*cos*cos
-    : Math.sqrt(1-(g.reach*sin)**2)-.020-.015*cos*cos;
+    ? Math.sqrt(1-g.reach*g.reach)-.011+.67*g.flight-.025*cos*cos
+    : Math.sqrt(1-(g.reach*sin)**2)-.004-.003*cos*cos;
   hips.position.y+=legLength*(height-1);
   hips.position.x=-legLength*g.roll*cos;
-  spine.rotation.set(g.lean,-g.swing*.12*sin,g.roll*cos);
+  const hike=(.065+.11*g.lift)*cos;
+  hips.rotation.z=hike;
+  spine.rotation.set(g.lean,-g.swing*.12*sin,g.roll*cos-hike);
   head.rotation.set(-g.lean*.78,g.swing*.095*sin,-g.roll*.78*cos);
   for(const side of ['L','R']){
     const k=side==='L'?1:-1;

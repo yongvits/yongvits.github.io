@@ -81,7 +81,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
  }
  if(skirts.includes(id)){
    const base=rings[2][0];
-   turned('Pleated skirt',material(s.pants),[[0,.48],[base*1.19,.48],[base*1.19,.51],[base*1.02,.75],[0,.76]].map(([r,h])=>[r,y(h)]),.74*depth);
+   turned('Pleated skirt',material(s.pants),[[base*1.19,.48],[base*1.19,.51],[base*1.02,.75],[0,.76]].map(([r,h])=>[r,y(h)]),.74*depth);
  }
  if(['salary','bank','blazer','manager','prefect','commute'].includes(id)){
    vneck(ink,1.0,.97);vneck(white,1.04,.72,2);tie();

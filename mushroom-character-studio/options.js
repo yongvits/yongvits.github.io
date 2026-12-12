@@ -1,6 +1,6 @@
 import {lashNames} from './lashes.js';
 import {styles} from './beard.js?v=paint3';
-import {labels,colors} from './wardrobe.js?v=yokai8';
+import {labels,colors} from './wardrobe.js?v=studio20';
 import {faceNames} from './faces.js';
 import {eyeNames,noseNames} from './features.js';
 import {controls} from './blend.js';

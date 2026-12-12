@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {catalog} from './wardrobe.js?v=yokai8';
+import {catalog} from './wardrobe.js?v=studio20';
 // Hip, midsection, shoulder, bicep, forearm, thigh, ankle, foot and reach.
 const cuts={
  lava:[.43,.46,.51,.164,.205,.189,.135,.20,.88],
@@ -63,9 +63,9 @@ export function suit(body,s,d,y,turned,sphere,mat){
   }else if(frost){
    for(let i=0;i<5;i++)spike(base,[start.x+(i-2)*.076*arm,start.y,.13],[sign*.052,-.24+.025*(i%2),.028],.078*arm,upper);
   }else{
-   for(let i=0;i<(id==='thorn'?4:2);i++)spike(trim,[start.x+sign*i*.055,start.y+.062,0],[sign*(.105+i*.049),.195-i*.023,0],.067,upper);
+   for(let i=0;i<(id==='thorn'?4:2);i++)spike(trim,[start.x+sign*i*.055,start.y+.018,0],[sign*(.105+i*.049),.118-i*.014,0],.067,upper);
   }
-  if(lava||crab)ball('Carapace',legs,sign*mid*.38,1.05,-mid*dep*.66,mid*.81,.441*d.torso,mid*.57);
+  if(lava||crab)ball('Carapace',legs,sign*mid*.38,.98,-mid*dep*.66,mid*.81,.379*d.torso,mid*.57);
  }
  if(['thorn','reef','lava'].includes(id)){
   for(let i=0;i<11;i++){
@@ -73,6 +73,6 @@ export function suit(body,s,d,y,turned,sphere,mat){
    ball('Tail',base,t*t*.39,h,z,r,r,r*1.3,'Tail_0_'+i);
    if(i%2===0)spike(trim,[t*t*.39,y(h)+r*.67,z],[0,r*.86,-r*.73],r*.45,'Tail_0_'+i);
   }
-  for(let i=0;i<4;i++)spike(trim,[0,y(.8+i*.145),-mid*dep*.75],[0,.12,-.32],.105);
+  for(let i=0;i<4;i++)spike(trim,[0,y(.77+i*.131),-mid*dep*.75],[0,.12,-.32],.105);
  }
 }

@@ -21,13 +21,20 @@ export function ground(legs,hips,rest,g,name,t){
   hips.position.x-=travel*.5*c;
   hips.position.y-=length0*(.055+.035*Math.cos(4*t));
  }
- const targets=legs.map(({side,thigh,shin,foot})=>{
+ const pitches=[];
+ const targets=legs.map(({side,thigh,shin,foot,sole})=>{
+  let pitch=0;
   const length=shin.position.length()+foot.position.length();
   const end=rest.clone().add(thigh.position).add(shin.position).add(foot.position);
   if(g){
+   const rear=side*s,air=side*c;
+   const roll=Math.min(1,Math.max(0,(air+.64)/.64));
+   const push=g.flight?.56+.54*g.lift:.20+.86*g.lift;
+   const landing=g.flight?.14:.12+.36*g.reach;
+   pitch= ease(roll)*(-rear*(rear<0?push:landing)+Math.max(0,air)*(g.flight?.38:.11));
    const swing=Math.max(0,side*c);
    end.z+=side*s*g.reach*length;
-   end.y+=length*(g.lift*swing*swing+g.flight*.78*Math.max(0,1-1.85*c*c)**2);
+   end.y+=length*(g.lift*(g.flight?.72:.91)*swing*swing+g.flight*.78*Math.max(0,1-1.85*c*c)**2);
   }else if(name==='Hop')end.y+=lift*length0;
   else if(name==='Side step'){
    // Out and together, then back and together. Never move the support target.
@@ -36,12 +43,23 @@ export function ground(legs,hips,rest,g,name,t){
    end.x+=travel*(start*.5+(moving?(step<2?1:-1)*ease(u):0));
    if(moving)end.y+=.105*length*Math.sin(Math.PI*u)**2;
   }
-  const delta=end.clone().sub(thigh.position).sub(hips.position);
-  hips.position.y=Math.min(hips.position.y,end.y-thigh.position.y+Math.sqrt(Math.max(0,length**2-delta.x**2-delta.z**2)));
+  if(name==='Hop')pitch=.95*lift;
+  if(name==='Side step'&&side===[1,-1,-1,1][step])pitch=.12*Math.sin(Math.PI*u)**2;
+  pitches.push(pitch);
+  if(pitch){
+   let support=0;
+   const sin=Math.sin(pitch),cos=Math.cos(pitch);
+   for(const point of sole)support=Math.max(support,point.z*sin-point.y*cos);
+   const restY=rest.y+thigh.position.y+shin.position.y+foot.position.y;
+   end.y+=support-restY;
+  }
+  const offset=thigh.position.clone().applyQuaternion(hips.quaternion);
+  const delta=end.clone().sub(offset).sub(hips.position);
+  hips.position.y=Math.min(hips.position.y,end.y-offset.y+Math.sqrt(Math.max(0,length**2-delta.x**2-delta.z**2)));
   return end;
  });
  legs.forEach(({thigh,shin,foot},i)=>{
-  const origin=hips.position.clone().add(thigh.position),axis=targets[i].clone().sub(origin);
+  const origin=hips.position.clone().add(thigh.position.clone().applyQuaternion(hips.quaternion)),axis=targets[i].clone().sub(origin);
   const d=axis.length(),a=shin.position.length(),b=foot.position.length();
   axis.normalize();
   const along=(a*a-b*b+d*d)/(2*d);
@@ -50,6 +68,7 @@ export function ground(legs,hips,rest,g,name,t){
   thigh.quaternion.setFromUnitVectors(down,knee.clone().sub(origin).normalize());
   const lower=new Quaternion().setFromUnitVectors(down,targets[i].sub(knee).normalize());
   shin.quaternion.copy(thigh.quaternion).invert().multiply(lower);
-  foot.quaternion.copy(lower).invert();
+  thigh.quaternion.premultiply(hips.quaternion.clone().invert());
+  foot.quaternion.copy(lower).invert().multiply(new Quaternion().setFromAxisAngle(new V(1,0,0),pitches[i]));
  });
 }
