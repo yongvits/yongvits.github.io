@@ -1,3 +1,4 @@
+import {crossSection} from './faces.js';
 import * as T from 'three';
 
 // Solidify the locks in head coordinates, then extract one smooth outer surface.
@@ -11,6 +12,43 @@ const looseLengths=new Set([
  'braids','pigtails','waves','lob','hime','sleek','sideBraid','highPony',
  'butterfly','bubble','mullet','lowTie','softLayers','locs'
 ]);
+export const hasLengths=id=>looseLengths.has(id);
+
+// Deform only the cloned surface. Fade to zero at the skull so that
+// changing volume cannot open a gap along the fitted hairline.
+function styleHair(parts,s){
+ const volume=((s.hairVolume??50)-50)/50;
+ const lift=((s.crownHeight??50)-50)/50;
+ const length=hasLengths(s.hair)?((s.hairLength??50)-50)/50:0;
+ if(!volume&&!lift&&!length)return;
+ const smooth=T.MathUtils.smoothstep;
+ function shape(p){
+   const h=p.y-1.43;
+   const width=.79*crossSection(s.face,T.MathUtils.clamp(h,-1,1),s.jaw);
+   const r=Math.hypot(p.x/width,p.z/.70,h);
+   const free=smooth(r,1.018,1.22);
+   const top=smooth(p.y,1.86,2.53);
+   const spread=1+volume*.14*free;
+   p.x*=spread;p.z*=spread;
+   p.y+=lift*.18*free*top-length*.32*Math.max(0,1.49-p.y)*free;
+   // Clamp inward edits to the original clearance near the surface.
+   const t=p.y-1.43,limit=Math.min(r,1.025);
+   if(Math.abs(t)<limit){
+     const w=.79*crossSection(s.face,t,s.jaw);
+     const scale=Math.sqrt(limit*limit-t*t)/Math.max(1e-6,Math.hypot(p.x/w,p.z/.70));
+     if(scale>1){p.x*=scale;p.z*=scale}
+   }
+ }
+ const point=new T.Vector3();
+ for(const m of parts){
+   if(m.name!=='Sculpted hair'){shape(m.position);continue}
+   const g=m.geometry,pos=g.attributes.position;
+   for(let i=0;i<pos.count;i++){
+     point.fromBufferAttribute(pos,i);shape(point);pos.setXYZ(i,point.x,point.y,point.z);
+   }
+   g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();
+ }
+}
 export function sculpt(head,first,state,material){
  const pieces=head.children.slice(first).filter(m=>m.material===material);
  if(!pieces.length)return;
@@ -25,6 +63,7 @@ export function sculpt(head,first,state,material){
  mesh.name='Sculpted hair';
  if(looseLengths.has(state.hair))mesh.userData.hairPart=true;
  head.add(mesh);
+ styleHair(head.children.slice(first),state);
 }
 
 function fuse(pieces){

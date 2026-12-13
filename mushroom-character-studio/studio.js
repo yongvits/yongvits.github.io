@@ -1,10 +1,11 @@
+import {hasLengths} from './sculpture.js?v=25';
 import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=thai4';
 import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=24.1';
+import {readProject} from './project.js?v=25';
 import {editor} from './ink.js?v=studio20';
 import {themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=thai4';
 import {autoRig,poses,motions} from './rig.js?v=thai4';
@@ -12,11 +13,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=thai4';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=24.1';
+import {defaults,character,disposeCharacter} from './character.js?v=25';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=thai4';
-import {panels} from './options.js?v=thai4';
+import {panels} from './options.js?v=25';
 
 const roundChibi = {
   face: 'dumpling',
@@ -263,7 +264,20 @@ function start(){
       });
       clear.disabled=state.freckles==='off'&&state.mole==='off'&&skinBlush(state)==='off';
     }
+    const hairKeys=['hairVolume','crownHeight','hairLength'];
+    if(panels[active][0]==='Hair'&&state.hair!=='bald'){
+      const tools=section(area,'Hair Editor');
+      button('Front',tools,()=>setView(0));
+      button('Side',tools,()=>setView(Math.PI/2));
+      button('Back',tools,()=>setView(Math.PI));
+      button('Reset shape',tools,()=>{
+        for(const key of hairKeys)state[key]=50;
+        controls();updateModel();
+      });
+    }
     for(const {kind,key,label,values} of panels[active][2]){
+      if(hairKeys.includes(key)&&state.hair==='bald')continue;
+      if(key==='hairLength'&&!hasLengths(state.hair))continue;
       if(key==='armLength'&&!(state.outfit in themes.Kaiju||state.outfit in themes.Yokai))continue;
       if(key.startsWith('yokai')&&!(state.outfit in themes.Yokai))continue;
       if(key.startsWith('monster')&&!(state.outfit in themes.Kaiju))continue;
@@ -273,6 +287,12 @@ function start(){
         const display=v=>key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
         input.setAttribute('aria-label',label);val.textContent=display(state[key]);row.append(label,val,input);area.append(row);
         input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);rebuild();};
+        if(hairKeys.includes(key)){
+          input.oninput=()=>{
+            state[key]=+input.value;val.textContent=input.value;
+            if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
+          };
+        }
         if(Object.hasOwn(channels,key))input.oninput=()=>{
           state[key]=+input.value;val.textContent=input.value;emotion.value=state.expression='Mix';
           area.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));draw();

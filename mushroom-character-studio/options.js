@@ -36,6 +36,7 @@ export const panels=[
  range('moleSize','Mark size'),range('moleX','Horizontal position'),range('moleY','Vertical position'),
  pick('blush','Blush',{off:'No blush',flush:'Soft flush',oval:'Oval',marks:'Hatching'})]],
  ['Hair','≋',[
+ range('hairVolume','Hair volume'),range('crownHeight','Crown height'),range('hairLength','Loose hair length'),
  pick('hair','Hairstyle',hairNames),
  palette('hairColor','Hair color',{'#342a38':'Black','#794f3d':'Brown','#c8905d':'Copper','#b86c82':'Pink','#688092':'Slate blue','#cbb38f':'Blonde'})]],
  ['Nose','◇',[pick('noseType','Nose shape',noseNames),range('nose','Nose size'),range('noseY','Nose height')]],
