@@ -1,5 +1,5 @@
-import {hasLengths} from './sculpture.js?v=28';
-import hairTiles from './hair-tiles.js?v=28';
+import {hasLengths} from './sculpture.js?v=28.1';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=28.1';
 import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=thai4';
 import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
@@ -11,17 +11,17 @@ import {editor} from './ink.js?v=studio20';
 import {themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=thai4';
 import {autoRig,poses,motions} from './rig.js?v=28';
 import * as T from 'three';
-import {SoftwareRenderer} from './software-renderer.js?v=thai4';
+import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=28';
+import {defaults,character,disposeCharacter} from './character.js?v=28.1';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=28';
 import {panels} from './options.js?v=25';
 
 const roundChibi = {
-  face: 'dumpling',
+  hairColor:'#b54e2d',browColor:'#533332',face: 'dumpling',
   jaw: 86,
   eyeShape: 'oval',
   eyeY: 13,
@@ -38,6 +38,7 @@ const roundChibi = {
   mouthY: 25
 };
 import {expressions,skinBlush,headSize} from './retro.js?v=clean-skin-1';
+const roundChibiDefaults={...defaults,...roundChibi};
 let state={...defaults,...roundChibi};
 const canvas=document.querySelector('canvas');
 function start(){
@@ -46,21 +47,22 @@ function start(){
   for(const [key,label] of Object.entries(presets)){
     const option=new Option(label,key);option.disabled=key==='Mix';emotion.add(option);
   }
-  let keyLight;
+
   const context=layer.getContext('webgl2',{antialias:true,alpha:true});
   const renderer=context ? new T.WebGLRenderer({canvas:layer,context,alpha:true}) : new SoftwareRenderer(layer);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.1,100);
-  scene.add(new T.HemisphereLight(0xfff3eb,0xb3accc,2.05));
-  for(const [x,y,z,power] of [[3,6,5,2.7],[-4,3,-3,2]]){
-    const light=new T.DirectionalLight(0xfff2ea,power);if(x>0)keyLight=light;light.position.set(x,y,z);scene.add(light);
-  }
+  const lab=gallery(roundChibi),portraitLights=lights();
+  scene.add(portraitLights);
   const orbit=new OrbitControls(camera,canvas);
   orbit.enablePan=true;
   orbit.screenSpacePanning=true;
   orbit.touches={ONE:T.TOUCH.ROTATE,TWO:T.TOUCH.DOLLY_PAN};
   orbit.minPolarAngle=.22;orbit.maxPolarAngle=Math.PI*.78;
   let closeUp=false,shoeClose=false;
+  const hairView=()=>closeUp&&panels[active][0]==='Hair';
+  const portrait=new T.OrthographicCamera(-1,1,1,-1,.01,100);
+  let framing=1;
   function setView(angle){
     const narrow=Math.max(1, .72/camera.aspect);
     const bodyHeight=bodyHeightScale(state),headScale=headSize(state);
@@ -68,7 +70,11 @@ function start(){
     camera.fov=shoeClose?9:32;camera.updateProjectionMatrix();
     orbit.target.set(0,shoeClose?.22:closeUp?top-.96*headScale:top/2,0);
     const r=(shoeClose?4.25:closeUp?4.25*headScale:top*2.10)*narrow;
-    camera.position.set(Math.sin(angle)*r,orbit.target.y+(shoeClose?.10:.14),Math.cos(angle)*r);orbit.update();
+    if(hairView()){
+      framing=r*headSize(roundChibiDefaults)/headScale;
+      orbit.target.y=2.92+(top-(vertical(1.45,dimensions(roundChibiDefaults))*bodyHeightScale(roundChibiDefaults)+2.13*headSize(roundChibiDefaults)));
+    }
+    camera.position.set(Math.sin(angle)*r,orbit.target.y+(hairView()?0:shoeClose?.10:.14),Math.cos(angle)*r);orbit.update();draw();
     byId('frame').textContent=(closeUp||shoeClose)?'Full body':'Face view';
   }
   orbit.minDistance=.4;orbit.maxDistance=17;
@@ -120,10 +126,22 @@ function start(){
   function draw(showGround=true){
     if(!model)return;
     const a=Number(angle.value)*Math.PI/180;
-    keyLight.position.set(Math.sin(a)*6,5,Math.cos(a)*6);
+
     renderer.angle=a;
     if(clip)rig.updateFace(state,mixer.existingAction(clip)?.time||0,clip.duration);
-    renderer.render(scene,camera);syncHandles();
+    const labMode=hairView();
+    if(labMode){
+      const half=camera.position.distanceTo(orbit.target)/framing/Math.min(.55,camera.aspect*.818);
+      portrait.left=-half*camera.aspect;portrait.right=-portrait.left;
+      portrait.top=half;portrait.bottom=-half;
+      portrait.position.copy(camera.position);portrait.quaternion.copy(camera.quaternion);
+      portrait.updateProjectionMatrix();
+    }
+    // Hair Lab rotates the model under fixed lights. Match that in the orbit view.
+
+    portraitLights.quaternion.copy(camera.quaternion);
+    portraitLights.rotateY((Number(angle.value)-32)*Math.PI/180);
+    renderer.render(scene,labMode?portrait:camera);syncHandles();
     // Keep the preview shadow outside the GPU buffer and the transparent PNG.
     const floor=new T.Vector3(0,0,0).project(camera);
     const radius=100*.85/(2*camera.position.distanceTo(orbit.target)*Math.tan(camera.fov*Math.PI/360)*camera.aspect);
@@ -294,7 +312,7 @@ function start(){
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finishDrag,true);
   function controls(){
     tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
-    const area=byId('panel');area.replaceChildren();
+    lab.clear();const area=byId('panel');area.replaceChildren();
     if(panels[active][0]==='Face')faceTools(area);
     else {mode='';undo=null}
     if(panels[active][0]==='Expressions'){
@@ -327,7 +345,8 @@ function start(){
     }
     const hairKeys=['hairVolume','crownHeight','hairLength'];
     if(panels[active][0]==='Hair'&&state.hair!=='bald'){
-      const tools=section(area,'Hair Editor');
+      const tools=section(area,'Hair Lab');
+      button('Compare 6 styles',tools,()=>lab.compare(state.hairColor));
       button('Front',tools,()=>setView(0));
       button('Side',tools,()=>setView(Math.PI/2));
       button('Back',tools,()=>setView(Math.PI));
@@ -373,7 +392,7 @@ function start(){
         if(key==='hair'){
           const filters=document.createElement('div');filters.className='hair-filters';
           group.insertBefore(filters,row);
-          for(const [id,title] of Object.entries({all:'All',thai:'Thai',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'})){
+          for(const [id,title] of Object.entries({all:'All',lab:'Hair Lab',thai:'Thai',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'})){
             const filter=button(title,filters,()=>{hairFilter=id;controls();});
             filter.setAttribute('aria-pressed',hairFilter===id);
           }
@@ -416,11 +435,11 @@ function start(){
           picker.onchange=()=>{editFeature(key,picker.value);controls();rebuild(mixer.time)};
           row.append(picker);
         }
-        const visible=key==='hair'&&hairFilter!=='all'?hairGroups[hairFilter]:values;
+        const visible=key==='hair'?(hairFilter==='lab'?cuts:hairFilter==='all'?{...cuts,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
         for(const [value,name] of Object.entries(visible)){
           if(key==='footwear'&&shoeGroup!=='All'&&footwearGroup(value)!==shoeGroup)continue;
           if(key==='outfit'&&theme!=='All'&&!(value in themes[theme]))continue;
-          const b=button(kind==='color'?'':name,row,()=>{
+          const b=button(kind==='color'?'':key==='hair'?cuts[value]||name:name,row,()=>{
             if(key==='outfit'){
               if(!(value in themes.Custom && state.outfit in themes.Custom)){
                 state.shirt=catalog[value][1];
@@ -434,7 +453,7 @@ function start(){
             Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
           });
           if(kind==='pick'){
-            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;img.src=key==='hair'?hairTiles[value]:value in themes.Custom||key==='footwear'?(value==='classic'?footwearTile(value):previews[value]):key==='lashStyle'?lashIcon(value):tiles[key+'-'+value];
+            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=value in themes.Custom||key==='footwear'?(value==='classic'?footwearTile(value):previews[value]):key==='lashStyle'?lashIcon(value):tiles[key+'-'+value];
             
             b.prepend(img);
           }

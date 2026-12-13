@@ -1,0 +1,70 @@
+import * as T from 'three';
+import {Raster} from './lab-raster.js';
+import {character,defaults,disposeCharacter} from './character.js?v=28.1';
+export const cuts={sweep:'Side sweep',spikes:'Tokyo crop',bluntBob:'Blunt bob',lob:'Soft lob',sideBraid:'Side braid',curls:'Cloud curls'};
+export const shades={'#302432':'Ink','#623b33':'Chestnut','#b54e2d':'Copper','#e1a34f':'Honey','#e98686':'Rose','#96b2d8':'Sky','#47796e':'Jade'};
+export const labColors=Object.keys(shades);
+export function lights(){
+ const group=new T.Group();
+ group.add(new T.HemisphereLight(0xfff7ee,0xffdfdc,1.89));
+ for(const [x,y,z,p] of [[-4,6,4,1.87],[3,4,-4,2.18],[3,1,3,.61]]){
+  const l=new T.DirectionalLight(0xffffff,p);l.position.set(x,y,z);group.add(l)
+ }
+ return group;
+}
+export function gallery(face){
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.29,1.29,1.29,-1.29,.01,30);
+ camera.position.set(0,2.92,8);scene.add(lights());
+ const cache=new Map(),queue=new Set();
+ let renderer,canvas,frame;
+ function render(hair,color,angles){
+  if(!renderer){
+   canvas=document.createElement('canvas');
+   const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
+   renderer=context?new T.WebGLRenderer({canvas,context,alpha:true}):new Raster(canvas);
+   renderer.setSize(256,256,false);
+  }
+  const m=character({...defaults,...face,hair,hairColor:color,browColor:'#533332',shirt:'#227d76'});
+  scene.add(m);
+  try{return angles.map(a=>{
+   m.rotation.y=a;renderer.render(scene,camera);return canvas.toDataURL()
+  })}finally{scene.remove(m);disposeCharacter(m)}
+ }
+ function next(){
+  frame=0;
+  for(const img of queue){
+   queue.delete(img);
+   if(!img.isConnected)continue;
+   const hair=img.dataset.hair;
+   if(!cache.has(hair))cache.set(hair,render(hair,img.dataset.shade,[-.21])[0]);
+   img.src=cache.get(hair);observer.unobserve(img);break
+  }
+  if(queue.size)frame=requestAnimationFrame(next)
+ }
+ const observer=new IntersectionObserver(entries=>{
+  for(const e of entries)if(e.isIntersecting)queue.add(e.target);else queue.delete(e.target);
+  if(!frame&&queue.size)frame=requestAnimationFrame(next)
+ },{rootMargin:'60px'});
+ function tile(img,hair,i){
+  img.width=img.height=256;img.style.cssText='aspect-ratio:1;background:#efeade;height:auto;border-radius:12px';
+  const lab=Object.keys(cuts).indexOf(hair);
+  img.dataset.shade=labColors[lab<0?i%7:[2,0,1,3,4,1][lab]];
+  img.dataset.hair=hair;
+  if(cache.has(hair))img.src=cache.get(hair);else observer.observe(img)
+ }
+ function compare(color){
+  const dialog=document.createElement('dialog');
+  dialog.style.cssText='max-width:96vw;border-radius:18px;border:2px solid;color:#24243a;background:#fffaed;padding:12px';
+  dialog.innerHTML='<button type="button">Close ×</button><div style="display:grid;grid-template-columns:repeat(3,1fr);max-width:810px;gap:4px"></div>';
+  document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.querySelector('button').onclick=()=>dialog.close();dialog.showModal();
+  const grid=dialog.lastElementChild;
+  for(const [hair,label] of Object.entries(cuts)){
+   const title=document.createElement('strong');title.style.gridColumn='1/-1';title.textContent=label;grid.append(title);
+   requestAnimationFrame(()=>{if(!dialog.open)return;
+    const list=render(hair,color,[0,-Math.PI/2,-Math.PI]);
+    title.after(...list.map((src,i)=>{const img=new Image();img.alt=label+' '+['Front','Side','Back'][i];img.style.cssText='width:100%;background:#efeade;border-radius:10px';img.src=src;return img}))
+   })
+  }
+ }
+ return {tile,compare,clear(){observer.disconnect();queue.clear()}}
+}

@@ -13,7 +13,7 @@ export class SoftwareRenderer {
     const depth=new Float32Array(w*h).fill(Infinity),rgba=image.data;
     scene.updateMatrixWorld();camera.updateMatrixWorld();
     const vp=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-    const point=new T.Vector3(),normal=new T.Vector3();
+    const axis=new T.Vector3(0,1,0),point=new T.Vector3(),normal=new T.Vector3();
     scene.traverse(mesh=>{
       if(!mesh.isMesh||!mesh.visible)return;
       const geometry=mesh.geometry,pos=geometry.attributes.position,norm=geometry.attributes.normal;
@@ -30,13 +30,15 @@ export class SoftwareRenderer {
         
         point.applyMatrix4(matrix);
         normal.fromBufferAttribute(norm,i).applyNormalMatrix(normals);
+        normal.transformDirection(camera.matrixWorldInverse).applyAxisAngle(axis,.55850536-(this.angle??.55850536));
         const j=i*4;
         if(paint){
-          paintColor.fromBufferAttribute(paint,i).convertLinearToSRGB();
+          paintColor.fromBufferAttribute(paint,i).multiply(mesh.material.color).convertLinearToSRGB();
           shades[j]=paintColor.r;shades[j+1]=paintColor.g;shades[j+2]=paintColor.b;
         }
         v[j]=(point.x*.5+.5)*w;v[j+1]=(.5-point.y*.5)*h;v[j+2]=point.z;
-        v[j+3]=.67+.35*Math.max(0,normal.x*Math.sin(this.angle??.55)*.73+normal.y*.68+normal.z*Math.cos(this.angle??.55)*.73)+.09*Math.max(0,-normal.x);
+        const {x:nx,y:ny,z:nz}=normal;
+        v[j+3]=Math.sqrt(.61+.13*ny+.56*Math.max(0,-.48*nx+.73*ny+.48*nz)+.48*Math.max(0,.47*nx+.62*ny-.62*nz));
       }
       const color=mesh.material.color.clone().convertLinearToSRGB(),idx=geometry.index.array;
       for(let t=0;t<idx.length;t+=3){
@@ -74,3 +76,4 @@ export class SoftwareRenderer {
     this.ctx.putImageData(image,0,0);
   }
 }
+

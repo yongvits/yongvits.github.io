@@ -1,4 +1,4 @@
-import {sculpt} from './sculpture.js?v=28';
+import {sculpt} from './sculpture.js?v=28.1';
 import {makeFootwear,cuffY} from './footwear.js?v=knee2';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk} from './blend.js';
