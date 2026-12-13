@@ -3,6 +3,14 @@ import * as T from 'three';
 // Solidify the locks in head coordinates, then extract one smooth outer surface.
 // Keep the cache in bind space: skinning transforms geometry in place.
 const cache=new Map();
+// A fused cap extends down to the nape even on a buzz cut. Only styles
+// with loose lengths should enter the secondary hair rig.
+const looseLengths=new Set([
+ 'thaiPlait','clayTwins','clayPony','clayBraids','clayWaves','clayLocs','clayLob',
+ 'straightLob','lowPony','longSide','halfUp','bangsLong','lowBraid','pony',
+ 'braids','pigtails','waves','lob','hime','sleek','sideBraid','highPony',
+ 'butterfly','bubble','mullet','lowTie','softLayers','locs'
+]);
 export function sculpt(head,first,state,material){
  const pieces=head.children.slice(first).filter(m=>m.material===material);
  if(!pieces.length)return;
@@ -15,7 +23,7 @@ export function sculpt(head,first,state,material){
  for(const m of pieces){head.remove(m);m.geometry.dispose();}
  const mesh=new T.Mesh(cache.get(key).clone(),material);
  mesh.name='Sculpted hair';
- mesh.userData.hairPart=true;
+ if(looseLengths.has(state.hair))mesh.userData.hairPart=true;
  head.add(mesh);
 }
 

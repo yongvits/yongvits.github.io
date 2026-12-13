@@ -1,4 +1,4 @@
-import {sculpt} from './sculpture.js?v=thai4';
+import {sculpt} from './sculpture.js?v=24.1';
 import {makeFootwear,cuffY} from './footwear.js?v=knee2';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk} from './blend.js';
@@ -405,7 +405,6 @@ export function character(state) {
     // The cap sits above the intentionally overlapping roots of the locks.
     if(part.userData.ornament)continue;
     const cap=part.name==='Hair cap'||part.name==='Sculpted hair cap';
-    if(!cap)part.userData.hairPart=true;
     fitHairMesh(part,state,cap?.038:.014);
     if(cap)closeHairline(part,state);
     if(part.name==='Hair lengths')thickenHairSheet(part);
