@@ -1,4 +1,4 @@
-import {sculpt} from './sculpture.js?v=25';
+import {sculpt} from './sculpture.js?v=28';
 import {makeFootwear,cuffY} from './footwear.js?v=knee2';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk} from './blend.js';
@@ -12,7 +12,7 @@ import {faceScale,crossSection} from './faces.js';
 import * as T from 'three';
 
 import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=studio21';
-import {addHaircut} from './hairstyles.js?v=thai4';
+import {addHaircut} from './hairstyles.js?v=28';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=studio-tiles-1';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=studio-tiles-1';
 import {drawGlasses} from './glasses.js';
@@ -377,23 +377,12 @@ export function character(state) {
         sphere(skull,braid?'Braid':'Wave',hair,side*(.7+.046*Math.sin(i*2)),1.83-i*.155,braid?.06:-.23,r-i*.01,.188,r);
       }
     }
-    if(state.hair==='sweep'){
-      for(let i=0;i<7;i++){
-        const x=-.56+.153*i;
-        const lock=sphere(skull,'Swept fringe',hair,x,2.09+.10*Math.cos(i*.85),.35+.18*(1-Math.abs(x)),.16,.31+.065*Math.sin(i*1.35),.145);
-        lock.rotation.z=-.62-.06*i;lock.rotation.y=x*.4;
-      }
-    } else if(state.hair==='bob'){
+    if(state.hair==='bob'){
       for(const side of [-1,1])sphere(skull,'Bob side',hair,side*.688,1.57,-.06,.205,.59,.38);
       sphere(skull,'Bob back',hair,0,1.58,-.44,.76,.64,.34);
     }else if(state.hair==='pony'){
       sphere(skull,'Ponytail',hair,0,1.65,-.80,.32,.67,.31);
       sphere(skull,'Hair tie',jersey,0,2.08,-.64,.23,.15,.22);
-    }else if(state.hair==='curls'){
-      for(let j=0;j<14;j++){
-        const a=tau*j/14;
-        sphere(skull,'Curl',hair,.67*Math.sin(a),2.02+.085*Math.cos(a),.53*Math.cos(a),.219,.236,.208);
-      }
     }else if(state.hair==='buns'){
       for(const side of [-1,1]){
         sphere(skull,'Hair bun',hair,side*.64,2.18,-.19,.343,.354,.307);

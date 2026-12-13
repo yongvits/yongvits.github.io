@@ -1,4 +1,5 @@
-import {hasLengths} from './sculpture.js?v=25';
+import {hasLengths} from './sculpture.js?v=28';
+import hairTiles from './hair-tiles.js?v=28';
 import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=thai4';
 import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
@@ -8,15 +9,15 @@ import tiles from './tiles.js?v=wing11';
 import {readProject} from './project.js?v=26';
 import {editor} from './ink.js?v=studio20';
 import {themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=thai4';
-import {autoRig,poses,motions} from './rig.js?v=26';
+import {autoRig,poses,motions} from './rig.js?v=28';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=thai4';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=25';
+import {defaults,character,disposeCharacter} from './character.js?v=28';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
-import {hairGroups} from './hairstyles.js?v=thai4';
+import {hairGroups} from './hairstyles.js?v=28';
 import {panels} from './options.js?v=25';
 
 const roundChibi = {
@@ -433,7 +434,7 @@ function start(){
             Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
           });
           if(kind==='pick'){
-            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;img.src=key==='hair'||value in themes.Custom||key==='footwear'?(value==='classic'?footwearTile(value):previews[value]):key==='lashStyle'?lashIcon(value):tiles[key+'-'+value];
+            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;img.src=key==='hair'?hairTiles[value]:value in themes.Custom||key==='footwear'?(value==='classic'?footwearTile(value):previews[value]):key==='lashStyle'?lashIcon(value):tiles[key+'-'+value];
             
             b.prepend(img);
           }

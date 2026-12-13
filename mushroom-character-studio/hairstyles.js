@@ -31,6 +31,51 @@ export function addHaircut(head,key,mat,sphere){
     }
     capLock(g);const m=new T.Mesh(g,mat);m.name='Hair lock';head.add(m);
   }
+  if(['sweep','spikes','bluntBob','lob','sideBraid','curls'].includes(key)){
+    const sweep=()=>{
+      for(let i=0;i<3;i++) lock([[.22-i*.13,2.32,.29],[.04-i*.18,2.22,.48],[-.14-i*.2,2.03,.599-.055*i],[-.37-i*.16,1.76-.047*i,.64-.106*i]],.184);
+      lock([[.17,2.31,.23],[.43,2.17,.41],[.6,1.94,.475],[.694,1.69,.42]],.163);
+    };
+    if(key==='sweep'||key==='lob')sweep();
+    if(key==='spikes'){
+      for(let i=-3;i<=3;i++){
+        const x=i*.19;
+        lock([[x*.73,2.15,.23],[x,2.2-.45*x*x,.42-.3*x*x],[x*1.39+.14,2.65+.16*Math.sin(4*i)-.84*x*x,.31-.24*x*x]],.193);
+        lock([[x*.8,2.21,.3],[x,2.09-.35*x*x,.532-.38*x*x],[x*1.1-.084,1.87+.076*Math.sin(i*3.6),.66-.48*x*x]],.131);
+      }
+    }
+    if(key==='bluntBob'||key==='lob'){
+      const end=key==='bluntBob'?1.03:.53;
+      for(let i=0;i<=24;i++){
+        const a=.986+i*(2*Math.PI-1.972)/24,x=Math.sin(a),z=Math.cos(a);
+        const b=end+.043*Math.cos(4*a);
+        lock([[.54*x,2.17,.45*z],[.777*x,1.84,.66*z],[.84*x,1.41,.723*z],[.845*x,b+.165,.733*z],[.762*x,b,.67*z]],.152,.57);
+      }
+      if(key==='bluntBob')for(let i=-4;i<=4;i++){
+        const x=i*.145;
+        lock([[x*.67,2.31,.27],[x*.94,2.117-.34*x*x,.527-.33*x*x],[x,1.88,.653-.48*x*x],[x,1.785+.015*Math.cos(i*3),.68-.51*x*x]],.114,.84);
+      }
+    }
+    if(key==='sideBraid'){
+      curtains(1.57);
+      // Gather at the nape, behind the ear. Cross forward only below the jaw.
+      lock([[-.35,1.56,-.54],[-.625,1.32,-.42],[-.748,1.09,-.269],[-.756,.927,-.178]],.174,.65);
+      for(let i=0;i<8;i++){
+        const t=i/7,s=i%2?1:-1,r=.117-.039*t;
+        blob('Plait',-.756+.163*t*t+s*r*.49,.95-.118*i,-.185+.47*t*t,r,.137-.028*t,r*.94,s*.78);
+      }
+      lock([[-.597,.149,.265],[-.557,.044,.326],[-.608,-.108,.385]],.079,.22);
+    }
+    if(key==='curls'){
+      for(let i=0;i<9;i++){
+        const a=i*Math.PI*2/9;
+        blob('Roll',.689*Math.sin(a),1.967+.132*Math.cos(3*a),.581*Math.cos(a),.295,.322,.284,.31*Math.cos(a));
+        blob('Roll',.393*Math.sin(a),2.302+.052*Math.cos(4*a),.339*Math.cos(a),.287,.257,.255);
+      }
+      blob('Roll',0,2.381,0,.375,.239,.376);
+    }
+    return;
+  }
   function lengthCut(end,flare=0,layers=false){
     for(let i=0;i<=16;i++){
       const a=1.12+i*(2*Math.PI-2.24)/16,x=Math.sin(a),z=Math.cos(a);

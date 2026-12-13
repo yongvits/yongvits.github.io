@@ -63,7 +63,10 @@ export function sculpt(head,first,state,material){
  mesh.name='Sculpted hair';
  if(looseLengths.has(state.hair))mesh.userData.hairPart=true;
  head.add(mesh);
+ mesh.userData.braid=state.hair==='sideBraid';
+ finishCut(mesh,state.hair);
  styleHair(head.children.slice(first),state);
+ comb(mesh,state.hair);
 }
 
 function fuse(pieces){
@@ -73,7 +76,7 @@ function fuse(pieces){
    const g=m.geometry;g.applyMatrix4(m.matrix);g.computeBoundingBox();box.union(g.boundingBox);
  }
  box.expandByPoint(new T.Vector3(0,1.55,0));
- const step=.029, origin=box.min.clone().addScalar(-5*step);
+ const step=.023, origin=box.min.clone().addScalar(-5*step);
  const size=box.getSize(new T.Vector3()).divideScalar(step).ceil().addScalar(12);
  const {x:X,y:Y,z:Z}=size, XY=X*Y, count=XY*Z;
  const grid=new Uint8Array(count), queue=new Int32Array(count),axes=[1,X,XY];
@@ -149,4 +152,37 @@ function fuse(pieces){
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
  return g;
+}
+
+function finishCut(mesh,key){
+ const g=mesh.geometry,p=g.attributes.position,S=T.MathUtils.smoothstep;
+ const curl=/curl|wave|coil|afro|locs|shag/i.test(key);
+ const straight=/bob|lob|straight|hime|sleek|bang|page/i.test(key);
+ const tight=/buzz|crew|thaiMahat|shortTaper/i.test(key);
+ const phase=[...key].reduce((v,c)=>(v*31+c.charCodeAt(0))%127,0);
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getZ(i),y=p.getY(i),a=Math.atan2(x,z);
+  const crown=S(y,1.76,2.41),r=Math.hypot(x,z);
+  const flow=a+.12*Math.sin(y*3+phase);
+  const ridge=Math.sin(flow*(curl?8:straight?14:10)+phase)*S(r,.08,.49);
+  const volume=(tight?.008:curl?.044:.022)*(1+.62*ridge)*S(y,.95,1.95);
+  const tip=straight?.022*Math.sin(a*7+phase)*(1-S(y,.82,1.54)):0;
+  p.setXYZ(i,x*(1+volume),y+crown*volume+tip,z*(1+volume));
+ }
+ g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere()
+}
+// Continuous periodic pigment in bind space, so highlights stay on the locks.
+function comb(mesh,key){
+ const p=mesh.geometry.attributes.position,c=new Float32Array(p.count*3);
+ const {sin,cos,exp}=Math, wave=/curl|coil|afro|wave/i.test(key),sweep=/sweep|lob|part|asym|pixie|quiff|business|ivy/i.test(key);
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(x,z),r=Math.hypot(x,z);
+  const t=a+(sweep?.72:.11)*(2.32-y)*cos(a)+(wave?.22:.036)*sin(6*y+3*a);
+  const stroke=.46*cos(31*t)+.23*sin(57*t+2)+.31*sin(13*t+y);
+  const band=y-2.19+.055*cos(3*a)+.026*sin(8*t)+.032*stroke;
+  const light=.78-.19*T.MathUtils.smoothstep(y,2.26,2.53)+.21*T.MathUtils.smoothstep(y,.96,1.99)+T.MathUtils.smoothstep(r,.09,.46)*(.078*stroke+.49*exp(-band*band/.0048)*(.94+stroke*.66)+.088*exp(-((band+.13)**2)/.002));
+  c.set([light,light,light],i*3);
+ }
+ mesh.geometry.setAttribute('color',new T.BufferAttribute(c,3));
+ mesh.material=mesh.material.clone();mesh.material.vertexColors=true;
 }

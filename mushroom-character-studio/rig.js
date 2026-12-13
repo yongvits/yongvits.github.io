@@ -141,11 +141,11 @@ export function autoRig(root){
     const tied=/ponytail|pigtail|tail section|bubble pony/i.test(m.name);
     if(!tied&&box.min.y>1.55)continue;
     const mid=box.getCenter(new T.Vector3());
-    const side=Math.abs(mid.x)<.5?0:Math.sign(mid.x);
+    const side=m.userData.braid?-1:Math.abs(mid.x)<.5?0:Math.sign(mid.x);
     const high=tied&&box.max.y>2.1;
     const key=(high?'High':'Low')+(side===0?'Back':side>0?'L':'R');
     if(!locks.has(key)){
-      const top=high?2.17:1.64;
+      const top=m.userData.braid?1.04:high?2.17:1.64;
       const bone=joint('Hair_'+key,skull,atHead(side*.71,top,side?0:-.63));
       const tip=joint('HairTip_'+key,bone,atHead(side*.71,top-.51,side?0:-.63));
       locks.set(key,{bone,tip,top});
