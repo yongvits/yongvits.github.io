@@ -10,7 +10,7 @@ export const collection={
 export const fabrics={auto:'Outfit default',plain:'Solid',cotton:'Cotton',denim:'Denim',knit:'Cable knit',stripe:'Stripes',gingham:'Gingham',tartan:'Tartan'};
 function weave(s){
  const id=s.outfit;
- const kind=s.fabric&&s.fabric!=='auto'?s.fabric:collection[id]?.[4]||({denim:'denim',plaid:'tartan',pullover:'knit',knit:'knit',scarf:'knit'})[id]||'cotton';
+ const kind=s.fabric&&s.fabric!=='auto'?s.fabric:collection[id]?.[4]||({overall:'denim',cargo:'denim',campus:'knit',vest:'knit',denim:'denim',plaid:'tartan',pullover:'knit',knit:'knit',scarf:'knit'})[id]||'cotton';
  const size=2**(((s.fabricSize??50)-50)/50);
  const trim=new T.Color(s.accentColor||collection[id]?.[3]||'#f5e6cb').convertLinearToSRGB().toArray().map(x=>x*255);
  const mod=(v,n)=>(v%n+n)%n;
@@ -55,7 +55,7 @@ export function sleeves(arm,s,len,mat,short,long){
  for(let y=0;y<H;y++){
   const v=(y+.5)/H,bare=short&&v>=.37,cuff=short?v>.321:long&&v>.916;
   const line=s.outfit==='club29'&&v>.948&&v<.966;
-  const color=bare?skin:line?s.shirt===collection.club29[1]?[168,47,64]:[45,44,56]:cuff&&(s.outfit in collection||long&&s.accentColor)?trim:base;
+  const color=bare?skin:line?s.shirt===collection.club29[1]?[168,47,64]:[45,44,56]:cuff&&(s.outfit in collection||s.accentColor)?trim:base;
   for(let x=0;x<W;x++){
    const k=(y*W+x)*4;
    raw[k]=color[0];raw[k+1]=color[1];raw[k+2]=color[2];raw[k+3]=255;
@@ -67,4 +67,36 @@ export function sleeves(arm,s,len,mat,short,long){
  map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.needsUpdate=true;
  const m=mat.clone();m.color.set(0xffffff);m.vertexColors=false;m.map=map;m.addEventListener('dispose',()=>map.dispose());
  arm.material=m;
+}
+
+// Repeat motifs around the suit, keeping the original skin weights and attachment points.
+export function costumeWeave(mesh,s,accent){
+ const sleeve=mesh.name!=='Torso',w=sleeve?256:512,h=256;
+ const raw=new Uint8Array(w*h*4),id=s.outfit;
+ const tint=new T.Color(s.accentColor||accent).convertLinearToSRGB().toArray();
+ const base=mesh.material.color.clone().convertLinearToSRGB().toArray();
+ const repeat=sleeve?6:14;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   const u=i/w*repeat,v=j/h*7;
+   const x=(u+.5*(Math.floor(v)%2))%1-.5,y=v%1-.5;
+   const r=Math.hypot(x,y),k=4*(j*w+i);
+   let motif=false;
+   switch(id){
+     case 'snow':case 'frost':motif=Math.abs(x*y)<.009&&r<.34;break;
+     case 'kitsune':case 'bakery':case 'crab':motif=Math.abs(Math.abs(x)+Math.abs(y)-.34)<.055;break;
+     case 'neko':case 'tanuki':case 'lava':motif=r<.15||r>.24&&r<.29;break;
+     case 'oni':case 'bat':motif=Math.abs(y-.58*Math.abs(x))<.069;break;
+     case 'chochin':case 'kasa':motif=j>25&&j<42&&Math.abs(x)+Math.abs(y)<.4;break;
+     default:motif=Math.abs(y-.24+.99*x*x)<.05;
+   }
+   const trim=sleeve?j>216&&j<230||j>205&&j<209:j>14&&j<20||j>24&&j<27;
+   const t=trim?.91:motif?.33:0;
+   const light=1+.036*Math.sin(i*53+j*173)+.021*Math.cos(i*2-j);
+   for(let c=0;c<3;c++)raw[k+c]=Math.min(255,255*light*(base[c]*(1-t)+tint[c]*t));
+   raw[k+3]=255;
+ }
+ const map=new T.DataTexture(raw,w,h);
+ map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=true;map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;map.needsUpdate=true;
+ const mat=mesh.material.clone();mat.map=map;mat.color.set(0xffffff);
+ mat.addEventListener('dispose',()=>map.dispose());mesh.material=mat;
 }

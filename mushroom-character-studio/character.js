@@ -1,21 +1,21 @@
-import {sculpt} from './sculpture.js?v=31';
+import {sculpt} from './sculpture.js?v=32';
 import {makeFootwear,cuffY} from './footwear.js?v=knee2';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk} from './blend.js';
 import {dressSpirit} from './yokai.js?v=studio20';
 import {suit} from './kaiju.js?v=studio20';
-import {inkMesh} from './ink.js?v=31';
-import {beard} from './beard.js?v=31';
+import {inkMesh} from './ink.js?v=32';
+import {beard} from './beard.js?v=32';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
-import {collection,sleeves} from './fabric.js?v=31';
-import {tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=31';
-import {faceScale,crossSection} from './faces.js?v=31';
+import {collection,sleeves,costumeWeave} from './fabric.js?v=32';
+import {catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=32';
+import {faceScale,crossSection} from './faces.js?v=32';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=31';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=32';
 import {addHaircut,fringe} from './hairstyles.js?v=28.2';
-import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=31';
-import {chibiHair,addChibiHair} from './chibi-hair.js?v=31';
+import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=32';
+import {chibiHair,addChibiHair} from './chibi-hair.js?v=32';
 import {drawGlasses} from './glasses.js';
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 export const defaults = {earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
@@ -80,10 +80,13 @@ export function character(state) {
   if(state.outfit in themes.Kaiju)suit(body,state,d,y,turned,sphere,material);else{
   const id=state.outfit, capsule=id in collection;
   const loose=state.outfit in themes['Street ’90s']||capsule;
-  const cropped=['fieldTee','marina','orchard'].includes(id);
-  const rib=['club29','alpine','workshop'].includes(id);
+  const special=id in themes.Yokai;
+  const cropped=['fieldTee','marina','orchard','pe','relay','court','baseball','tee','dress','sailor','bakery','sushi','takoyaki','udon','overall'].includes(id);
+  const tailored=!special&&!capsule;
+  const coat=['commute','scarf','cargo'].includes(id);
+  const rib=['club29','alpine','workshop'].includes(id)||tailored&&!cropped&&id!=='printTee';
   const sports=state.outfit in themes['PE & sports'];
-  const shortLegs=['pe','relay','court'].includes(state.outfit);
+  const shortLegs=['pe','relay'].includes(state.outfit);
   const jacket=state.outfit in themes.Custom&&state.outer==='jacket';
   const sleeveMat=jacket?material(state.outerColor||'#28364d'):state.sleeveColor?material(state.sleeveColor):['varsity','vest','relay','club29'].includes(state.outfit)?material('#f5ead4'):cloth;
   const dress=state.outfit==='dress'||id==='orchard',hem=dress?.52:['commute','scarf'].includes(state.outfit)?.56:.71;
@@ -91,6 +94,14 @@ export function character(state) {
   const rings=[[0,hem],[hip*.96,hem],[hip,hem+.012],[hip,hem+.036],
     [hip*.6+waist*.4,.84],[waist,.99],[waist*.48+shoulder*.52,1.17],
     [shoulder,1.29],[shoulder*.95,1.335],[shoulder*.74,1.378],[.123,1.405],[0,1.405]];
+  if(tailored){
+    const boxy=loose||sports||id in themes.Custom||id==='tee';
+    const bottom=(dress?.512:coat?.458:boxy?(rib?.358:.395):skirts.includes(id)?.36:.381)*d.hip;
+    const middle=(dress?.316:boxy?.388:coat?.359:.326)*d.waist;
+    rings.splice(0,7,[0,hem],[bottom*.965,hem],[bottom,hem+.013],[bottom,hem+.039],
+      [bottom*(boxy&&rib?1.086:.984),hem+.057],[(bottom+middle)*.5,.832],[middle,.935],
+      [middle*1.024,1.044],[shoulder*1.094,1.19]);
+  }
   if(capsule){
     const bottom=dress?.52*d.hip:rib?.351*d.hip:.4*d.hip;
     rings.splice(0,7,[0,hem],[bottom*.97,hem],[bottom,hem+.012],[bottom,hem+.052],
@@ -157,7 +168,7 @@ export function character(state) {
     const baseLength=(y(1.316)-y(.68))*body.scale.y;
     const worldLength=baseLength*(state.outfit in themes.Yokai ? .6+state.armLength*.008 : 1);
     const end=start.clone().add(new T.Vector3(side*Math.sin(angle)*worldLength/body.scale.x,-Math.cos(angle)*worldLength/body.scale.y,.012));
-    const axis=end.clone().sub(start),len=worldLength,f=clamp(baseLength/.929,.84,1.17),r=(loose?.114:.082)*f;
+    const axis=end.clone().sub(start),len=worldLength,f=clamp(baseLength/.929,.84,1.17),r=(loose?.114:tailored?.101:.082)*f;
     const arm=turned('Arm'+suffix,sleeveMat,[[0,0],[r*.71,.015*len],[r,.075*len],[r,.33*len],
       [r*.94,.46*len],[r*.93,.5*len],[r*.92,.54*len],[r*.85,.79*len],[r*.80,.98*len],[r*.74,len],[0,len]],1.04);
     if(jacket||state.outfit==='printLong'||rib){
@@ -180,7 +191,7 @@ export function character(state) {
       arm.material=material('#ffffff');arm.material.vertexColors=true;
     }
     if(!(id in themes.Yokai)){
-      sleeves(arm,state,len,sleeveMat,cropped||(!jacket&&id==='printTee'),rib||jacket||id==='printLong');
+      sleeves(arm,{...state,accentColor:state.accentColor||catalog[id][3]},len,sleeveMat,cropped||(!jacket&&id==='printTee'),rib||jacket||id==='printLong');
     }
     arm.position.copy(start);arm.scale.z=1;
     arm.geometry.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.clone().multiply(body.scale).normalize())).scale(1/sx,1/sy,1/sz);
@@ -462,6 +473,10 @@ export function character(state) {
   }
   sculpt(skull,firstHairMesh,state,hair);
   if(state.outfit in themes.Yokai)dressSpirit(body,skull,state,d,y,turned,sphere,material,stroke);
+  if(state.outfit in themes.Yokai||state.outfit in themes.Kaiju){
+    for(const part of body.children)if(['Torso','Arm.L','Arm.R'].includes(part.name))
+      costumeWeave(part,state,catalog[state.outfit][3]);
+  }
   body.userData.hem=[y(.44),y(.82)].map(h=>h*body.scale.y);
   root.userData.faceWeights=Object.fromEntries(Object.keys(controls).map(k=>[k,state[k]]));
   return root;

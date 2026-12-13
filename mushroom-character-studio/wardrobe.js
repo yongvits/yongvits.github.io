@@ -1,7 +1,7 @@
 import * as T from 'three';
 export const colors={'#28364d':'Midnight','#454852':'Graphite','#e9dfc7':'Ivory','#903d44':'Wine','#365b50':'Pine','#c89138':'Mustard','#54759a':'Denim','#846546':'Chestnut','#839070':'Olive','#e4af9a':'Peach','#477e88':'Teal','#b2b9c0':'Silver','#5f78be':'Indigo','#55938b':'Mint','#d37670':'Coral','#c1a253':'Ochre','#89679e':'Purple','#525363':'Charcoal','#926d56':'Brown','#738472':'Green','#a77988':'Pink'};
 const [navy,grey,cream,red,green,gold,blue,brown,olive,pink,teal,silver]=Object.keys(colors);
-import {collection,textile} from './fabric.js?v=31';
+import {collection,textile} from './fabric.js?v=32';
 export const themes={
  'Studio 29':collection,
  Custom:{printTee:['Custom T-shirt','#f5efe2',navy,'#dfd5c3'],printLong:['Long sleeve','#f5efe2',navy,'#dfd5c3']},
@@ -69,7 +69,10 @@ export function tailoring(body,s,rings,y,depth,turned,material){
  }
  if(skirts.includes(id)){
    const base=rings[2][0];
-   turned('Pleated skirt',material(s.pants),[[base*1.19,.48],[base*1.19,.51],[base*1.02,.75],[0,.76]].map(([r,h])=>[r,y(h)]),.74*depth);
+   const skirt=turned('Pleated skirt',material(s.pants),[[base*1.23,.48],[base*1.23,.51],[base*1.02,.75],[0,.76]].map(([r,h])=>[r,y(h)]),.74*depth);
+   const p=skirt.geometry.attributes.position;
+   for(let i=0;i<p.count;i++)if(i%4<2&&Math.floor(i/4)%2){p.setX(i,p.getX(i)*.934);p.setZ(i,p.getZ(i)*.934)}
+   skirt.geometry.computeVertexNormals();
  }
  if(id in collection){
    const full=(c,h,w)=>panel(c,h,h+w,-Math.PI,Math.PI,4);
@@ -178,11 +181,78 @@ export function tailoring(body,s,rings,y,depth,turned,material){
    }else{band(cream,1.07,.086);band(cream,1.19,.022);}
  }else if(id==='scarf'){
    band(red,1.24,.11);panel(red,.88,1.30,-.55,-.18,3);band(gold,1.30,.018,4);
- }else{
+ }else if(!['tee','dress'].includes(id)){
 
    panel(white,.74,1.37,-.29,.29,3);
    if(id==='cargo'||id==='denim')pockets();
    if(id==='varsity'){band(cream,.76);band(cream,.81);panel(gold,1.08,1.21,.53,.84,4);}
+ }
+ if(!(id in collection)){
+   const hem=rings[0][1],food=id in themes['Food stalls'],sport=id in themes['PE & sports'];
+   const tailored=['salary','bank','blazer','manager','prefect','commute'].includes(id);
+   const trim=tailored?ink:accent;
+   const seam=(c,h,x,w,n=12)=>{for(let j=0;j<n;j++)panel(c,h,h+.005,x+w*j/n,x+w*(j+.65)/n,10)};
+   const dot=(c,x,h,w,r,z=9)=>panel(c,h-r,h+r,t=>x-w*Math.sqrt(4*t*(1-t)),t=>x+w*Math.sqrt(4*t*(1-t)),z);
+   const welt=(x,h,w,c)=>{
+     panel(ink,h-.012,h+.02,x-w,x+w,6);
+     panel(c,h,h+.019,x-w,x+w,7);
+     seam(white,h+.007,x-w,w*2,7);
+   };
+   if(id!=='hoodie'){
+     const high=id==='gakuran'||id==='track'||id==='scarf';
+     turned('Rib collar',material(id==='scarf'?red:trim),[[.114,1.382],[.212,1.375],[.199,1.398],[.165,high?1.45:1.415],[.118,high?1.45:1.415]].map(([r,h])=>[r,y(h)]),.84*depth);
+   }
+   if(!tailored&&!food&&!skirts.includes(id)&&!(id in themes.Custom)){
+     panel(trim,hem+.006,hem+.032,-Math.PI,Math.PI,6);
+     panel(trim,hem+.044,hem+.05,-Math.PI,Math.PI,6);
+   }
+   seam(white,hem+.019,-Math.PI,2*Math.PI,112);
+   if(tailored){
+     for(const sign of [-1,1]){
+       welt(sign*.77,.886,.216,s.shirt);
+       const edge=t=>sign*(.08+.84*t-.16*(t>.7?1:0));
+       panel(s.shirt,1.01,1.35,t=>edge(t)-.089,t=>edge(t)+.089,3);
+       panel(ink,1.01,1.35,t=>edge(t)-.015,t=>edge(t)+.015,4);
+     }
+     welt(.674,1.113,.19,id==='prefect'?gold:white);
+     if(id==='manager'||id==='commute')for(const x of [-.23,.14])for(const h of [.81,.915])dot(gold,x,h,.052,.019);
+     if(id==='salary')panel(white,1.124,1.182,t=>.54+.12*t,t=>.79-.12*t,8);
+   }else if(food){
+     if(['bakery','udon','kissaten'].includes(id)){
+       welt(0,.951,.42,accent);seam(white,.846,-.36,.72);
+       for(const x of [-.62,.62])dot(gold,x,1.135,.05,.018);
+     }else{
+       for(let j=0;j<16;j++)panel(white,.891,.918,j*.19-1.52,j*.19-1.448,7);
+       if(id==='sushi')dot(red,.61,1.148,.118,.044);
+       if(id==='takoyaki')for(const x of [.49,.65,.81])dot(cream,x,1.14,.066,.026);
+     }
+   }else if(skirts.includes(id)){
+     panel(id==='winter'?gold:accent,.757,.787,-Math.PI,Math.PI,6);
+     if(id!=='court')dot(gold,0,1.236,.062,.023);
+   }else if(sport){
+     if(id==='track'||id==='gym')for(const x of [-.67,.67])welt(x,.915,.22,accent);
+     if(id==='baseball'||id==='track')for(const x of [-.097,.097])panel(accent,.77,1.324,x-.012,x+.012,7);
+     if(id==='relay')for(const x of [-1.16,1.16])panel(white,.765,1.29,x-.08,x+.08,7);
+   }else if(id==='tee'||id==='overall'||id==='dress'){
+     if(id==='dress'){
+       panel(white,.871,.914,-Math.PI,Math.PI,4);bow();
+       for(let i=-6;i<=6;i++)dot(cream,i*.26,.615,.092,.029);
+     }else{
+       const x=id==='tee'?.56:0,w=id==='tee'?.23:.39;
+       panel(id==='tee'?trim:ink,.904,1.063,x-w,x+w,6);
+       panel(id==='tee'?s.shirt:s.pants,.915,1.04,x-w+.024,x+w-.024,7);
+       seam(white,1.018,x-w,w*2);seam(white,.929,x-w,w*2);
+     }
+   }else if(['denim','plaid','cargo','varsity'].includes(id)){
+     for(const sign of [-1,1])panel(ink,.76,1.367,sign*.32-.026,sign*.32+.026,6);
+     for(let j=0;j<5;j++)dot(gold,.41,.81+j*.112,.031,.012);
+     if(id==='denim'||id==='cargo')for(const x of [-.65,.65]){seam(cream,.905,x-.19,.38);dot(gold,x,.991,.032,.014)}
+     if(id==='varsity')for(const x of [-.73,.73])welt(x,.911,.21,cream);
+   }else if(id==='campus'){
+     dot(ink,0,1.12,.32,.117);dot(gold,0,1.12,.264,.098);dot(green,0,1.12,.219,.078);
+   }else if(id==='hoodie')seam(cream,.84,-.55,1.1,18);
+   else if(id==='scarf')for(let i=0;i<5;i++)panel(red,.837,.89,-.55+.076*i,-.505+.076*i,8);
+   else if(id==='gakuran')welt(.67,1.123,.24,grey);
  }
  const torso=body.getObjectByName('Torso'),g=torso.geometry;
  g.rotateY(Math.PI);
@@ -191,7 +261,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
  const pack=c=>{const n=parseInt(c.slice(1),16);return 0xff000000|((n&255)<<16)|(n&65280)|(n>>>16)};
  function paint(){
  pixels.fill(pack(s.shirt));
- textile(raw,W,H,s,lo,hi);
+ textile(raw,W,H,{...s,accentColor:accent},lo,hi);
  const row=h=>Math.round((h-lo)/(hi-lo)*H);
  const col=a=>Math.round(W*(.5+a/tau));
  for(const {color,bottom,top,left,right} of panels.sort((a,b)=>a.layer-b.layer)){
