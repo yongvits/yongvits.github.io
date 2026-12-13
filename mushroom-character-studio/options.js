@@ -1,10 +1,11 @@
+import {footwear} from './footwear.js';
 import {lashNames} from './lashes.js';
 import {styles} from './beard.js?v=paint3';
-import {labels,colors} from './wardrobe.js?v=studio20';
+import {labels,colors} from './wardrobe.js?v=thai4';
 import {faceNames} from './faces.js';
 import {eyeNames,noseNames} from './features.js';
 import {controls} from './blend.js';
-import {hairNames} from './hairstyles.js';
+import {hairNames} from './hairstyles.js?v=thai4';
 import {browNames} from './brows.js';
 import {glassesNames} from './glasses.js';
 const pick=(key,label,values)=>({kind:'pick',key,label,values});
@@ -43,11 +44,12 @@ export const panels=[
  pick('build','Body shape',{classic:'Classic',slim:'Slim',round:'Round',pear:'Wide hips',athletic:'Broad shoulders',hourglass:'Hourglass',square:'Straight build',tiny:'Petite'}),
  range('height','Body height'),range('width','Overall width'),range('headSize','Head size'),
  range('shoulders','Shoulders'),range('waist','Waist'),range('hips','Hips'),range('depth','Torso depth'),range('legs','Leg length'),range('torso','Torso length')]],
+ ['Footwear','◒',[pick('footwear','Shoes',footwear),palette('shoeColor','Shoe color',colors)]],
  ['Clothing','♧',[
  pick('outfit','Japan · 1980–1999',labels),
  range('armLength','Arm Length'),range('yokaiBody','Yokai body bulk'),range('yokaiArms','Yokai arm thickness'),range('yokaiLegs','Yokai legs & feet'),
  range('monsterBody','Kaiju body bulk'),range('monsterArms','Kaiju arm thickness'),range('monsterLegs','Kaiju legs & feet'),
- palette('sleeveColor','Sleeve color',colors),palette('shoeColor','Shoe color',colors),palette('accentColor','Trim color',colors),
+ palette('sleeveColor','Sleeve color',colors),palette('accentColor','Trim color',colors),
  palette('shirt','Fabric color',colors),
  palette('pants','Trousers, skirt or apron',colors)]]
 ];

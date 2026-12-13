@@ -152,6 +152,10 @@ export function autoRig(root){
     tube.dispose();
     for(const m of nodes.slice(1,-1)){parts.splice(parts.indexOf(m),1);m.geometry.dispose();}
   }
+  // Half-angle supports are siblings of the shins, leaving two-link IK intact.
+  for(const leg of legs){
+    leg.knee=joint('KneeSupport_'+leg.shin.name.slice(-1),leg.thigh,positions[bones.indexOf(leg.shin)]);
+  }
   const hemBone=joint('HemFront',hips,hipPos);
   root.updateMatrixWorld(true);
   const skeleton=new T.Skeleton(bones);
@@ -160,8 +164,14 @@ export function autoRig(root){
     const lock=hairBindings.get(mesh),tube=tubes.get(mesh);
     const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);
     const linked=!bindings.has(mesh)&&mesh.userData.joint&&bones.find(b=>b.name===mesh.userData.joint);
-    const [a,b]=linked?[linked,linked]:bindings.get(mesh)||[hips,spine];
+    const boot=mesh.userData.ankleBlend;
+    const [a,b]=boot?[bones.find(x=>x.name===boot.foot),bones.find(x=>x.name===boot.shin)]:linked?[linked,linked]:bindings.get(mesh)||[hips,spine];
     const ia=bones.indexOf(a),ib=bones.indexOf(b),p=g.attributes.position;
+    const support=legs.find(l=>l.thigh===a&&l.shin===b);
+    const shaft=support && parts.find(m=>m.userData.ankleBlend?.shin===b.name);
+    // Stop support before the shaft so hidden trouser rings stay with the shin.
+    const cuffLimit=shaft?T.MathUtils.clamp(1-shaft.userData.ankleBlend.height/b.position.length(),.07,.34):.34;
+    const ik=support?bones.indexOf(support.knee):-1;
     const indices=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4);
     const vector=positions[ib].clone().sub(positions[ia]),point=new T.Vector3();
     for(let i=0;i<p.count;i++){
@@ -181,7 +191,22 @@ export function autoRig(root){
         continue;
       }
       const t=ia===ib?0:point.fromBufferAttribute(p,i).sub(positions[ia]).dot(vector)/vector.lengthSq();
-      const w=tongue&&a===hips&&b===spine?T.MathUtils.smoothstep(p.getY(i),mouthY+.038,neck.y-.18):T.MathUtils.smoothstep(t,-.10,1.50);
+      if(support){
+        // Center the transition on the actual knee, in fractions of thigh length.
+        const f=T.MathUtils.clamp((t-1)/(t>1?cuffLimit:.34),-1,1);
+        const rear=T.MathUtils.smoothstep(-p.getZ(i),0,.065);
+        const influence=1-T.MathUtils.smoothstep(Math.abs(f),0,1);
+        // Retain volume on the kneecap and allow compression behind it.
+        const fold=influence*(.12+.30*rear);
+        const mid=influence-fold;
+        const share=T.MathUtils.smoothstep(f,-1,1);
+        indices[i*4]=ia;indices[i*4+1]=ib;indices[i*4+2]=ik;
+        weights[i*4]=(f<=0?1-influence:0)+fold*(1-share);
+        weights[i*4+1]=(f>0?1-influence:0)+fold*share;
+        weights[i*4+2]=mid;
+        continue;
+      }
+      const w=boot?T.MathUtils.smoothstep(p.getY(i)-positions[ia].y,.079*boot.scale,.172*boot.scale):tongue&&a===hips&&b===spine?T.MathUtils.smoothstep(p.getY(i),mouthY+.038,neck.y-.18):T.MathUtils.smoothstep(t,-.10,1.50);
       indices[i*4]=ia;indices[i*4+1]=ib;weights[i*4]=1-w;weights[i*4+1]=w;
       if(a===hips&&b===spine){
         const [bottom,waist]=body.userData.hem;
@@ -286,6 +311,7 @@ export function autoRig(root){
       if(name==='Dance'){spine.rotation.z=.18*s;hips.position.x=.11*s;hips.position.y+=.055*s*s;skull.rotation.y=.25*c;}
       bodyGesture(name,phase,hips,spine,skull,legs);
       ground(legs,hips,hipPos,gaits[name],name,phase);
+      for(const {shin,knee} of legs)knee.quaternion.identity().slerp(shin.quaternion,.5);
       const forward=Math.hypot(...legs.map(({thigh})=>Math.max(0,-thigh.rotation.x)));
       // Softly limit the bend so it slows down as the knee reaches its peak.
       const response=gaits[name]?.flight?1.24:.78;

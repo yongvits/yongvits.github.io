@@ -2,6 +2,7 @@ import * as T from 'three';
 export const colors={'#28364d':'Midnight','#454852':'Graphite','#e9dfc7':'Ivory','#903d44':'Wine','#365b50':'Pine','#c89138':'Mustard','#54759a':'Denim','#846546':'Chestnut','#839070':'Olive','#e4af9a':'Peach','#477e88':'Teal','#b2b9c0':'Silver','#5f78be':'Indigo','#55938b':'Mint','#d37670':'Coral','#c1a253':'Ochre','#89679e':'Purple','#525363':'Charcoal','#926d56':'Brown','#738472':'Green','#a77988':'Pink'};
 const [navy,grey,cream,red,green,gold,blue,brown,olive,pink,teal,silver]=Object.keys(colors);
 export const themes={
+ Custom:{printTee:['Custom T-shirt','#f5efe2',navy,'#dfd5c3'],printLong:['Long sleeve','#f5efe2',navy,'#dfd5c3']},
  Yokai:{
   kitsune:['Kitsune','#ac3426',navy,'#e99538'],neko:['Nekomata','#bc5345',navy,'#ffc956'],
   kappa:['Kappa','#518865','#264d40','#aeddc5'],kasa:['Kasa-obake','#a72b25','#3d2931',gold],
@@ -31,31 +32,16 @@ export const themes={
 export const catalog=Object.assign({},...Object.values(themes));
 export const labels=Object.fromEntries(Object.entries(catalog).map(([id,item])=>[id,item[0]]));
 export const skirts=['sailor','winter','secretary','knit','court'];
+export const trouserCuts={auto:['Outfit default',0],short:['Shorts',.20],three:['3/10 · Mid-thigh',.32],five:['5/10 · Knee',.51],seven:['7/10 · Cropped',.72],full:['Full length',1]};
+export const pantsAllowed=id=>!(id in themes.Kaiju||id in themes.Yokai||skirts.includes(id)||id==='dress');
 export function tailoring(body,s,rings,y,depth,turned,material){
  const id=s.outfit;
- if(id in themes.Yokai||id in themes.Basics)return;
+ if(id in themes.Yokai||(id in themes.Basics&&id!=='overall'))return;
  const accent=s.accentColor||catalog[id][3],white='#fff2d8',ink='#232d40';
- const buckets=new Map();
- function radius(h){
-   for(let i=3;i<rings.length-1;i++){
-     const [a,l]=rings[i],[b,u]=rings[i+1];
-     if(h<=u)return T.MathUtils.lerp(a,b,T.MathUtils.clamp((h-l)/(u-l),0,1));
-   }
-   return .12;
- }
- // Each panel follows the shirt's cross sections so the details share its rig weights.
+ // Rasterize flat cut patterns in garment coordinates. The back seam is at u=0.
+ const panels=[];
  function panel(color,bottom,top,left,right,layer=1){
-   if(!buckets.has(color))buckets.set(color,{vertices:[],indices:[]});
-   const {vertices,indices}=buckets.get(color),start=vertices.length/3;
-   const rows=Math.max(2,Math.ceil((top-bottom)*42)),cols=16;
-   for(let i=0;i<=rows;i++){
-     const t=i/rows,h=bottom+t*(top-bottom),r=radius(h)+.006*layer;
-     for(let j=0;j<=cols;j++){
-       const a=T.MathUtils.lerp(typeof left==='function'?left(t):left,typeof right==='function'?right(t):right,j/cols);
-       vertices.push(r*Math.sin(a),y(h),r*.72*depth*Math.cos(a)+layer*.003);
-       if(i&&j){const k=start+i*(cols+1)+j;indices.push(k-cols-2,k-cols-1,k,k-cols-2,k,k-1);}
-     }
-   }
+   panels.push({color,bottom,top,left,right,layer});
  }
  const band=(color,h,width=.025,level=2)=>panel(color,h,h+width,-1.65,1.65,level);
  function buttons(x,n,color){
@@ -83,7 +69,15 @@ export function tailoring(body,s,rings,y,depth,turned,material){
    const base=rings[2][0];
    turned('Pleated skirt',material(s.pants),[[base*1.19,.48],[base*1.19,.51],[base*1.02,.75],[0,.76]].map(([r,h])=>[r,y(h)]),.74*depth);
  }
- if(['salary','bank','blazer','manager','prefect','commute'].includes(id)){
+ if(id in themes.Custom){
+   panel(accent,1.363,1.404,-Math.PI,Math.PI);
+ }else if(id==='overall'){
+   panel(s.pants,.716,1.085,-.83,.83);
+   for(const k of [-1,1]){
+     panel(s.pants,1.07,1.365,k*.68-.14,k*.68+.14);
+     panel(gold,1.046,1.078,k*.68-.051,k*.68+.051,3);
+   }
+ }else if(['salary','bank','blazer','manager','prefect','commute'].includes(id)){
    vneck(ink,1.0,.97);vneck(white,1.04,.72,2);tie();
    buttons(.14,2,gold);
    if(['manager','bank','commute'].includes(id))buttons(-.23,2,gold);
@@ -134,8 +128,57 @@ export function tailoring(body,s,rings,y,depth,turned,material){
    if(id==='cargo'||id==='denim')pockets();
    if(id==='varsity'){band(cream,.76);band(cream,.81);panel(gold,1.08,1.21,.53,.84,4);}
  }
- for(const [color,{vertices,indices}] of buckets){
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);g.computeVertexNormals();
-   const m=new T.Mesh(g,material(color));m.name='Garment trim';body.add(m);
+ const torso=body.getObjectByName('Torso'),g=torso.geometry;
+ g.rotateY(Math.PI);
+ const W=1024,H=512,lo=rings[0][1],hi=rings.at(-1)[1],tau=2*Math.PI;
+ const raw=new Uint8Array(W*H*4),pixels=new Uint32Array(raw.buffer);
+ const pack=c=>{const n=parseInt(c.slice(1),16);return 0xff000000|((n&255)<<16)|(n&65280)|(n>>>16)};
+ function paint(){
+ pixels.fill(pack(s.shirt));
+ const row=h=>Math.round((h-lo)/(hi-lo)*H);
+ const col=a=>Math.round(W*(.5+a/tau));
+ for(const {color,bottom,top,left,right} of panels.sort((a,b)=>a.layer-b.layer)){
+   const first=row(bottom),last=row(top),ink=pack(color);
+   for(let j=Math.max(0,first);j<Math.min(H,last);j++){
+     const t=(j+.5-first)/(last-first);
+     const a=col(typeof left==='function'?left(t):left),b=col(typeof right==='function'?right(t):right);
+     pixels.fill(ink,j*W+a,j*W+b);
+   }
  }
+ if(id in themes.Custom)for(const side of ['print','backPrint']){
+   if(!s[side])continue;
+   const {w,h,data,size,x,y:offset}=s[side];
+   const src=atob(data);
+   // Same viewer-relative coordinates on each side. Wrap across the back seam.
+   const half=body.scale.x*rings[5][0],height=body.scale.y*(y(hi)-y(lo));
+   const scale=Math.min(half*1.72/w,height*.74/h)*size/100;
+   const pw=w*scale,ph=h*scale;
+   const cx=(x-50)/50*(half*.89-pw/2),cy=height*.496+(50-offset)/50*(height*.38-ph/2);
+   for(let j=0;j<H;j++){
+     const v=Math.floor(h*(.5+(cy-(j+.5)/H*height)/ph));
+     if(v<0||v>=h)continue;
+     const level=lo+(j+.5)/H*(hi-lo);
+     const k=rings.findIndex(r=>r[1]>=level);
+     if(k<1)continue;
+     const [r0,l]=rings[k-1],[r1,u]=rings[k];
+     const radius=body.scale.x*T.MathUtils.lerp(r0,r1,(level-l)/(u-l));
+     for(let i=W/4;i<3*W/4;i++){
+       const px=radius*Math.sin(((i+.5)/W-.5)*tau);
+       const a=Math.floor(w*(.5+(px-cx)/pw));
+       if(a<0||a>=w)continue;
+       const from=(v*w+a)*4,to=(j*W+(side==='print'?i:(i+W/2)%W))*4,alpha=src.charCodeAt(from+3)/255;
+       for(let c=0;c<3;c++)raw[to+c]=Math.round(raw[to+c]*(1-alpha)+src.charCodeAt(from+c)*alpha);
+     }
+   }
+ }
+ }
+ paint();
+ const uv=g.attributes.uv;
+ for(let i=0;i<uv.count;i++)uv.setY(i,(rings[i%rings.length][1]-lo)/(hi-lo));
+ const map=new T.DataTexture(raw,W,H);
+ map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
+ map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;
+ torso.material=material('#ffffff');torso.material.map=map;
+ if(id in themes.Custom)map.repaint=()=>{paint();map.needsUpdate=true};
+ torso.material.addEventListener('dispose',()=>map.dispose());
 }

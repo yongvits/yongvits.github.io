@@ -3,6 +3,7 @@ import {capLock} from './hair-fit.js?v=studio-tiles-1';
 import {chibiHair} from './chibi-hair.js';
 
 export const hairGroups={
+  thai:{thaiJuk:'Chuk topknot',thaiKlae:'Klae twin tufts',thaiMahat:'Mahat Thai',thaiDok:'Dok Krathum',thaiBun:'Jasmine bun',thaiHigh:'High chignon',thaiBob:'School bob',thaiPlait:'School braids'},
   chibi:chibiHair,
   women:{straightLob:"Straight shoulder cut",bluntBob:"Blunt bob",lowPony:"Low ponytail",longSide:"Long side part",halfUp:"Half-up ponytail",bangsLong:"Long hair with bangs", tuckedBob:"Tucked bob",lowBraid:"Low single braid",bob:'Short bob',pony:'Ponytail',buns:'Twin buns',braids:'Twin braids',pigtails:'Pigtails',waves:'Long waves',page:'Straight bangs',
     lob:'Collarbone lob',hime:'Hime cut',sleek:'Long center part',sideBraid:'Side braid',chignon:'Low bun',highPony:'High ponytail',pixie:'Swept pixie',butterfly:'Butterfly layers',asym:'Asymmetric bob',bubble:'Bubble ponytail'},
@@ -75,7 +76,60 @@ export function addHaircut(head,key,mat,sphere){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();
     const mesh=new T.Mesh(g,mat);mesh.name='Hair lengths';head.add(mesh);
   }
+  function ornament(x,y,z,w,h,d,color,tilt=0){
+    const m=sphere(head,'Hair ornament',new T.MeshStandardMaterial({color,roughness:.56,side:T.DoubleSide}),x,y,z,w,h,d);
+    m.rotation.z=tilt;m.userData.ornament=true;
+  }
+  function jasmine(x,y,z){
+    for(let j=0;j<6;j++){
+      const a=j*Math.PI/3;
+      ornament(x+.061*Math.cos(a),y+.061*Math.sin(a),z,.078,.048,.047,'#fff6da',a);
+    }
+    ornament(x,y,z+.043,.047,.047,.038,'#efad35');
+  }
   switch(key){
+    case 'thaiJuk':
+      blob('Crown knot',0,2.55,.04,.228,.236,.225);
+      ornament(0,2.463,.04,.247,.046,.237,'#d69a35');
+      break;
+    case 'thaiKlae':
+      for(const k of [-1,1]){
+        blob('Klae tuft',k*.58,2.31,.04,.167,.263,.172,-k*.68);
+        ornament(k*.498,2.205,.04,.19,.043,.19,'#c94432',-k*.68);
+      }break;
+    case 'thaiMahat':
+      blob('Oval crown',0,2.268,-.03,.722,.319,.60);
+      for(const k of [-1,1])blob('Temple curl',k*.61,1.916,.326,.142,.215,.12,-k*.42);
+      break;
+    case 'thaiDok':
+      for(let i=0;i<15;i++){
+        const a=i*2*Math.PI/15;
+        blob('Rounded petal',.636*Math.sin(a),2.103+.044*Math.cos(a),.523*Math.cos(a),.235,.276,.208);
+      }
+      blob('Soft crown',0,2.29,0,.68,.27,.57);
+      break;
+    case 'thaiBun':
+      blob('Nape bun',0,1.32,-.774,.475,.35,.337);
+      for(const k of [-1,1])blob('Swept temple',k*.485,2.067,.313,.43,.174,.25,-k*.72);
+      jasmine(.724,1.83,.399);jasmine(.816,1.674,.336);jasmine(.85,1.498,.267);
+      break;
+    case 'thaiHigh':
+      blob('Chignon',0,2.38,-.43,.41,.343,.359);
+      blob('Roll',-.224,2.169,.422,.564,.212,.237,.35);
+      ornament(0,2.43,-.43,.461,.054,.40,'#e4ae4b');
+      jasmine(-.39,2.415,-.19);
+      break;
+    case 'thaiBob':
+      drape(1.18,0,0,.055);bang(1.90);
+      for(const k of [-1,1])blob('Curved bob end',k*.735,1.294,.039,.132,.16,.374);
+      break;
+    case 'thaiPlait':
+      curtains(1.814);
+      for(const k of [-1,1]){
+        plait(k);
+        for(const d of [-1,1])ornament(k*.77+d*.08,.817,.267,.115,.058,.048,'#314a85',d*.42);
+        ornament(k*.77,.817,.301,.05,.052,.046,'#263f76');
+      }break;
     case 'straightLob': drape(.90,0,0,.035);curtains(1.65);break;
     case 'bluntBob': drape(1.25,0,0,.035);bang(1.96);break;
     case 'lowPony': blob('Low ponytail',0,1.24,-.67,.24,.52,.24);curtains(1.76);break;
@@ -119,7 +173,7 @@ export function addHaircut(head,key,mat,sphere){
     case 'curtain': curtains(1.53);break;
     case 'wolf': lengthCut(.96,.19,true);bang(1.96,.30);curtains(1.54);break;
     case 'shag': lengthCut(1.36,.13,true);bang(1.86,-.36);break;
-    case 'bowl': blob('Rounded bowl',0,2.03,-.025,.875,.49,.74);bang(1.88);break;
+    case 'bowl': blob('Rounded bowl',0,2.03,-.025,.875,.39,.71);bang(1.88);break;
     case 'locs': for(let i=0;i<19;i++){const a=1.02+i*(2*Math.PI-2.04)/18,x=Math.sin(a),z=Math.cos(a);
       lock([[.61*x,2.16,.54*z],[.82*x,1.82,.71*z],[.83*x,1.27,.73*z],[(.86+.06*Math.cos(i))*x,.78+.13*Math.cos(i*2),.72*z]],.095,.69);}break;
     case 'doubleKnot': lengthCut(1.06);for(const s of [-1,1])blob('Half-up knot',s*.50,2.42,-.19,.25,.25,.24);break;

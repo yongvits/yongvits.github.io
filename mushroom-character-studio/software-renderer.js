@@ -20,6 +20,8 @@ export class SoftwareRenderer {
       const matrix=new T.Matrix4().multiplyMatrices(vp,mesh.matrixWorld);
       const normals=new T.Matrix3().getNormalMatrix(mesh.matrixWorld);
       const v=new Float32Array(pos.count*4);
+      const tex=mesh.material.map?.isDataTexture && geometry.attributes.uv ? mesh.material.map.image:null;
+      const uv=geometry.attributes.uv?.array;
       const paint=mesh.material.vertexColors?geometry.attributes.color:null;
       const shades=paint?new Float32Array(pos.count*4):null;
       const paintColor=new T.Color();
@@ -53,7 +55,12 @@ export class SoftwareRenderer {
           depth[pixel]=z;
           const shade=u*v[a+3]+s*v[b+3]+q*v[c+3];
           const light=255*(!mesh.material.isMeshToonMaterial?shade:shade<.77?.63:shade<.94&&this.style!=='Classic 80s'?.83:1.07),j=pixel*4;
-          if(shades){
+          if(tex){
+            const tx=Math.min(tex.width-1,Math.max(0,Math.floor((u*uv[a/2]+s*uv[b/2]+q*uv[c/2])*tex.width)));
+            const ty=Math.min(tex.height-1,Math.max(0,Math.floor((u*uv[a/2+1]+s*uv[b/2+1]+q*uv[c/2+1])*tex.height)));
+            const offset=(ty*tex.width+tx)*4;
+            for(let k=0;k<3;k++)rgba[j+k]=tex.data[offset+k]*light/255;
+          }else if(shades){
             for(let channel=0;channel<3;channel++){
               rgba[j+channel]=(u*shades[a+channel]+s*shades[b+channel]+q*shades[c+channel])*light;
             }

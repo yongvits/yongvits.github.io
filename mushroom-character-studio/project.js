@@ -1,8 +1,9 @@
+import {trouserCuts} from './wardrobe.js?v=thai4';
 import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
-import {panels} from './options.js?v=studio20';
-import {defaults} from './character.js?v=studio21';
-import {poses,motions} from './rig.js?v=studio21';
+import {panels} from './options.js?v=thai4';
+import {defaults} from './character.js?v=thai4';
+import {poses,motions} from './rig.js?v=thai4';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -12,6 +13,7 @@ export function readProject(text){
  for(const [key,min] of Object.entries({armClearance:0,armSpread:-35,leftArm:-55,rightArm:-55}))check(range(rig[key],min,85));
  if(['comet','bolt','moth','gear','jade','prism'].includes(state.outfit))state.outfit='tee';
  const clean={...defaults};
+ if(typeof state.trouserCut==='string'&&Object.hasOwn(trouserCuts,state.trouserCut))clean.trouserCut=state.trouserCut;
  for(const [,,fields] of panels)for(const {key,values,kind} of fields){
   const v=state[key];
   if(v===undefined)continue;
@@ -21,6 +23,14 @@ export function readProject(text){
  if(['off','flush','oval','marks'].includes(state.blushOverride))clean.blushOverride=state.blushOverride;
  if(Object.hasOwn(presets,state.expression))clean.expression=state.expression;
  else applyPreset(clean,({Happy:'Smile',Laugh:'Smile',Shock:'O',Sleepy:'Blink'})[state.expression]||'Custom');
+ for(const key of ['print','backPrint']){
+   if(!state[key])continue;
+   const {w,h,data,size,x,y}=state[key];
+   check(Number.isInteger(w)&&Number.isInteger(h)&&range(w,1,384)&&range(h,1,384));
+   check(typeof data==='string'&&data.length<=786432&&atob(data).length===w*h*4);
+   check(range(size,10,100)&&range(x,0,100)&&range(y,0,100));
+   clean[key]={w,h,data,size,x,y};
+ }
  clean.ink={};
  for(const key of ['eyeShape','eyeOther','brows','noseType','mouth','texture']){
   if(key==='eyeOther'&&!Array.isArray(state.ink?.eyeOther))continue;
