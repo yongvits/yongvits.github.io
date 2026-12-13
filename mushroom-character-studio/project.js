@@ -1,8 +1,8 @@
 import {trouserCuts} from './wardrobe.js?v=thai4';
 import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
-import {panels} from './options.js?v=25';
-import {defaults} from './character.js?v=25';
+import {panels} from './options.js?v=28.2';
+import {defaults} from './character.js?v=28.2';
 import {poses,motions} from './rig.js?v=26';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};

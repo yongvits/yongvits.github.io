@@ -12,7 +12,7 @@ import {faceScale,crossSection} from './faces.js';
 import * as T from 'three';
 
 import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=studio21';
-import {addHaircut} from './hairstyles.js?v=28';
+import {addHaircut,fringe} from './hairstyles.js?v=28.2';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=studio-tiles-1';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=studio-tiles-1';
 import {drawGlasses} from './glasses.js';
@@ -40,7 +40,7 @@ function scalp(parent,mat,state) {
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     const az=Math.atan2(x,z);
     const cropped=['thaiJuk','thaiKlae','thaiMahat'].includes(state.hair);
-    const end=cropped?.96-.22*Math.cos(az):1.72-0.64*Math.cos(az)+0.11*Math.sin(2*az);
+    const end=Object.hasOwn(fringe,state.hair)?1.57-(state.hair==="heartPart"||state.hair==="commaPair"||state.hair==="wingPart"?.933:.77)*Math.cos(az):cropped?.96-.22*Math.cos(az):1.72-0.64*Math.cos(az)+0.11*Math.sin(2*az);
     const a=Math.acos(clamp(y,-1,1))*end/theta;
     const height=1.46+1.02*Math.cos(a),faceY=clamp(height-1.43,-1,1);
     const faceRadius=.79*Math.sqrt(1-faceY*faceY)*crossSection(state.face,faceY,state.jaw);

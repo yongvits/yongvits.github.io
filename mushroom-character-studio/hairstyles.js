@@ -2,7 +2,14 @@ import * as T from 'three';
 import {capLock} from './hair-fit.js?v=studio-tiles-1';
 import {chibiHair} from './chibi-hair.js';
 
+export const fringe={
+ fanKnot:'Fan topknot',commaPair:'Comma fringe',openCurtain:'Wide curtains',
+ windWave:'Windswept wave',wingPart:'Feathered part',softSplit:'Soft split',
+ ruffle:'Ripple fringe',puffCrop:'Puff crop',highSweep:'High sweep',
+ splitBowl:'Split bowl',heartPart:'Heart part'
+};
 export const hairGroups={
+  fringe,
   thai:{thaiJuk:'Chuk topknot',thaiKlae:'Klae twin tufts',thaiMahat:'Mahat Thai',thaiDok:'Dok Krathum',thaiBun:'Jasmine bun',thaiHigh:'High chignon',thaiBob:'School bob',thaiPlait:'School braids'},
   chibi:chibiHair,
   women:{straightLob:"Straight shoulder cut",bluntBob:"Blunt bob",lowPony:"Low ponytail",longSide:"Long side part",halfUp:"Half-up ponytail",bangsLong:"Long hair with bangs", tuckedBob:"Tucked bob",lowBraid:"Low single braid",bob:'Short bob',pony:'Ponytail',buns:'Twin buns',braids:'Twin braids',pigtails:'Pigtails',waves:'Long waves',page:'Straight bangs',
@@ -30,6 +37,65 @@ export function addHaircut(head,key,mat,sphere){
       }
     }
     capLock(g);const m=new T.Mesh(g,mat);m.name='Hair lock';head.add(m);
+  }
+  if(Object.hasOwn(fringe,key)){
+    // One fitted undercut, with swept volumes and a separate fringe contour per cut.
+    const part={fanKnot:0,commaPair:-.08,openCurtain:0,windWave:-.29,wingPart:-.24,softSplit:.1,ruffle:0,puffCrop:0,highSweep:-.24,splitBowl:0,heartPart:0}[key];
+    const widths={fanKnot:.85,openCurtain:.91,puffCrop:.866,splitBowl:.888};
+    const width=widths[key]||.83;
+    const wings=['windWave','wingPart','highSweep'].includes(key);
+    for(const s of [-1,1]){
+      const span=width-s*part;
+      const crown=key==='fanKnot'?2.412:2.52+(wings?s*.058:0);
+      blob('Crown',part+s*.43*span,crown-.32,.025,span*.525,.348,.465,-s*.29);
+      blob('Temple',s*(width-.213),1.99,-.037,.222,.348,.392,s*.12);
+      if(wings){
+        const n=key==='wingPart'?4:key==='windWave'?3:2;
+        for(let i=0;i<n;i++){
+          const h=2.42-i*.17;
+          const x=width+(s===1?.224:key==='wingPart'?.165:.045)-.032*Math.abs(i-1);
+          lock([[part+s*.18,h+.018,.254],[s*.48,h-.042,.312],[s*.735,h-.129,.192],[s*x,h-(key==='windWave'?.012:.224),.022]],.116,.065);
+        }
+      }
+    }
+    function fringeLock(x,y,endX,endY,bend,r,tip=.12){
+      const depth=(u,h)=>.71*Math.sqrt(Math.max(.045,1-(u/.91)**2-((h-1.43)/1.08)**2));
+      const points=[0,.32,.67,1].map(t=>{
+        const u=x+(endX-x)*t+bend*Math.sin(t*Math.PI),h=y+(endY-y)*t;
+        return [u,h,depth(u,h)+.045+.047*Math.sin(t*Math.PI)];
+      });
+      lock(points,r,tip);
+    }
+    if(['fanKnot','ruffle','puffCrop','splitBowl'].includes(key)){
+      if(key==='splitBowl')blob('Center root',0,2.04,.554,.15,.164,.109);
+      const split=key==='splitBowl',wave=key==='ruffle',puff=key==='puffCrop';
+      for(let i=-4;i<=4;i++){
+        if(!i&&split)continue;
+        const x=i*.154,s=Math.sign(i),end=puff?1.88:wave?1.74+.053*Math.cos(i*2.6):1.785+.035*Math.sin(i*1.7);
+        fringeLock(x*.71,2.367-.17*x*x,x+(split?-.122*s:wave?.023*Math.sin(i*1.65):-.028),end,
+          wave?.061*Math.cos(2*i):split?.037*s:.032*s,puff?.16:.128,wave?.09:split?.52:.73);
+      }
+      if(key==='fanKnot'){
+        blob('Gather',0,2.424,-.09,.45,.134,.367);
+        blob('Knot',0,2.586,-.12,.071,.137,.092);
+        for(let i=-2;i<=2;i++)lock([[0,2.665,-.12],[i*.049,2.72,-.118],[i*.153,2.89-.031*i*i,-.11]],.073,.49);
+      }
+      return;
+    }
+    for(const s of [-1,1]){
+      const wide=key==='openCurtain',heart=key==='heartPart',slick=key==='highSweep';
+      const ends={commaPair:.154,openCurtain:.38,windWave:.16,wingPart:.31,softSplit:.105,highSweep:.617,heartPart:.123};
+      const first=ends[key]+(key==='softSplit'?s*.055:0);
+      if(key==='windWave')fringeLock(part+s*.072,2.28,part+s*.086,1.845,s*.104,.094);
+      const n=slick?2:wide?3:4;
+      for(let i=0;i<n;i++){
+        const t=i/(n-1),x=part+s*(.105+.316*t),tipX=(part+s*first)*(1-t)+s*.684*t;
+        const end=slick?1.666+.13*t:heart?1.783+.137*t:key==='windWave'?1.845-.113*Math.sin(i*2):1.742+.056*Math.sin(i*2+s);
+        const bend=heart?.264:wide?.113:slick?.177:key==='softSplit'?.018:key==='commaPair'?.156:.123;
+        fringeLock(x,2.36-.071*t,tipX,end,s*bend*(1-.45*t),wide?.171:heart?.117:.142,wide?.46:.07);
+      }
+    }
+    return;
   }
   if(['sweep','spikes','bluntBob','lob','sideBraid','curls'].includes(key)){
     const sweep=()=>{

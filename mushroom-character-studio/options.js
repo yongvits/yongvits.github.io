@@ -5,7 +5,7 @@ import {labels,colors} from './wardrobe.js?v=thai4';
 import {faceNames} from './faces.js';
 import {eyeNames,noseNames} from './features.js';
 import {controls} from './blend.js';
-import {hairNames} from './hairstyles.js?v=thai4';
+import {hairNames} from './hairstyles.js?v=28.2';
 import {browNames} from './brows.js';
 import {glassesNames} from './glasses.js';
 const pick=(key,label,values)=>({kind:'pick',key,label,values});

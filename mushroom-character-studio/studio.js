@@ -1,12 +1,12 @@
 import {hasLengths} from './sculpture.js?v=28.1';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=28.1';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=28.2';
 import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=thai4';
 import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=26';
+import {readProject} from './project.js?v=28.2';
 import {editor} from './ink.js?v=studio20';
 import {themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=thai4';
 import {autoRig,poses,motions} from './rig.js?v=28';
@@ -14,11 +14,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=28.1';
+import {defaults,character,disposeCharacter} from './character.js?v=28.2';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
-import {hairGroups} from './hairstyles.js?v=28';
-import {panels} from './options.js?v=25';
+import {hairGroups} from './hairstyles.js?v=28.2';
+import {panels} from './options.js?v=28.2';
 
 const roundChibi = {
   hairColor:'#b54e2d',browColor:'#533332',face: 'dumpling',
@@ -346,6 +346,7 @@ function start(){
     const hairKeys=['hairVolume','crownHeight','hairLength'];
     if(panels[active][0]==='Hair'&&state.hair!=='bald'){
       const tools=section(area,'Hair Lab');
+      button('Compare fringe',tools,()=>lab.compare(state.hairColor,hairGroups.fringe));
       button('Compare 6 styles',tools,()=>lab.compare(state.hairColor));
       button('Front',tools,()=>setView(0));
       button('Side',tools,()=>setView(Math.PI/2));
@@ -392,7 +393,7 @@ function start(){
         if(key==='hair'){
           const filters=document.createElement('div');filters.className='hair-filters';
           group.insertBefore(filters,row);
-          for(const [id,title] of Object.entries({all:'All',lab:'Hair Lab',thai:'Thai',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'})){
+          for(const [id,title] of Object.entries({all:'All',fringe:'Fringe 11',lab:'Hair Lab',thai:'Thai',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'})){
             const filter=button(title,filters,()=>{hairFilter=id;controls();});
             filter.setAttribute('aria-pressed',hairFilter===id);
           }
@@ -435,7 +436,7 @@ function start(){
           picker.onchange=()=>{editFeature(key,picker.value);controls();rebuild(mixer.time)};
           row.append(picker);
         }
-        const visible=key==='hair'?(hairFilter==='lab'?cuts:hairFilter==='all'?{...cuts,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
+        const visible=key==='hair'?(hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
         for(const [value,name] of Object.entries(visible)){
           if(key==='footwear'&&shoeGroup!=='All'&&footwearGroup(value)!==shoeGroup)continue;
           if(key==='outfit'&&theme!=='All'&&!(value in themes[theme]))continue;
