@@ -1,7 +1,6 @@
 import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=thai4';
 import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
-import {match} from './photo.js?v=studio21';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
@@ -333,20 +332,6 @@ function start(){
     restore.disabled=!list.length;
     if(!list.length)cards.textContent='No characters saved on this device yet.';
   }
-  let previousFace;
-  byId('chooseFace').onclick=()=>byId('portraitFile').click();
-  byId('portraitFile').onchange=async e=>{
-    const file=e.target.files[0];if(!file)return;e.target.value='';
-    const msg=byId('feedback');msg.textContent='Matching facial features…';byId('chooseFace').disabled=true;
-    try{
-      const changes=await match(file);previousFace=structuredClone(state);
-      Object.assign(state,changes);if(state.ink)for(const k of ['eyeShape','eyeOther','mouth','noseType','brows'])delete state.ink[k];
-      emotion.value=state.expression='Custom';closeUp=true;setView(0);refresh();
-      byId('undoFace').hidden=false;msg.textContent='Character assembled from your photo.';
-    }catch(err){console.error(err);msg.textContent=err.message.startsWith('Choose')?err.message:'Check your connection and try a front-facing JPEG.'}
-    finally{byId('chooseFace').disabled=false}
-  };
-  byId('undoFace').onclick=()=>{state=previousFace;emotion.value=state.expression;refresh();byId('undoFace').hidden=true;byId('feedback').textContent='Previous character restored.'};
   listSaves();
   byId('saveCharacter').onclick=()=>{
     const title=titleField.value.trim()||'Character '+new Date().toLocaleTimeString();
@@ -386,7 +371,7 @@ function start(){
   };
   function loadText(text,name){
       const data=readProject(text);
-      titleField.value=String(JSON.parse(text).title||'').slice(0,40);shelf.hidden=true;byId('undoFace').hidden=true;state=data.state;emotion.value=state.expression;angle.value=data.light;
+      titleField.value=String(JSON.parse(text).title||'').slice(0,40);shelf.hidden=true;state=data.state;emotion.value=state.expression;angle.value=data.light;
       pose.value=data.pose;motion.value=data.motion;
       for(const el of [armClearance,armSpread,left,right]){
         el.value=data.rig[el.id];byId(el.id+'Value').textContent=el.value+'°';
