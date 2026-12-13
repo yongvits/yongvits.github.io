@@ -7,7 +7,7 @@ import {suit} from './kaiju.js?v=studio20';
 import {inkMesh} from './ink.js?v=profile13';
 import {beard} from './beard.js?v=save4';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
-import {tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=thai4';
+import {tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=24';
 import {faceScale,crossSection} from './faces.js';
 import * as T from 'three';
 
@@ -80,7 +80,8 @@ export function character(state) {
   const loose=state.outfit in themes['Street ’90s'];
   const sports=state.outfit in themes['PE & sports'];
   const shortLegs=['pe','relay','court'].includes(state.outfit);
-  const sleeveMat=state.sleeveColor?material(state.sleeveColor):['varsity','vest','relay'].includes(state.outfit)?material('#f5ead4'):cloth;
+  const jacket=state.outfit in themes.Custom&&state.outer==='jacket';
+  const sleeveMat=jacket?material(state.outerColor||'#28364d'):state.sleeveColor?material(state.sleeveColor):['varsity','vest','relay'].includes(state.outfit)?material('#f5ead4'):cloth;
   const dress=state.outfit==='dress',hem=dress?.52:['commute','scarf'].includes(state.outfit)?.56:.71;
   const hip=(dress?.46:.374)*d.hip,waist=(loose?.395:.335)*d.waist,shoulder=(loose?.36:.315)*d.shoulder;
   const rings=[[0,hem],[hip*.96,hem],[hip,hem+.012],[hip,hem+.036],
@@ -119,7 +120,13 @@ export function character(state) {
     const leg=turned('Trouser leg',!cut&&(shortLegs||skirts.includes(state.outfit))?skin:pants,legProfile,1.06);
     if(visibleCut){
       const pos=leg.geometry.attributes.position,colors=[];
-      for(let i=0;i<pos.count;i++)colors.push(...(pos.getY(i)<hemY+.0005?skin:pants).color.toArray());
+      // Color the skinned calf itself so socks follow the knee through every pose.
+      const sockTop=Math.min(hemY,y(({ankle:.145,crew:.24,high:.34})[state.socks]||0));
+      const sock=new T.Color(state.sockColor||'#f7eddb');
+      for(let i=0;i<pos.count;i++){
+        const h=pos.getY(i);
+        colors.push(...(h>=hemY+.0005?pants.color:h<sockTop?sock:skin.color).toArray());
+      }
       leg.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
       leg.material=material('#ffffff');leg.material.vertexColors=true;
     }
@@ -142,7 +149,7 @@ export function character(state) {
     const axis=end.clone().sub(start),len=worldLength,f=clamp(baseLength/.929,.84,1.17),r=(loose?.114:.082)*f;
     const arm=turned('Arm'+suffix,sleeveMat,[[0,0],[r*.71,.015*len],[r,.075*len],[r,.33*len],
       [r*.94,.46*len],[r*.93,.5*len],[r*.92,.54*len],[r*.85,.79*len],[r*.80,.98*len],[r*.74,len],[0,len]],1.04);
-    if(state.outfit==='printLong'){
+    if(jacket||state.outfit==='printLong'){
       // Slightly loose jersey with a tapered ribbed cuff, continuous across the elbow.
       const sleeve=[[0,0],[.89,.018],[1.18,.08],[1.2,.26],[1.15,.38],[1.13,.46],[1.13,.50],[1.11,.55],[1.12,.72],[1.08,.87],[.98,.91],[.82,.92],[.82,.99],[.72,1],[0,1]];
       arm.geometry.dispose();
@@ -152,7 +159,7 @@ export function character(state) {
       arm.geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
       arm.material=material('#ffffff');arm.material.vertexColors=true;
     }
-    if(state.outfit==='printTee'){
+    if(!jacket&&state.outfit==='printTee'){
       const sleeve=[[0,0],[.89,.018],[1.14,.075],[1.14,.31],[1.18,.355],[1.16,.37],[.79,.37],[.78,.51],[.74,.81],[.72,.98],[0,1]];
       arm.geometry.dispose();
       arm.geometry=new T.LatheGeometry(sleeve.map(([w,h])=>new T.Vector2(w*r,h*len)),40);

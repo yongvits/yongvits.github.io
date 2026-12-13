@@ -4,7 +4,7 @@ import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=thai4';
+import {readProject} from './project.js?v=24';
 import {editor} from './ink.js?v=studio20';
 import {themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=thai4';
 import {autoRig,poses,motions} from './rig.js?v=thai4';
@@ -12,7 +12,7 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=thai4';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=thai4';
+import {defaults,character,disposeCharacter} from './character.js?v=24';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=thai4';
@@ -161,9 +161,80 @@ function start(){
     }
     state[key]=value;
   }
+  function section(parent,title){
+    const box=document.createElement('fieldset'),label=document.createElement('legend'),row=document.createElement('div');
+    label.textContent=title;row.className='hair-filters';box.append(label,row);parent.append(box);return row;
+  }
+  function updateModel(){rebuild(mixer.existingAction(clip)?.time??0)}
+  function layerChoice(parent,title,key,values,tint,base){
+    const row=section(parent,title);
+    for(const [id,label] of Object.entries(values)){
+      const b=button(label,row,()=>{state[key]=id;controls();updateModel()});
+      b.setAttribute('aria-pressed',(state[key]||'off')===id);
+    }
+    if(state[key]&&state[key]!=='off'){
+      const color=document.createElement('input');color.type='color';color.value=state[tint]||base;
+      color.setAttribute('aria-label',title+' color');color.style.cssText='width:52px;height:40px';
+      color.onchange=()=>{state[tint]=color.value;updateModel()};row.append(color);
+    }
+  }
+  const dragModes={
+    Eyes:['spacing','eyeY','Spacing'],Brows:['browX','browY','Horizontal'],
+    Nose:['nose','noseY','Size'],Mouth:['mouthWidth','mouthY','Width']
+  };
+  let mode='',drag=null,undo=null,pending=0;
+  function faceTools(area){
+    const row=section(area,'Advanced Face Edit');
+    for(const id of ['Rotate',...Object.keys(dragModes)]){
+      const b=button(id,row,()=>{
+        mode=id==='Rotate'?'':id;
+        if(mode){playback(false);closeUp=true;shoeClose=false;setView(0);draw()}
+        controls();
+      });
+      b.setAttribute('aria-pressed',(mode||'Rotate')===id);
+    }
+    if(!mode)return;
+    const [x,y,label]=dragModes[mode];
+    const readout=document.createElement('small');readout.id='faceReadout';
+    readout.style.cssText='display:block;width:100%;line-height:1.6';
+    row.append(readout);showDrag();
+    const reset=button('Undo drag',row,()=>{Object.assign(state,undo);undo=null;updateModel();controls()});
+    reset.disabled=!undo;
+  }
+  function showDrag(){
+    const el=byId('faceReadout');if(!el||!mode)return;
+    const [x,y,label]=dragModes[mode];
+    el.textContent='Drag on the face · ↔ '+label+' '+state[x]+' · ↕ Height '+state[y];
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(!mode||drag||!e.isPrimary||e.button!==0)return;
+    e.stopImmediatePropagation();canvas.setPointerCapture(e.pointerId);
+    const [x,y]=dragModes[mode];
+    drag={id:e.pointerId,x,y,a:state[x],b:state[y],px:e.clientX,py:e.clientY,
+      sign:mode==='Eyes'&&e.clientX<canvas.getBoundingClientRect().left+canvas.clientWidth/2?-1:1};
+  },true);
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const {x,y,a,b,px,py,sign}=drag;
+    const clamp=n=>Math.max(0,Math.min(100,Math.round(n)));
+    const rate=100/Math.max(100,canvas.clientHeight*.22);
+    state[x]=clamp(a+(e.clientX-px)*rate*sign);state[y]=clamp(b+(py-e.clientY)*rate);
+    showDrag();
+    if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
+  },true);
+  function finishDrag(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    const {x,y,a,b}=drag;drag=null;
+    if(a!==state[x]||b!==state[y])undo={[x]:a,[y]:b};
+    if(pending){cancelAnimationFrame(pending);pending=0;updateModel()}
+    controls();
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finishDrag,true);
   function controls(){
     tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
     const area=byId('panel');area.replaceChildren();
+    if(panels[active][0]==='Face')faceTools(area);
+    else {mode='';undo=null}
     if(panels[active][0]==='Expressions'){
       const box=document.createElement('fieldset'),legend=document.createElement('legend'),row=document.createElement('div');
       legend.textContent='Blend Shapes';row.className='hair-filters';box.append(legend,row);area.append(box);
@@ -236,6 +307,9 @@ function start(){
               controls();draw();
             });
           }
+          if(state.outfit in themes.Custom){
+            layerChoice(group,'Outerwear · covers back print','outer',{off:'None',vest:'Open vest',jacket:'Open jacket'},'outerColor','#28364d');
+          }
           if(pantsAllowed(state.outfit)){
             const lengths=document.createElement('fieldset'),legend=document.createElement('legend'),choices=document.createElement('div');
             legend.textContent='Trouser length';choices.className='hair-filters';lengths.append(legend,choices);group.append(lengths);
@@ -246,6 +320,9 @@ function start(){
               btn.setAttribute('aria-pressed',(state.trouserCut||'auto')===id);
             }
           }
+          const length=trouserCuts[state.trouserCut]?.[1];
+          if(pantsAllowed(state.outfit)&&length>0&&length<1)
+            layerChoice(group,'Socks','socks',{off:'Bare',ankle:'Ankle',crew:'Crew',high:'High'},'sockColor','#f7eddb');
           for(const title of ['All',...Object.keys(themes)]){
             const filter=button(title,filters,()=>{theme=title;controls();});
             filter.setAttribute('aria-pressed',theme===title);
@@ -265,7 +342,8 @@ function start(){
           const b=button(kind==='color'?'':name,row,()=>{
             if(key==='outfit'){
               if(!(value in themes.Custom && state.outfit in themes.Custom)){
-                [,state.shirt,state.pants]=catalog[value];printSide='print';
+                state.shirt=catalog[value][1];
+                if(!pantsAllowed(value)||!pantsAllowed(state.outfit)||!trouserCuts[state.trouserCut]?.[1])state.pants=catalog[value][2];printSide='print';
               }
               if(value in themes.Custom)setView(printSide==='print'?0:Math.PI);
             }
@@ -285,7 +363,7 @@ function start(){
       }
     }
   }
-  function refresh(){controls();rebuild();}
+  function refresh(){mode="";undo=null;controls();rebuild();}
   byId('frame').onclick=()=>{if(shoeClose){shoeClose=false;closeUp=false;}else closeUp=!closeUp;setView(orbit.getAzimuthalAngle());};
   byId('shuffle').onclick=()=>{
     

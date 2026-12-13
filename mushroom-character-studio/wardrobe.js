@@ -171,6 +171,19 @@ export function tailoring(body,s,rings,y,depth,turned,material){
      }
    }
  }
+ // Open front with a ribbed edge. Retain the underlying print when removed.
+ if(id in themes.Custom&&['vest','jacket'].includes(s.outer)){
+   const shell=pack(s.outerColor||navy),trim=pack(s.accentColor||cream);
+   for(let j=0;j<H;j++){
+     const t=j/H,edge=col(.47+.30*Math.max(0,(t-.67)/.33)),left=W-edge;
+     const base=j*W,c=t>.038&&t<.055?trim:shell;
+     pixels.fill(c,base,base+left);
+     pixels.fill(c,base+edge,base+W);
+     pixels.fill(trim,base+left-6,base+left);
+     pixels.fill(trim,base+edge,base+edge+6);
+     if(t>.24&&t<.265)for(const x of [left-102,edge+36])pixels.fill(trim,base+x,base+x+66);
+   }
+ }
  }
  paint();
  const uv=g.attributes.uv;
