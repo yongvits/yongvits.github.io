@@ -242,7 +242,7 @@ function start(){
       state.targets={...state.targets,[key]:pt.toArray()};
       animate(false);
     };
-    h.onlostpointercapture=()=>{pick=null};
+    h.onlostpointercapture=()=>{pick=null;record()};
   }
   function faceTools(area){
     const row=section(area,'Advanced Face Edit');
@@ -312,7 +312,7 @@ function start(){
     if(panels[active][0]==='Footwear'&&state.outfit in themes.Kaiju){
       const hint=document.createElement('p');hint.textContent='Kaiju outfits keep their sculpted feet. Switch to a human outfit to preview shoes.';area.append(hint);return;
     }
-    if(panels[active][0]==='Face Draw')return editor(area,state,()=>rebuild(mixer.time));
+    if(panels[active][0]==='Face Draw')return editor(area,state,()=>{rebuild(mixer.time);record()});
     if(panels[active][0]==='Skin details'){
       const clear=button('Clear skin details',area,()=>{
         state.freckles='off';
@@ -380,7 +380,7 @@ function start(){
         if(key==='outfit'){
           const filters=document.createElement('div');filters.className='hair-filters';group.insertBefore(filters,row);
           if(state.outfit in themes.Custom&&(theme==='Custom'||theme==='All')){
-            printEditor(group,state,button,()=>{controls();rebuild(mixer.existingAction(clip)?.time??0)},()=>{
+            printEditor(group,state,button,()=>{record();controls();rebuild(mixer.existingAction(clip)?.time??0)},()=>{
               model.getObjectByName('Torso').material.map.repaint();draw();
             },printSide,side=>{
               printSide=side;closeUp=shoeClose=false;setView(side==='print'?0:Math.PI);
@@ -536,7 +536,7 @@ function start(){
       }
       printSide='print';hairFilter='all';theme=state.outfit in themes.Custom?'Custom':'All';playing=data.playing;
       closeUp=false;setView(0);refresh();result.hidden=true;
-      byId('backupActions').hidden=true;notice.textContent='Loaded '+name;
+      byId('backupActions').hidden=true;notice.textContent='Loaded '+name;record();
   };
   byId('png').onclick=()=>{draw(false);canvas.toBlob(blob=>{
     if(blob){download(blob,'mushroom-portrait.png');byId('status').textContent='Transparent PNG created.';}
@@ -599,7 +599,122 @@ function start(){
       exportButton.textContent='Export GLB';
     }
   };
-  setView(.13);refresh();
+  // Snapshot completed edits only. Keep the two immutable print payloads
+  // separate so each slider change doesn't duplicate a pair of large images.
+  const timeline=[],back=byId('undoAll'),next=byId('redoAll');
+  let cursor=-1;
+  function snapshot(){
+    const {print,backPrint,ink,...rest}=state;
+    const lines=Object.fromEntries(Object.entries(ink||{}).filter(([k,v])=>k==='eyeOther'||v?.length));
+    const meta=p=>p?{...p,data:undefined}:undefined;
+    const json=JSON.stringify({state:{...rest,ink:lines,print:meta(print),backPrint:meta(backPrint)},
+      pose:pose.value,motion:motion.value,rig:rigSettings(),light:+angle.value});
+    return {json,front:print?.data,rear:backPrint?.data,playing,title:titleField.value};
+  }
+  function historyUI(){
+    back.disabled=cursor<1;next.disabled=cursor>=timeline.length-1;
+  }
+  function record(){
+    const item=snapshot(),old=timeline[cursor];
+    if(old&&old.json===item.json&&old.front===item.front&&old.rear===item.rear){
+      old.playing=playing;old.title=titleField.value;return;
+    }
+    timeline.splice(cursor+1);timeline.push(item);
+    if(timeline.length>41)timeline.shift();
+    cursor=timeline.length-1;historyUI();
+  }
+  function applyRig(settings){
+    for(const el of [armClearance,armSpread,left,right]){
+      el.value=settings[el.id];byId(el.id+'Value').textContent=el.value+'°';
+    }
+  }
+  function stepHistory(delta){
+    if(drag||pick)return;
+    const item=timeline[cursor+delta];if(!item)return;
+    if(pending){cancelAnimationFrame(pending);pending=0}
+    const data=JSON.parse(item.json);
+    const feature=byId('panel').querySelector('select[aria-label="Feature"]')?.value;
+    const eyeSide=byId('panel').querySelector('select[aria-label="Edit eye"]')?.value;
+    const oldOutfit=state.outfit;
+    state=data.state;
+    if(state.print)state.print.data=item.front;
+    if(state.backPrint)state.backPrint.data=item.rear;
+    if(oldOutfit!==state.outfit&&theme!=='All'&&!(state.outfit in themes[theme]))theme='All';
+    pose.value=data.pose;motion.value=data.motion;playing=item.playing;angle.value=data.light;
+    titleField.value=item.title;emotion.value=state.expression;applyRig(data.rig);
+    undo=previous=null;cursor+=delta;
+    controls();rebuild();historyUI();
+    if(feature){
+      const select=byId('panel').querySelector('select[aria-label="Feature"]');
+      if(select){
+        select.value=feature;select.onchange();
+        const eye=byId('panel').querySelector('select[aria-label="Edit eye"]');
+        if(eye&&eyeSide&&!eye.hidden){eye.value=eyeSide;eye.onchange()}
+      }
+    }
+  }
+  back.onclick=()=>stepHistory(-1);next.onclick=()=>stepHistory(1);
+  document.addEventListener('keydown',e=>{
+    if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.matches('input:not([type=range]),textarea,[contenteditable]'))return;
+    const key=e.key.toLowerCase();
+    if(key==='z'||key==='y'){e.preventDefault();stepHistory(key==='y'||e.shiftKey?1:-1)}
+  });
+  for(const type of ['click','change','lostpointercapture']){
+    document.addEventListener(type,e=>{
+      if(e.target===back||e.target===next||drag||pick)return;
+      if(type==='lostpointercapture'&&!e.target.matches('canvas,.ik-point'))return;
+      record();
+    });
+  }
+  const poseName=byId('poseName'),poseList=byId('poseList'),poseMsg=byId('poseMsg');
+  const poseKey='mushroom:poses:v1';
+  let library=[];
+  function renderPoses(){
+    poseList.replaceChildren();
+    for(const [i,p] of library.entries()){
+      const row=document.createElement('div');row.className='pose-row';
+      const apply=button(p.name,row,()=>{
+        if(editing)toggleIK(false);
+        motion.value='';pose.value=p.pose;
+        if(p.pose==='Custom IK')state.targets=structuredClone(p.targets);
+        applyRig(p.rig);previous=null;shoeClose=closeUp=false;
+        if(mode){mode='';undo=null;controls()}
+        setView(0);animate(false);poseMsg.textContent='Applied '+p.name;
+      });
+      apply.title=p.pose;
+      const remove=button('Delete',row,()=>{
+        if(confirm('Delete pose “'+p.name+'”?')&&storePoses(library.filter((_,j)=>j!==i)))poseMsg.textContent='Pose deleted.';
+      });
+      remove.setAttribute('aria-label','Delete '+p.name);
+      poseList.append(row);
+    }
+    if(!library.length)poseList.textContent='No poses saved on this device yet.';
+  }
+  function storePoses(items){
+    try{localStorage.setItem(poseKey,JSON.stringify(items))}
+    catch{poseMsg.textContent='Storage unavailable or full. Pose library unchanged.';return false}
+    library=items;renderPoses();return true;
+  }
+  try{
+    const saved=JSON.parse(localStorage.getItem(poseKey)||'[]');
+    for(const p of saved){
+      if(typeof p?.name!=='string')continue;
+      try{
+        const valid=readProject(JSON.stringify({version:'Mushroom-1',state:{targets:p.targets},pose:p.pose,motion:'',light:0,rig:p.rig}));
+        library.push({name:p.name,pose:valid.pose,rig:valid.rig,targets:valid.state.targets||{}});
+      }catch{}
+    }
+  }catch{poseMsg.textContent='Could not read saved poses.'}
+  renderPoses();
+  byId('savePose').onclick=()=>{
+    if(motion.value){poseMsg.textContent='Select None under Motion or use Edit pose · IK to save a still pose.';return}
+    const name=poseName.value.trim()||pose.value+' '+(library.length+1);
+    const p={name,pose:pose.value,rig:rigSettings(),targets:custom()?structuredClone(state.targets||{}):{}};
+    const remaining=library.filter(entry=>entry.name!==name);
+    if(remaining.length!==library.length&&!confirm('Replace pose “'+name+'”?'))return;
+    if(storePoses([p,...remaining])){poseName.value='';poseMsg.textContent='Saved '+name}
+  };
+  setView(.13);refresh();record();
 }
 try{start();}catch(error){
   byId('status').textContent='Unable to open the 3D view. Please try a browser with WebGL 2 support.';
