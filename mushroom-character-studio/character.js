@@ -1,23 +1,24 @@
-import {sculpt} from './sculpture.js?v=28.1';
+import {sculpt} from './sculpture.js?v=31';
 import {makeFootwear,cuffY} from './footwear.js?v=knee2';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk} from './blend.js';
 import {dressSpirit} from './yokai.js?v=studio20';
 import {suit} from './kaiju.js?v=studio20';
-import {inkMesh} from './ink.js?v=profile13';
-import {beard} from './beard.js?v=save4';
+import {inkMesh} from './ink.js?v=31';
+import {beard} from './beard.js?v=31';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
-import {tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=24';
-import {faceScale,crossSection} from './faces.js';
+import {collection,sleeves} from './fabric.js?v=31';
+import {tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=31';
+import {faceScale,crossSection} from './faces.js?v=31';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=studio21';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=31';
 import {addHaircut,fringe} from './hairstyles.js?v=28.2';
-import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=studio-tiles-1';
-import {chibiHair,addChibiHair} from './chibi-hair.js?v=studio-tiles-1';
+import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=31';
+import {chibiHair,addChibiHair} from './chibi-hair.js?v=31';
 import {drawGlasses} from './glasses.js';
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
-export const defaults = {hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72,side:T.DoubleSide});
@@ -77,16 +78,26 @@ export function character(state) {
     mesh.name=name;mesh.scale.z=depth;body.add(mesh);return mesh;
   }
   if(state.outfit in themes.Kaiju)suit(body,state,d,y,turned,sphere,material);else{
-  const loose=state.outfit in themes['Street ’90s'];
+  const id=state.outfit, capsule=id in collection;
+  const loose=state.outfit in themes['Street ’90s']||capsule;
+  const cropped=['fieldTee','marina','orchard'].includes(id);
+  const rib=['club29','alpine','workshop'].includes(id);
   const sports=state.outfit in themes['PE & sports'];
   const shortLegs=['pe','relay','court'].includes(state.outfit);
   const jacket=state.outfit in themes.Custom&&state.outer==='jacket';
-  const sleeveMat=jacket?material(state.outerColor||'#28364d'):state.sleeveColor?material(state.sleeveColor):['varsity','vest','relay'].includes(state.outfit)?material('#f5ead4'):cloth;
-  const dress=state.outfit==='dress',hem=dress?.52:['commute','scarf'].includes(state.outfit)?.56:.71;
+  const sleeveMat=jacket?material(state.outerColor||'#28364d'):state.sleeveColor?material(state.sleeveColor):['varsity','vest','relay','club29'].includes(state.outfit)?material('#f5ead4'):cloth;
+  const dress=state.outfit==='dress'||id==='orchard',hem=dress?.52:['commute','scarf'].includes(state.outfit)?.56:.71;
   const hip=(dress?.46:.374)*d.hip,waist=(loose?.395:.335)*d.waist,shoulder=(loose?.36:.315)*d.shoulder;
   const rings=[[0,hem],[hip*.96,hem],[hip,hem+.012],[hip,hem+.036],
     [hip*.6+waist*.4,.84],[waist,.99],[waist*.48+shoulder*.52,1.17],
     [shoulder,1.29],[shoulder*.95,1.335],[shoulder*.74,1.378],[.123,1.405],[0,1.405]];
+  if(capsule){
+    const bottom=dress?.52*d.hip:rib?.351*d.hip:.4*d.hip;
+    rings.splice(0,7,[0,hem],[bottom*.97,hem],[bottom,hem+.012],[bottom,hem+.052],
+      [rib?bottom*1.103:bottom*.966,hem+.073],[dress?.342*d.waist:waist,.907],
+      [dress?.33*d.waist:waist*1.021,1.038],[shoulder*1.063,1.198]);
+    if(dress)rings.splice(5,0,[.443*d.hip,.729]);
+  }
   turned('Torso',cloth,rings.map(([r,h])=>[r,y(h)]),.72*d.depth);
   tailoring(body,state,rings,y,d.depth,turned,material);
   sphere(body,'Neck',skin,0,y(1.412),0,.126*Math.min(1,headSize(state)*2),.083*d.torso,.12*Math.min(1,headSize(state)*2));
@@ -149,7 +160,7 @@ export function character(state) {
     const axis=end.clone().sub(start),len=worldLength,f=clamp(baseLength/.929,.84,1.17),r=(loose?.114:.082)*f;
     const arm=turned('Arm'+suffix,sleeveMat,[[0,0],[r*.71,.015*len],[r,.075*len],[r,.33*len],
       [r*.94,.46*len],[r*.93,.5*len],[r*.92,.54*len],[r*.85,.79*len],[r*.80,.98*len],[r*.74,len],[0,len]],1.04);
-    if(jacket||state.outfit==='printLong'){
+    if(jacket||state.outfit==='printLong'||rib){
       // Slightly loose jersey with a tapered ribbed cuff, continuous across the elbow.
       const sleeve=[[0,0],[.89,.018],[1.18,.08],[1.2,.26],[1.15,.38],[1.13,.46],[1.13,.50],[1.11,.55],[1.12,.72],[1.08,.87],[.98,.91],[.82,.92],[.82,.99],[.72,1],[0,1]];
       arm.geometry.dispose();
@@ -159,7 +170,7 @@ export function character(state) {
       arm.geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
       arm.material=material('#ffffff');arm.material.vertexColors=true;
     }
-    if(!jacket&&state.outfit==='printTee'){
+    if(!jacket&&(state.outfit==='printTee'||cropped)){
       const sleeve=[[0,0],[.89,.018],[1.14,.075],[1.14,.31],[1.18,.355],[1.16,.37],[.79,.37],[.78,.51],[.74,.81],[.72,.98],[0,1]];
       arm.geometry.dispose();
       arm.geometry=new T.LatheGeometry(sleeve.map(([w,h])=>new T.Vector2(w*r,h*len)),40);
@@ -167,6 +178,9 @@ export function character(state) {
       for(let i=0;i<arm.geometry.attributes.position.count;i++)rgb.push(...(i%sleeve.length<=5?sleeveMat:skin).color.toArray());
       arm.geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
       arm.material=material('#ffffff');arm.material.vertexColors=true;
+    }
+    if(!(id in themes.Yokai)){
+      sleeves(arm,state,len,sleeveMat,cropped||(!jacket&&id==='printTee'),rib||jacket||id==='printLong');
     }
     arm.position.copy(start);arm.scale.z=1;
     arm.geometry.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.clone().multiply(body.scale).normalize())).scale(1/sx,1/sy,1/sz);
@@ -184,13 +198,34 @@ export function character(state) {
   const depthRatio=1+.72*(faceY/.70-1);
   skull.scale.set(size*faceX,size*faceY,size*depthRatio);
   skull.position.y=clearance+neckHeight*body.scale.y-.49*skull.scale.y;
+  // Keep feature geometry in the original round-chibi design space.
+  const [refX,refY]=faceScale('dumpling');
+  const fx=refX/faceX,fy=refY/faceY,fz=(1+.72*(refY/.70-1))/depthRatio;
+  const relief=(x,y)=>fz*noseRelief(x/fx,1.43+(y-1.43)/fy,state);
+  function fitFeatures(parts){
+    if(fx===1&&fy===1)return;
+    for(const m of parts){
+      const g=m.geometry;
+      m.updateMatrix();
+      const inv=m.matrix.clone().invert(),v=new T.Vector3();
+      for(const attr of [g.attributes.position,...(g.morphAttributes.position||[])]){
+        for(let i=0;i<attr.count;i++){
+          const {x,y,z}=v.fromBufferAttribute(attr,i).applyMatrix4(m.matrix);
+          const X=x*fx,Y=1.43+(y-1.43)*fy;
+          v.set(X,Y,faceDepth(X,Y)+(z-faceDepth(x,y))*fz).applyMatrix4(inv);
+          attr.setXYZ(i,v.x,v.y,v.z);
+        }
+      }
+      g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+    }
+  }
   const head=sphere(skull,'Head',skin,0,1.43,0,.79,1,.70);
   head.geometry.dispose();head.geometry=new T.SphereGeometry(1,96,72);
   const p=head.geometry.attributes.position;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i), y=p.getY(i);
     p.setX(i,x*crossSection(state.face,y,state.jaw));
-    if(p.getZ(i)>0)p.setZ(i,p.getZ(i)+noseRelief(p.getX(i)*.79,1.43+y,state)/.70);
+    if(p.getZ(i)>0)p.setZ(i,p.getZ(i)+relief(p.getX(i)*.79,1.43+y)/.70);
   }
   head.geometry.computeVertexNormals();
   // UVs require duplicate vertices along the sphere seam. Share their normals
@@ -237,7 +272,8 @@ export function character(state) {
       eye.geometry.computeBoundingBox();
       eyeBox.union(eye.geometry.boundingBox);
     }
-    eyeBounds.push(eyeBox);
+    fitFeatures(skull.children.slice(firstEyeMesh));
+    eyeBounds.push(new T.Box3().setFromPoints([eyeBox.min,eyeBox.max].map(v=>new T.Vector3(v.x*fx,1.43+(v.y-1.43)*fy,v.z))));
     const blush=state.blush;
     const cheekX=side*.416,cheekY=Math.min(1.202,eyeBox.min.y-.054);
     if(blush==='marks'){
@@ -254,6 +290,28 @@ export function character(state) {
       stroke(skull,'Tear',material('#90cef3'),[1.44,1.36,1.27,1.16].map(h=>[x,h,faceDepth(x,h)+.018]),.023);
     }
     const ear=sphere(skull,'Ear',skin,side*.775,1.37,-.03,.151,.205,.125);
+    if(state.earStyle && state.earStyle!=='none'){
+      const x=side*.831,y=1.237,z=.067,metal=material(state.earTint),cream=material('#fff6de');
+      const bead=(dx,dy,r,m=metal,dz=0)=>sphere(skull,'Earring',m,x+dx,y+dy,z+dz,r,r,r);
+      bead(0,0,.033,state.earStyle==='pearl'?cream:metal);
+      if(state.earStyle==='ring'){
+        const hoop=new T.Mesh(new T.TorusGeometry(.079,.015,10,40),metal);
+        hoop.name='Hoop';hoop.position.set(x,y-.079,z);skull.add(hoop);
+      }
+      if(state.earStyle==='flower')for(let i=0;i<6;i++)bead(.044*Math.cos(i*Math.PI/3),.044*Math.sin(i*Math.PI/3),.026,cream,-.01);
+      if(['double','bar','sparkle'].includes(state.earStyle)){
+        stroke(skull,'Chain',metal,[[x,y,z],[x,y-.07,z],[x,y-.14,z]],.008);
+        if(state.earStyle==='double'){bead(0,-.065,.028);bead(0,-.15,.048,cream)}
+        if(state.earStyle==='bar')sphere(skull,'Pendant',metal,x,y-.138,z,.024,.089,.024);
+        if(state.earStyle==='sparkle'){
+          const shape=new T.Shape();
+          for(let i=0;i<10;i++){const a=i*Math.PI/5,r=i%2?.034:.074;shape[i?'lineTo':'moveTo'](r*Math.sin(a),r*Math.cos(a))}
+          shape.closePath();
+          const star=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.016,bevelThickness:.004,bevelSize:.004,bevelSegments:2}),metal);
+          star.geometry.setIndex(Array.from({length:star.geometry.attributes.position.count},(_,i)=>i));star.name='Star pendant';star.position.set(x,y-.164,z);skull.add(star);
+        }
+      }
+    }
     ear.rotation.z=-side*.19;
     sphere(skull,'Inner ear',material('#b97361'),side*.827,1.37,.066,.066,.108,.032);
     const firstBrow=skull.children.length;
@@ -281,6 +339,7 @@ export function character(state) {
     for(const [p,i,x,h,z] of points)p.setXYZ(i,x+move,h+lift,faceDepth(x+move,h+lift)+z);
     for(const part of patches){part.geometry.computeVertexNormals();part.geometry.computeBoundingBox()}
 
+    fitFeatures(patches);
     for(let j=0;j<freckleCount;j++){
       const y=Math.min(1.247,eyeBox.min.y-.044)+.015*Math.sin(j*2)-.037*Math.floor(j/4);
       const width=.79*crossSection(state.face,y-1.43,state.jaw)*Math.sqrt(1-(y-1.43)**2);
@@ -288,6 +347,7 @@ export function character(state) {
       drawSpot(skull,'Freckle',freckleInk,faceDepth,x,y,.013,.011);
     }
   }
+  const noseStart=skull.children.length;
   if(inkMesh(state,'noseType',1,skull,faceDepth,stroke,material)){}else if(['bead','pebble','triangle'].includes(state.noseType)){
     const width=state.noseType==='pebble'?.081:.061;
     const height=state.noseType==='pebble'?.034:state.noseType==='triangle'?.078:.049;
@@ -305,9 +365,10 @@ export function character(state) {
       nose.geometry.computeVertexNormals();
     }
   }else drawNose(skull,state,faceDepth,material(new T.Color(state.skin).multiplyScalar(.32)));
+  fitFeatures(skull.children.slice(noseStart));
   function faceDepth(x,y){
     const sx=.79*crossSection(state.face,y-1.43,state.jaw);
-    return .70*Math.sqrt(Math.max(.01,1-(x/sx)**2-(y-1.43)**2))+noseRelief(x,y,state);
+    return .70*Math.sqrt(Math.max(.01,1-(x/sx)**2-(y-1.43)**2))+relief(x,y);
   }
   const firstLip=skull.children.length;
   const mouthShift=(state.mouthY-50)*.0018;
@@ -338,6 +399,7 @@ export function character(state) {
     stroke(skull,'Mouth',lip,points,.015);
   }
   mouthRig(skull,firstLip,faceDepth,mw,mouthY,dark);
+  fitFeatures(skull.children.slice(firstLip));
   if(state.mole!=='off'){
     const [mx,my]={left:[.43,1.27],right:[-.43,1.27],lip:[.22,1.06],eye:[-.33,1.33]}[state.mole];
     const x=mx+(state.moleX-50)*.002,r=.016+state.moleSize*.00047;

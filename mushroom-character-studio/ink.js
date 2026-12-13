@@ -1,5 +1,5 @@
 import {pathEditor} from './paths.js';
-import {crossSection} from './faces.js';
+import {crossSection} from './faces.js?v=31';
 import {smooth,outline,region} from './paint.js';
 import {SphereGeometry,Mesh,BufferGeometry,Float32BufferAttribute} from "three";
 export function editor(area,state,update){

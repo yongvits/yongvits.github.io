@@ -1,26 +1,29 @@
 import {hasLengths} from './sculpture.js?v=28.1';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=28.2';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=31';
+import {fabrics,collection} from './fabric.js?v=31';
+import looks from './looks.js?v=31';
 import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=thai4';
 import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=28.2';
+import {readProject} from './project.js?v=31';
 import {editor} from './ink.js?v=studio20';
-import {themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=thai4';
+import {themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=31';
 import {autoRig,poses,motions} from './rig.js?v=28';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=28.2';
+import {defaults,character,disposeCharacter} from './character.js?v=31';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=28.2';
-import {panels} from './options.js?v=28.2';
+import {panels} from './options.js?v=31';
 
 const roundChibi = {
+  outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
   hairColor:'#b54e2d',browColor:'#533332',face: 'dumpling',
   jaw: 86,
   eyeShape: 'oval',
@@ -52,7 +55,7 @@ function start(){
   const renderer=context ? new T.WebGLRenderer({canvas:layer,context,alpha:true}) : new SoftwareRenderer(layer);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.1,100);
-  const lab=gallery(roundChibi),portraitLights=lights();
+  const lab=gallery({...roundChibi,outfit:defaults.outfit}),portraitLights=lights();
   scene.add(portraitLights);
   const orbit=new OrbitControls(camera,canvas);
   orbit.enablePan=true;
@@ -170,7 +173,7 @@ function start(){
     const mark=document.createElement('span');mark.textContent=icon;mark.setAttribute('aria-hidden','true');b.prepend(mark);
     return b;
   });
-  let printSide='print',hairFilter='all',theme='Custom',shoeGroup='All';
+  let printSide='print',hairFilter='all',theme='Studio 29',shoeGroup='All';
   function editFeature(key,value){
     if(state.ink)delete state.ink[key];
     if(key==='eyeShape'&&state.ink)delete state.ink.eyeOther;
@@ -399,6 +402,32 @@ function start(){
           }
         }
         if(key==='outfit'){
+          if(!(state.outfit in themes.Yokai||state.outfit in themes.Kaiju)){
+            const tools=section(group,'Fabric texture');group.insertBefore(tools.parentElement,row);
+            const select=document.createElement('select');select.setAttribute('aria-label','Fabric texture');
+            for(const [id,label] of Object.entries(fabrics))select.add(new Option(label,id));
+            select.value=state.fabric||'auto';
+            select.onchange=()=>{state.fabric=select.value;controls();updateModel();record()};
+            tools.append(select);
+            const focus=a=>{
+              closeUp=shoeClose=false;setView(a);
+              orbit.target.y=vertical(1.04,dimensions(state))*bodyHeightScale(state);
+              const radius=3.4*Math.max(1,.99/camera.aspect);
+              camera.position.set(radius*Math.sin(a),orbit.target.y,radius*Math.cos(a));orbit.update();draw()
+            };
+            button('Front detail',tools,()=>focus(0));
+            button('Back detail',tools,()=>focus(Math.PI));
+            button('Full body',tools,()=>setView(0));
+            const type=select.value==='auto'?collection[state.outfit]?.[4]||({plaid:'tartan',pullover:'knit',knit:'knit',scarf:'knit'})[state.outfit]:select.value;
+            if(['stripe','knit','gingham','tartan'].includes(type)){
+              const size=document.createElement('label');size.className='range';size.textContent='Pattern size';
+              const slider=document.createElement('input'),value=document.createElement('output');
+              slider.type='range';slider.min=0;slider.max=100;slider.value=state.fabricSize??50;
+              value.value=slider.value;slider.oninput=()=>value.value=slider.value;
+              slider.onchange=()=>{state.fabricSize=+slider.value;updateModel();record()};
+              size.append(value,slider);tools.parentElement.append(size);
+            }
+          }
           const filters=document.createElement('div');filters.className='hair-filters';group.insertBefore(filters,row);
           if(state.outfit in themes.Custom&&(theme==='Custom'||theme==='All')){
             printEditor(group,state,button,()=>{record();controls();rebuild(mixer.existingAction(clip)?.time??0)},()=>{
@@ -443,8 +472,8 @@ function start(){
           const b=button(kind==='color'?'':key==='hair'?cuts[value]||name:name,row,()=>{
             if(key==='outfit'){
               if(!(value in themes.Custom && state.outfit in themes.Custom)){
-                state.shirt=catalog[value][1];
-                if(!pantsAllowed(value)||!pantsAllowed(state.outfit)||!trouserCuts[state.trouserCut]?.[1])state.pants=catalog[value][2];printSide='print';
+                state.shirt=catalog[value][1];if(value!==state.outfit&&!(state.outfit in themes.Custom&&value in themes.Custom)){delete state.fabric;delete state.fabricSize;}
+                if(value in collection||!pantsAllowed(value)||!pantsAllowed(state.outfit)||!trouserCuts[state.trouserCut]?.[1])state.pants=catalog[value][2];printSide='print';
               }
               if(value in themes.Custom)setView(printSide==='print'?0:Math.PI);
             }
@@ -454,7 +483,7 @@ function start(){
             Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
           });
           if(kind==='pick'){
-            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=value in themes.Custom||key==='footwear'?(value==='classic'?footwearTile(value):previews[value]):key==='lashStyle'?lashIcon(value):tiles[key+'-'+value];
+            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom||key==='footwear'?(value==='classic'?footwearTile(value):previews[value]):key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
             
             b.prepend(img);
           }
@@ -483,7 +512,7 @@ function start(){
     camera.position.copy(orbit.target).add(v);orbit.update();
   }
   byId('zoomIn').onclick=()=>zoom(.85);byId('zoomOut').onclick=()=>zoom(1.18);
-  byId('reset').onclick=()=>{emotion.selectedIndex=0;angle.value=32;left.value=right.value=0;byId('leftArmValue').textContent=byId('rightArmValue').textContent='0°';armClearance.value=12;armValue.textContent='12°';armSpread.value=0;spreadValue.textContent='0°';theme='Custom';state={...defaults,...roundChibi};pose.value='A-pose';motion.value='';playback(false);closeUp=false;setView(.13);refresh();byId('status').textContent='Defaults restored.';};
+  byId('reset').onclick=()=>{emotion.selectedIndex=0;angle.value=32;left.value=right.value=0;byId('leftArmValue').textContent=byId('rightArmValue').textContent='0°';armClearance.value=12;armValue.textContent='12°';armSpread.value=0;spreadValue.textContent='0°';theme='Studio 29';state={...defaults,...roundChibi};pose.value='A-pose';motion.value='';playback(false);closeUp=false;setView(.13);refresh();byId('status').textContent='Defaults restored.';};
   function download(blob,name){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);

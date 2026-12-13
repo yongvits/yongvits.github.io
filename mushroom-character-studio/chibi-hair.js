@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {capLock} from './hair-fit.js?v=studio-tiles-1';
-import {crossSection} from './faces.js';
+import {crossSection} from './faces.js?v=31';
 
 export const chibiHair = {
   clayBob:'Sculpted bob', pixieTufts:'Tousled pixie', clayTwins:'High twin tails',

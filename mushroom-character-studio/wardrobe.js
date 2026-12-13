@@ -1,7 +1,9 @@
 import * as T from 'three';
 export const colors={'#28364d':'Midnight','#454852':'Graphite','#e9dfc7':'Ivory','#903d44':'Wine','#365b50':'Pine','#c89138':'Mustard','#54759a':'Denim','#846546':'Chestnut','#839070':'Olive','#e4af9a':'Peach','#477e88':'Teal','#b2b9c0':'Silver','#5f78be':'Indigo','#55938b':'Mint','#d37670':'Coral','#c1a253':'Ochre','#89679e':'Purple','#525363':'Charcoal','#926d56':'Brown','#738472':'Green','#a77988':'Pink'};
 const [navy,grey,cream,red,green,gold,blue,brown,olive,pink,teal,silver]=Object.keys(colors);
+import {collection,textile} from './fabric.js?v=31';
 export const themes={
+ 'Studio 29':collection,
  Custom:{printTee:['Custom T-shirt','#f5efe2',navy,'#dfd5c3'],printLong:['Long sleeve','#f5efe2',navy,'#dfd5c3']},
  Yokai:{
   kitsune:['Kitsune','#ac3426',navy,'#e99538'],neko:['Nekomata','#bc5345',navy,'#ffc956'],
@@ -36,7 +38,7 @@ export const trouserCuts={auto:['Outfit default',0],short:['Shorts',.20],three:[
 export const pantsAllowed=id=>!(id in themes.Kaiju||id in themes.Yokai||skirts.includes(id)||id==='dress');
 export function tailoring(body,s,rings,y,depth,turned,material){
  const id=s.outfit;
- if(id in themes.Yokai||(id in themes.Basics&&id!=='overall'))return;
+ if(id in themes.Yokai)return;
  const accent=s.accentColor||catalog[id][3],white='#fff2d8',ink='#232d40';
  // Rasterize flat cut patterns in garment coordinates. The back seam is at u=0.
  const panels=[];
@@ -69,7 +71,61 @@ export function tailoring(body,s,rings,y,depth,turned,material){
    const base=rings[2][0];
    turned('Pleated skirt',material(s.pants),[[base*1.19,.48],[base*1.19,.51],[base*1.02,.75],[0,.76]].map(([r,h])=>[r,y(h)]),.74*depth);
  }
- if(id in themes.Custom){
+ if(id in collection){
+   const full=(c,h,w)=>panel(c,h,h+w,-Math.PI,Math.PI,4);
+   const dot=(c,x,h,w,r,z)=>panel(c,h-r,h+r,t=>x-w*Math.sqrt(4*t*(1-t)),t=>x+w*Math.sqrt(4*t*(1-t)),z);
+   const stitch=(x,h,w)=>{for(let i=0;i<8;i++)panel(accent,h,h+.004,x+w*i/8,x+w*(i+.62)/8,8)};
+   const trim=material(accent);
+   const collar=turned('Rib collar',trim,[[.115,1.38],[.203,1.376],[.193,1.402],[.151,1.422],[.117,1.422]].map(([r,h])=>[r,y(h)]),.85*depth);
+   if(id==='fieldTee'){
+     dot(ink,0,1.012,.246,.114,1);
+     dot(white,0,1.014,.208,.101,2);
+     panel('#ad3d2f',1.059,1.249,t=>-.485*Math.sqrt(1-t*t),t=>.485*Math.sqrt(1-t*t),3);
+     for(const x of [-.24,0,.24])dot(white,x,1.152-(x===0?-.037:0),.058,.018,4);
+     for(const x of [-.064,.064])dot(ink,x,.999,.018,.013,4);
+     full(accent,.724,.018);
+   }else if(id==='marina'){
+     panel(white,1.107,1.398,-.125,.125,3);
+     for(const k of [-1,1])panel(accent,1.203,1.381,t=>k*(.36+.23*t)-.38*t,t=>k*(.36+.23*t)+.38*t,5);
+     for(let i=0;i<3;i++)dot(accent,0,1.14+.071*i,.032,.011,6);
+   }else if(id==='orchard'){
+     full(accent,.875,.044);full(accent,.546,.025);
+     vneck(accent,1.185,1.08,4);
+     for(const k of [-1,1])dot(white,k*.37,1.308,.33,.065,5);
+     for(const k of [-1,1])dot(s.shirt,k*.168,1.232,.159,.045,7);
+     dot(ink,0,1.232,.071,.022,8);
+     for(let i=0;i<3;i++)dot(ink,0,1.165-.083*i,.04,.013,6);
+   }else if(id==='workshop'){
+     panel(ink,.71,1.37,-.075,.075,2);
+     for(let i=0;i<5;i++)dot(accent,0,.787+.121*i,.042,.014,6);
+     for(const k of [-1,1]){
+       const x=k*.582;
+       panel(ink,1.01,1.204,x-.274,x+.274,2);
+       panel(s.shirt,1.019,1.199,x-.254,x+.254,3);
+       panel(ink,1.14,1.152,x-.254,x+.254,5);
+       stitch(x-.25,1.174,.5);stitch(x-.25,1.035,.5);
+       dot(accent,x,1.17,.04,.012,7);
+       panel(ink,1.237,1.386,t=>k*.49-t*.43,t=>k*.49+t*.43,5);
+     }
+   }else if(id==='club29'){
+     full(accent,.735,.026);full(accent,.789,.013);
+     panel(ink,.803,1.37,-.069,.069,2);
+     for(let i=0;i<5;i++)dot(accent,0,.86+i*.108,.043,.013,6);
+     for(const x of [.29,.69])panel(accent,1.042,1.219,x-.057,x+.057,4);
+     for(const k of [-1,1])panel(accent,1.105,1.219,t=>.49+k*.195*t-.058,t=>.49+k*.195*t+.058,4);
+     for(const k of [-1,1])panel(accent,.85,.978,t=>k*(.47+.35*t)-.043,t=>k*(.47+.35*t)+.043,4);
+   }else{
+     full(accent,.733,.041);full(accent,.796,.012);
+     for(let i=-8;i<=8;i++){
+       const x=i*Math.PI/8;
+       panel(accent,1.084,1.226,t=>x-.177*(1-Math.abs(2*t-1)),t=>x+.177*(1-Math.abs(2*t-1)),4);
+     }
+     full(accent,1.05,.012);full(accent,1.248,.012);
+   }
+ }else if(id==='tee'||id==='dress'){
+   panel(accent,1.366,1.403,-Math.PI,Math.PI);
+ }else if(id in themes.Custom){
+
    panel(accent,1.363,1.404,-Math.PI,Math.PI);
  }else if(id==='overall'){
    panel(s.pants,.716,1.085,-.83,.83);
@@ -123,7 +179,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
  }else if(id==='scarf'){
    band(red,1.24,.11);panel(red,.88,1.30,-.55,-.18,3);band(gold,1.30,.018,4);
  }else{
-   if(id==='plaid')for(let i=-4;i<=4;i++){panel(ink,.75,1.35,i*.30-.045,i*.30+.045);band(ink,1.03+i*.065,.019);}
+
    panel(white,.74,1.37,-.29,.29,3);
    if(id==='cargo'||id==='denim')pockets();
    if(id==='varsity'){band(cream,.76);band(cream,.81);panel(gold,1.08,1.21,.53,.84,4);}
@@ -135,6 +191,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
  const pack=c=>{const n=parseInt(c.slice(1),16);return 0xff000000|((n&255)<<16)|(n&65280)|(n>>>16)};
  function paint(){
  pixels.fill(pack(s.shirt));
+ textile(raw,W,H,s,lo,hi);
  const row=h=>Math.round((h-lo)/(hi-lo)*H);
  const col=a=>Math.round(W*(.5+a/tau));
  for(const {color,bottom,top,left,right} of panels.sort((a,b)=>a.layer-b.layer)){

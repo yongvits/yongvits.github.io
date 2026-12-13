@@ -1,9 +1,9 @@
 import {footwear} from './footwear.js';
 import {lashNames} from './lashes.js';
 import {styles} from './beard.js?v=paint3';
-import {labels,colors} from './wardrobe.js?v=thai4';
-import {faceNames} from './faces.js';
-import {eyeNames,noseNames} from './features.js';
+import {labels,colors} from './wardrobe.js?v=31';
+import {faceNames} from './faces.js?v=31';
+import {eyeNames,noseNames} from './features.js?v=31';
 import {controls} from './blend.js';
 import {hairNames} from './hairstyles.js?v=28.2';
 import {browNames} from './brows.js';
@@ -40,14 +40,14 @@ export const panels=[
  pick('hair','Hairstyle',hairNames),
  palette('hairColor','Hair color',{'#342a38':'Black','#794f3d':'Brown','#c8905d':'Copper','#b86c82':'Pink','#688092':'Slate blue','#cbb38f':'Blonde'})]],
  ['Nose','◇',[pick('noseType','Nose shape',noseNames),range('nose','Nose size'),range('noseY','Nose height')]],
- ['Accessories','◎',[pick('frames','Glasses',glassesNames),palette('frameColor','Frame color',{'#312d39':'Black','#995b42':'Copper','#b59956':'Gold','#617b98':'Blue'}),pick('facialHair','Facial hair',styles),palette('beardColor','Facial hair color',colors)]],
+ ['Accessories','◎',[pick('earStyle','Earrings',{none:'None',pearl:'Pearl',ring:'Hoop',sparkle:'Star drop',flower:'Daisy',double:'Double drop',bar:'Pendant'}),palette('earTint','Jewelry color',colors),pick('frames','Glasses',glassesNames),palette('frameColor','Frame color',{'#312d39':'Black','#995b42':'Copper','#b59956':'Gold','#617b98':'Blue'}),pick('facialHair','Facial hair',styles),palette('beardColor','Facial hair color',colors)]],
  ['Body','♙',[
  pick('build','Body shape',{classic:'Classic',slim:'Slim',round:'Round',pear:'Wide hips',athletic:'Broad shoulders',hourglass:'Hourglass',square:'Straight build',tiny:'Petite'}),
  range('height','Body height'),range('width','Overall width'),range('headSize','Head size'),
  range('shoulders','Shoulders'),range('waist','Waist'),range('hips','Hips'),range('depth','Torso depth'),range('legs','Leg length'),range('torso','Torso length')]],
  ['Footwear','◒',[pick('footwear','Shoes',footwear),palette('shoeColor','Shoe color',colors)]],
  ['Clothing','♧',[
- pick('outfit','Japan · 1980–1999',labels),
+ pick('outfit','Wardrobe · Studio 29',labels),
  range('armLength','Arm Length'),range('yokaiBody','Yokai body bulk'),range('yokaiArms','Yokai arm thickness'),range('yokaiLegs','Yokai legs & feet'),
  range('monsterBody','Kaiju body bulk'),range('monsterArms','Kaiju arm thickness'),range('monsterLegs','Kaiju legs & feet'),
  palette('sleeveColor','Sleeve color',colors),palette('accentColor','Trim color',colors),

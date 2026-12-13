@@ -1,6 +1,10 @@
 // Each profile has an overall width, height, widest point and side fullness.
 // A negative widest point moves the volume toward the jaw.
 const cuts = {
+  mochi:['Mochi',1.16,.82,-.11,.25],
+  peach:['Peach',1.08,.94,.32,.01],
+  pod:['Seed',.94,1.06,-.20,.025],
+  toast:['Toast',1.05,1.01,.08,.48],
   oval:      ['Oval',               1.00, 1.00,  .07, .04],
   round:     ['Round',              1.09,  .90,  .00, .04],
   heart:     ['Heart',              1.03, 1.02,  .22, .12],

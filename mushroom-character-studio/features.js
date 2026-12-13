@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {browProfile} from './brows.js';
 
-export const eyeNames={almond:'Almond',round:'Round',sleepy:'Sleepy',up:'Upswept',down:'Downturned',closed:'Smiling',dot:'Dot',lashes:'Outer lashes',heavy:'Bold liner',doe:'Doe',narrow:'Narrow',half:'Half moon',gentle:'Gentle',lined:'Creased',lower:'Lower liner',calm:'Calm',spark:'Sparkle',oval:'Tall oval',smileLash:'Smiling lashes',flat:'Flat lid',star:'Star sparkle',heart:'Heart sparkle',glance:'Side glance',kitten:'Kitten liner',spiral:'Spirals'};
+export const eyeNames={pieTall:'Pie cut',pieWide:'Toon wide',pieSleep:'Drowsy',pieBean:'Ink bean',pieLash:'Dolly',pieSide:'Peek',almond:'Almond',round:'Round',sleepy:'Sleepy',up:'Upswept',down:'Downturned',closed:'Smiling',dot:'Dot',lashes:'Outer lashes',heavy:'Bold liner',doe:'Doe',narrow:'Narrow',half:'Half moon',gentle:'Gentle',lined:'Creased',lower:'Lower liner',calm:'Calm',spark:'Sparkle',oval:'Tall oval',smileLash:'Smiling lashes',flat:'Flat lid',star:'Star sparkle',heart:'Heart sparkle',glance:'Side glance',kitten:'Kitten liner',spiral:'Spirals'};
 export const noseNames={button:'Button',flat:'Wide',long:'Long bridge',up:'Upturned',petite:'Petite curve',dots:'Twin dots',angle:'Angled bridge',round:'Rounded U',arch:'Upper arch',softV:'Soft V',short:'Short bridge',wing:'Winged',bead:'Round bead',pebble:'Oval pebble',triangle:'Soft triangle'};
 const ellipse=t=>Math.sqrt(Math.max(0,1-t*t));
 
@@ -68,6 +68,8 @@ export function drawEye(head,s,side,depth,ink,white,iris){
     return [X,Y,depth(X,Y)+z];
   };
   const [w,top,bottom,power]=({
+    pieTall:[.092,.15,.14,.48],pieWide:[.17,.137,.125,.50],pieSleep:[.163,.025,.119,.48],
+    pieBean:[.078,.125,.113,.61],pieLash:[.122,.14,.121,.48],pieSide:[.149,.122,.112,.56],
     round:[.17,.126,.112,.50],oval:[.118,.136,.126,.49],sleepy:[.19,.034,.078,.72],
     narrow:[.205,.062,.045,.79],half:[.17,.128,.016,.52],doe:[.178,.143,.079,.61],
     calm:[.189,.052,.073,.64],flat:[.18,.023,.11,.46],gentle:[.19,.084,.054,.72],
@@ -93,6 +95,16 @@ export function drawEye(head,s,side,depth,ink,white,iris){
         return [[x,T.MathUtils.clamp(oy-span,lo(x),hi(x))],[x,T.MathUtils.clamp(oy+span,lo(x),hi(x))]];},z);
     }
     const gaze=type==='glance'?-side*.046:0;
+    if(type.startsWith('pie')){
+      const ox=type==='pieSide'?-side*.06:type==='pieWide'?-.031:0;
+      const radius=w*({pieWide:.66,pieSide:.55,pieSleep:.54,pieLash:.78}[type]||1);
+      disc('Pupil',ink,ox,center,radius,(top+bottom)*.50,.009);
+      strip(head,'Glint',white,project,t=>{
+        const x=ox+radius*(.11+.88*t),y=center+.012;
+        return [[x,Math.min(hi(x),y-.03*t)],[x,Math.min(hi(x),y+.03*t)]];
+      },.012);
+      if(type==='pieLash')for(const f of [.5,.75,.93])lash(w*f,hi(w*f));
+    }else{
     disc('Iris',iris,gaze,center,rx,ry,.0065);
     disc('Pupil',ink,gaze,center,rx*({slit:.40,wide:.85,round:.65}[s.pupil]),ry*.77,.009);
     if(type!=='dot')disc('Glint',white,gaze-side*rx*.25,center+ry*.42,.014,.012,.011);
@@ -113,8 +125,9 @@ export function drawEye(head,s,side,depth,ink,white,iris){
       },.013);
     }
     if(type==='spark')disc('Second glint',white,side*.028,center-.029,.018,.018,.011);
+    }
     if(type!=='dot')line('Upper contour',t=>{const x=w*(2*t-1);return [x,hi(x)];},type==='heavy'?.024:.015);
-    if(['round','almond','heavy','oval','lower','flat','half','star','heart','glance','kitten'].includes(type))
+    if(type.startsWith('pie')||['round','almond','heavy','oval','lower','flat','half','star','heart','glance','kitten'].includes(type))
       line('Lower contour',t=>{const x=w*(2*t-1);return [x,lo(x)];},type==='lower'?.015:.007);
     if(type==='lined'||type==='calm')line('Lid crease',t=>{const x=w*(t*1.38-.67);return [x,hi(x)+.038];},.0065);
     if(type==='lashes'||type==='doe'||type==='kitten'){lash(w*.84,hi(w*.84));lash(w*.96,hi(w*.96));}

@@ -1,4 +1,4 @@
-import {crossSection} from './faces.js';
+import {crossSection} from './faces.js?v=31';
 import * as T from 'three';
 
 // Solidify the locks in head coordinates, then extract one smooth outer surface.

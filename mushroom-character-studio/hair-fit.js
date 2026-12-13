@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {crossSection} from './faces.js';
+import {crossSection} from './faces.js?v=31';
 
 // The head is an ellipse in each horizontal slice. Fit both axes and add
 // clearance so the cap triangles stay outside the curved skin between vertices.
