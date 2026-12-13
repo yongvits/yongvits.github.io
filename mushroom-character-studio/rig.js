@@ -3,9 +3,29 @@ import {ground} from './ground.js?v=studio20';
 import {gaits,gaitFrame} from './gait.js?v=studio21';
 import * as T from 'three';
 import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=step5';
-export const poses=['A-pose','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
+export const poses=['A-pose','Custom IK','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
 export const motions={Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,...gestureTimes};
 
+// Normalized targets in shoulder / hip space keep poses portable across builds.
+function solveIK(base,mid,end,target,side,leg){
+  if(!target)return;
+  const a=mid.position.length(),b=end.position.length(),span=a+b;
+  const axis=new T.Vector3().fromArray(target);
+  if(leg)axis.y=Math.max(-1,axis.y);
+  const d=T.MathUtils.clamp(axis.length(),leg?.42:.22,1)*span;
+  if(axis.lengthSq()<1e-8)axis.set(0,-1,0);
+  axis.normalize();
+  const pole=leg?new T.Vector3(side*.1,0,1):new T.Vector3(side*.48,-.4,-1);
+  pole.addScaledVector(axis,-pole.dot(axis));
+  if(pole.lengthSq()<1e-6)pole.set(0,1,0).addScaledVector(axis,-axis.y);
+  const u=(a*a+d*d-b*b)/(2*d);
+  const first=axis.clone().multiplyScalar(u).addScaledVector(pole.normalize(),Math.sqrt(Math.max(0,a*a-u*u)));
+  const second=axis.multiplyScalar(d).sub(first);
+  base.quaternion.setFromUnitVectors(mid.position.clone().normalize(),first.normalize());
+  const lower=new T.Quaternion().setFromUnitVectors(end.position.clone().normalize(),second.normalize());
+  mid.quaternion.copy(base.quaternion).invert().multiply(lower);
+  if(leg)end.quaternion.copy(lower).invert();
+}
 export function autoRig(root){
   root.updateMatrixWorld(true);
   const body=root.getObjectByName('Chibi body'),head=root.getObjectByName('Head assembly');
@@ -276,7 +296,7 @@ export function autoRig(root){
   }
   const faceMeshes=head.children.filter(m=>m.morphTargetInfluences?.length);
   const updateFace=(s,time,duration)=>setFace(faceMeshes,faceWeights(s,time,duration));
-  function clip(name,{armClearance=12,armSpread=0,leftArm=0,rightArm=0,bakeFace=true}={}){
+  function clip(name,{targets={},armClearance=12,armSpread=0,leftArm=0,rightArm=0,bakeFace=true}={}){
     const duration=motions[name]||1,steps=motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
     const corrections=new Map(arms.map(({arm})=>[arm,[]]));
     const times=[],rotations=bones.map(()=>[]),offsets=[];
@@ -288,7 +308,7 @@ export function autoRig(root){
       hips.position.copy(hipPos);
       for(const {side:k,arm,elbow} of arms){
         let angle=10;
-        if(name==='A-pose')angle=40;
+        if(name==='A-pose'||name==='Custom IK')angle=40;
         if(name==='T-pose')angle=90;
         if(name==='Victory')angle=142;
         if(name==='Reach'&&k===1)angle=108;
@@ -311,6 +331,10 @@ export function autoRig(root){
       if(name==='Dance'){spine.rotation.z=.18*s;hips.position.x=.11*s;hips.position.y+=.055*s*s;skull.rotation.y=.25*c;}
       bodyGesture(name,phase,hips,spine,skull,legs);
       ground(legs,hips,hipPos,gaits[name],name,phase);
+      if(name==='Custom IK'){
+        for(const {side,arm,elbow,palm} of arms)solveIK(arm,elbow,palm,targets[palm.name],side,false);
+        for(const {side,thigh,shin,foot} of legs)solveIK(thigh,shin,foot,targets[foot.name],side,true);
+      }
       for(const {shin,knee} of legs)knee.quaternion.identity().slerp(shin.quaternion,.5);
       const forward=Math.hypot(...legs.map(({thigh})=>Math.max(0,-thigh.rotation.x)));
       // Softly limit the bend so it slows down as the knee reaches its peak.
@@ -342,7 +366,7 @@ export function autoRig(root){
         tip.rotation.y=sign*(.16+(moving?amp*.7*Math.sin(beat-.65):0));
         tip.rotation.z=sign*(moving?.07*Math.cos(beat-.65):0);
       }
-      if(name!=='A-pose'&&name!=='T-pose'){
+      if(name!=='Custom IK'&&name!=='A-pose'&&name!=='T-pose'){
         for(const limb of arms){
           const spread=armSpread+(limb.side>0?leftArm:rightArm);if(spread){
             turn.setFromAxisAngle(zAxis,limb.side*spread*Math.PI/180);

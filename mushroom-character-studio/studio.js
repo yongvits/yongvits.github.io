@@ -5,10 +5,10 @@ import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=25';
+import {readProject} from './project.js?v=26';
 import {editor} from './ink.js?v=studio20';
 import {themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=thai4';
-import {autoRig,poses,motions} from './rig.js?v=thai4';
+import {autoRig,poses,motions} from './rig.js?v=26';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=thai4';
 import {OrbitControls} from './vendor/OrbitControls.js';
@@ -101,14 +101,14 @@ function start(){
   function animate(on, time=0){
     mixer.stopAllAction();mixer.uncacheRoot(model);
     const name=motion.value||pose.value;
-    left.disabled=right.disabled=armClearance.disabled=armSpread.disabled=name==='A-pose'||name==='T-pose';
-    clip=rig.clip(name,{...rigSettings(),bakeFace:false});
+    left.disabled=right.disabled=armClearance.disabled=armSpread.disabled=name==='A-pose'||name==='T-pose'||name==='Custom IK';
+    clip=rig.clip(name,{...rigSettings(),targets:state.targets,bakeFace:false});
     const action=mixer.clipAction(clip);
     action.play();
     action.time=time;
     mixer.update(0);playback(on);draw();
   }
-  pose.onchange=()=>{motion.value='';closeUp=false;setView(0);animate(false);};
+  pose.onchange=()=>{motion.value='';closeUp=shoeClose=false;if(custom()){toggleIK(true);return}setView(0);animate(false);};
   motion.onchange=()=>{closeUp=false;setView(orbit.getAzimuthalAngle());animate(Boolean(motion.value));};
   play.onclick=()=>playback(!playing);
   function rebuild(time=0){
@@ -122,7 +122,7 @@ function start(){
     keyLight.position.set(Math.sin(a)*6,5,Math.cos(a)*6);
     renderer.angle=a;
     if(clip)rig.updateFace(state,mixer.existingAction(clip)?.time||0,clip.duration);
-    renderer.render(scene,camera);
+    renderer.render(scene,camera);syncHandles();
     // Keep the preview shadow outside the GPU buffer and the transparent PNG.
     const floor=new T.Vector3(0,0,0).project(camera);
     const radius=100*.85/(2*camera.position.distanceTo(orbit.target)*Math.tan(camera.fov*Math.PI/360)*camera.aspect);
@@ -184,12 +184,72 @@ function start(){
     Nose:['nose','noseY','Size'],Mouth:['mouthWidth','mouthY','Width']
   };
   let mode='',drag=null,undo=null,pending=0;
+  const editPose=byId('editPose'),toolsIK=byId('toolsIK'),handles=new Map();
+  let editing=false,pick=null,previous=null;
+  const custom=()=>pose.value==='Custom IK'&&!motion.value;
+  function toggleIK(on){
+    editing=on;pick=null;toolsIK.hidden=!on;
+    editPose.textContent=on?'Done posing':'Edit pose · IK';
+    editPose.setAttribute('aria-pressed',on);
+    if(on){
+      pose.value='Custom IK';motion.value='';mode='';undo=null;closeUp=shoeClose=false;
+      controls();setView(0);animate(false);
+    }
+    draw();
+  }
+  editPose.onclick=()=>toggleIK(!editing);
+  byId('resetIK').onclick=()=>{previous=state.targets||{};state.targets={};animate(false)};
+  byId('undoIK').onclick=()=>{if(previous){state.targets=previous;previous=null;animate(false)}};
+  function syncHandles(){
+    if(editing&&!custom()){editing=false;pick=null;toolsIK.hidden=true;editPose.textContent='Edit pose · IK';editPose.setAttribute('aria-pressed','false')}
+    const spots=[];
+    for(const [key,h] of handles){
+      h.hidden=!editing||closeUp||shoeClose;
+      if(h.hidden)continue;
+      const pt=rig.skeleton.getBoneByName(key).getWorldPosition(new T.Vector3()).project(camera);
+      let x=canvas.offsetLeft+(pt.x+1)*canvas.clientWidth/2;
+      const y=canvas.offsetTop+(1-pt.y)*canvas.clientHeight/2;
+      // Keep both sides reachable when projected onto the same screen point.
+      for(const spot of spots){
+        if(Math.hypot(spot.x-x,spot.y-y)<35){
+          const center=(spot.x+x)/2,offset=spot.x<=x?19:-19;
+          spot.x=center-offset;spot.h.style.left=spot.x+'px';x=center+offset;
+        }
+      }
+      spots.push({h,x,y});h.style.left=x+'px';h.style.top=y+'px';
+    }
+    byId('undoIK').disabled=!previous;
+  }
+  for(const key of ['Hand_L','Hand_R','Foot_L','Foot_R']){
+    const h=document.createElement('button'),side=key.endsWith('L')?'L':'R';
+    h.className='ik-point';h.hidden=true;h.textContent=side;
+    h.setAttribute('aria-label','Drag '+(side==='L'?'left ':'right ')+(key.startsWith('Hand')?'hand':'foot'));
+    canvas.parentElement.append(h);handles.set(key,h);
+    h.onpointerdown=e=>{
+      if(pick||!editing)return;
+      e.preventDefault();h.setPointerCapture(e.pointerId);
+      const end=rig.skeleton.getBoneByName(key),mid=end.parent,base=mid.parent;
+      const origin=base.getWorldPosition(new T.Vector3()),pt=end.getWorldPosition(new T.Vector3()).project(camera);
+      pick={id:e.pointerId,x:e.clientX,y:e.clientY,origin,pt,span:end.position.length()+mid.position.length()};
+      previous=state.targets||{};
+    };
+    h.onpointermove=e=>{
+      if(!pick||pick.id!==e.pointerId)return;
+      const pt=pick.pt.clone();
+      pt.x+=2*(e.clientX-pick.x)/canvas.clientWidth;
+      pt.y-=2*(e.clientY-pick.y)/canvas.clientHeight;
+      pt.unproject(camera).sub(pick.origin).divideScalar(pick.span).clampLength(0,1);
+      state.targets={...state.targets,[key]:pt.toArray()};
+      animate(false);
+    };
+    h.onlostpointercapture=()=>{pick=null};
+  }
   function faceTools(area){
     const row=section(area,'Advanced Face Edit');
     for(const id of ['Rotate',...Object.keys(dragModes)]){
       const b=button(id,row,()=>{
         mode=id==='Rotate'?'':id;
-        if(mode){playback(false);closeUp=true;shoeClose=false;setView(0);draw()}
+        if(mode){if(editing)toggleIK(false);playback(false);closeUp=true;shoeClose=false;setView(0);draw()}
         controls();
       });
       b.setAttribute('aria-pressed',(mode||'Rotate')===id);
@@ -383,7 +443,7 @@ function start(){
       }
     }
   }
-  function refresh(){mode="";undo=null;controls();rebuild();}
+  function refresh(){previous=null;editing=false;toolsIK.hidden=true;editPose.textContent='Edit pose · IK';editPose.setAttribute('aria-pressed','false');mode="";undo=null;controls();rebuild();}
   byId('frame').onclick=()=>{if(shoeClose){shoeClose=false;closeUp=false;}else closeUp=!closeUp;setView(orbit.getAzimuthalAngle());};
   byId('shuffle').onclick=()=>{
     
@@ -503,7 +563,7 @@ function start(){
       const snapshot={...state},selected=motion.value||pose.value;
       copy=character(snapshot);
       exportRig=autoRig(copy);
-      const animations=[exportRig.clip(selected,rigSettings())];
+      const animations=[exportRig.clip(selected,{...rigSettings(),targets:snapshot.targets})];
       const data=await new GLTFExporter().parseAsync(copy,{binary:true,animations,trs:true});
       const header=new DataView(data);
       if(header.getUint32(0,true)!==0x46546c67 || header.getUint32(8,true)!==data.byteLength){

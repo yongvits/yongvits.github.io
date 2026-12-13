@@ -3,7 +3,7 @@ import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
 import {panels} from './options.js?v=25';
 import {defaults} from './character.js?v=25';
-import {poses,motions} from './rig.js?v=thai4';
+import {poses,motions} from './rig.js?v=26';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -13,6 +13,14 @@ export function readProject(text){
  for(const [key,min] of Object.entries({armClearance:0,armSpread:-35,leftArm:-55,rightArm:-55}))check(range(rig[key],min,85));
  if(['comet','bolt','moth','gear','jade','prism'].includes(state.outfit))state.outfit='tee';
  const clean={...defaults};
+ if(state.targets){
+   clean.targets={};
+   for(const k of ['Hand_L','Hand_R','Foot_L','Foot_R']){
+     const v=state.targets[k];if(v===undefined)continue;
+     check(Array.isArray(v)&&v.length===3&&v.every(n=>range(n,-1,1)));
+     clean.targets[k]=v;
+   }
+ }
  if(['off','vest','jacket'].includes(state.outer))clean.outer=state.outer;
  if(['off','ankle','crew','high'].includes(state.socks))clean.socks=state.socks;
  for(const key of ['outerColor','sockColor'])if(hex(state[key]))clean[key]=state[key];
