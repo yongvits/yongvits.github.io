@@ -73,7 +73,10 @@ function roundToe(rows,strength){
  const end=rows.at(-1)[0];
  const start=end-.083;
  const at=interpolator(rows),[radius,top]=at(start);
- const leading=rows.filter(([z])=>z<start);
+ const toeLift=.028*strength;
+ const leading=rows.filter(([z])=>z<start).map(([z,width,height,spring])=>[
+  z,width,height+toeLift*T.MathUtils.smoothstep(z,start-.082,start),spring
+ ]);
  const spring=rows.at(-1)[3];
  for(const fraction of [0,.23,.45,.64,.79,.90,.966,1]){
   const z=T.MathUtils.lerp(start,end,fraction);
@@ -81,7 +84,7 @@ function roundToe(rows,strength){
   const ellipse=Math.sqrt(Math.max(0,1-fraction**2));
   const toeTop=-.021+(top+.028)*ellipse;
   leading.push([z,T.MathUtils.lerp(width,radius*ellipse,strength),
-   T.MathUtils.lerp(height,toeTop,strength)*(fraction<1?1:.84),
+   T.MathUtils.lerp(height,toeTop,strength)+toeLift*ellipse,
    T.MathUtils.lerp(originalSpring,spring*(.28+.72*fraction**2),.62)]);
  }
  return leading;
