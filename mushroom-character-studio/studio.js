@@ -143,9 +143,19 @@ function start(){
   pose.onchange=()=>{motion.value='';closeUp=shoeClose=false;if(custom()){toggleIK(true);return}setView(0);animate(false);};
   motion.onchange=()=>{closeUp=false;setView(orbit.getAzimuthalAngle());animate(Boolean(motion.value));};
   play.onclick=()=>playback(!playing);
+  const quickMotions=[...document.querySelectorAll('.motion-quick button')];
+  for(const btn of quickMotions)btn.onclick=()=>{
+    const wanted=btn.dataset.motion;
+    const item=[...motion.options].find(o=>o.value.toLowerCase()===wanted||o.text.toLowerCase()===wanted);
+    if(!item)return;
+    if(wanted){motion.value=item.value;motion.onchange();}
+    else {pose.value='A-pose';pose.onchange();}
+  };
+
   function rebuild(time=0){
+    const next=character(state),nextRig=autoRig(next);
     if(model){mixer.stopAllAction();rig.skeleton.dispose();scene.remove(model);disposeCharacter(model);}
-    model=character(state);rig=autoRig(model);scene.add(model);mixer=new T.AnimationMixer(model);
+    model=next;rig=nextRig;scene.add(model);mixer=new T.AnimationMixer(model);
     animate(playing,time);
   }
   function draw(showGround=true){
@@ -191,13 +201,27 @@ function start(){
     parent.append(b);return b;
   }
   function selectPanel(i){
-    printSide='print';active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();
+    scrollByPanel.set(active,scroller().scrollTop);printSide='print';active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();scrollToPanel(scrollByPanel.get(i)??0);
   }
-  const tabs=panels.map(([title,icon],i)=>{
-    const b=button(title,byId('categories'),()=>selectPanel(i));
-    const mark=document.createElement('span');mark.textContent=icon;mark.setAttribute('aria-hidden','true');b.prepend(mark);
-    return b;
-  });
+  const groups=[['Face',['Face','Eyes','Brows & mouth','Nose','Skin details','Expressions','Face Draw']],
+    ['Hair',['Hair']],['Body',['Body']],['Style',['Clothing','Footwear','Accessories']]];
+  const sub=document.createElement('div');sub.id='subcategories';sub.setAttribute('aria-label','Options');
+  byId('categories').after(sub);byId('categories').setAttribute('aria-label','Customize character');
+  const lastPanel=new Map();
+  const groupOf=i=>groups.findIndex(([,names])=>names.includes(panels[i][0]));
+  const topTabs=groups.map(([name,names],g)=>button(name,byId('categories'),()=>{
+    if(groupOf(active)!==g)selectPanel(lastPanel.get(g)??panels.findIndex(([title])=>title===names[0]));
+  }));
+  const tabs=panels.map(([title],i)=>button(title,sub,()=>{if(active!==i)selectPanel(i)}));
+  const scrollByPanel=new Map();
+  const scroller=()=>matchMedia('(max-width:760px)').matches?document.scrollingElement:document.querySelector('aside');
+  function scrollToPanel(y){scroller().scrollTop=y;}
+  function syncNav(){
+    const g=groupOf(active);lastPanel.set(g,active);
+    topTabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===g));
+    sub.hidden=groups[g][1].length===1;
+    tabs.forEach((b,i)=>{b.hidden=groupOf(i)!==g;b.setAttribute('aria-pressed',i===active);});
+  }
   let printSide='print',hairFilter='all',theme='All',shoeGroup='All';
   function editFeature(key,value){
     if(key==='hairTip'&&!state.ombre)state.ombre=85;
@@ -339,8 +363,27 @@ function start(){
     controls();
   }
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finishDrag,true);
+  function updateGrove(area){
+    const container=area.querySelector('#grove-options');if(!container)return;
+    container.replaceChildren();
+    if(state.footwear==='groveHigh'){
+      const pairing=section(container,'Style Grove High');
+      button('Try with shorts and crew socks',pairing,()=>{
+        if(!separates(state.outfit))state.outfit='tee';
+        state.bottom='short';state.socks='crew';
+        updateModel();controls();record();
+      });
+      layerChoice(container,'Striped socks','socks',{off:'Bare',ankle:'Ankle',crew:'Crew',high:'High'},'sockColor','#f2f4ff');
+      if(state.socks&&state.socks!=='off'){
+        const colors=section(container,'Stripe color'),picker=document.createElement('input');
+        picker.type='color';picker.value=state.sockStripe||'#ce573b';picker.setAttribute('aria-label','Stripe color');
+        picker.onchange=()=>{state.sockStripe=picker.value;updateModel();record()};
+        colors.append(picker);
+      }
+    }
+  }
   function controls(){
-    tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
+    syncNav();
     lab.clear();const area=byId('panel');clearGearTiles(area);area.replaceChildren();
     if(panels[active][0]==='Accessories'){
       const row=section(area,'View accessories');
@@ -366,20 +409,8 @@ function start(){
     if(panels[active][0]==='Footwear'&&state.outfit in themes.Kaiju){
       const hint=document.createElement('p');hint.textContent='Kaiju outfits keep their sculpted feet. Switch to a human outfit to preview shoes.';area.append(hint);return;
     }
-    if(panels[active][0]==='Footwear'&&state.footwear==='groveHigh'){
-      const pairing=section(area,'Style Grove High');
-      button('Try with shorts and crew socks',pairing,()=>{
-        if(!separates(state.outfit))state.outfit='tee';
-        state.bottom='short';state.socks='crew';
-        updateModel();controls();record();
-      });
-      layerChoice(area,'Striped socks','socks',{off:'Bare',ankle:'Ankle',crew:'Crew',high:'High'},'sockColor','#f2f4ff');
-      if(state.socks&&state.socks!=='off'){
-        const colors=section(area,'Stripe color'),picker=document.createElement('input');
-        picker.type='color';picker.value=state.sockStripe||'#ce573b';picker.setAttribute('aria-label','Stripe color');
-        picker.onchange=()=>{state.sockStripe=picker.value;updateModel();record()};
-        colors.append(picker);
-      }
+    if(panels[active][0]==='Footwear'){
+      const extra=document.createElement('div');extra.id='grove-options';area.append(extra);updateGrove(area);
     }
     if(panels[active][0]==='Face Draw')return editor(area,state,()=>{rebuild(mixer.time);record()});
     if(panels[active][0]==='Skin details'){
@@ -594,7 +625,16 @@ function start(){
               if(!state.bottom||state.bottom==='auto'||state.bottom==='full')state.bottom='short';
               if(!state.socks||state.socks==='off')state.socks='crew';
             }
-            editFeature(key,value);controls();rebuild(time);
+            const wasGrove=state.footwear==='groveHigh';
+            if(['footwear','hat','bag'].includes(key)&&state[key]===value)return;
+            editFeature(key,value);
+            if(['footwear','hat','bag'].includes(key)){
+              for(const choice of area.querySelectorAll('button[data-key="'+key+'"]'))
+                choice.setAttribute('aria-pressed',choice.dataset.value===value);
+              if(key==='footwear'&&wasGrove!==(value==='groveHigh'))
+                updateGrove(area);
+            }else controls();
+            rebuild(time);
             if(key==='footwear')record();
             if(key==='hat'){closeUp=true;shoeClose=false;setView(value==='none'?0:.52)}
             if(key==='bag'){

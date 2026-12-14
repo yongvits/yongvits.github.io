@@ -1,0 +1,56 @@
+:root{--ux-ink:#272c3d;--ux-muted:#615e58;--ux-white:#fffdf8;--ux-line:#e5dfd6;--ux-accent:#275d5c;--ux-selected:#e4f1ed}
+#categories,#subcategories{display:flex;gap:6px;overflow:auto;scrollbar-width:thin;margin:0;padding:4px 2px;align-items:center}
+#categories button,#subcategories button{display:block;flex:0 0 auto;white-space:nowrap;border:1px solid var(--ux-line);border-radius:999px;box-shadow:none;background:var(--ux-white);color:var(--ux-ink);padding:5px 12px;min-height:44px;font-size:14px}
+#categories button{flex:1 0 auto;font-weight:750}
+#categories button[aria-pressed=true]{background:var(--ux-accent);border-color:var(--ux-accent);color:white}
+#subcategories button[aria-pressed=true]{background:var(--ux-selected);color:var(--ux-accent);border-color:var(--ux-accent)}
+#subcategories[hidden],#subcategories button[hidden]{display:none}
+#panel{margin-block-start:12px;display:flex;flex-direction:column;min-width:0}
+#grove-options{order:2}
+#panel button[data-key]:has(img){position:relative;border:1px solid var(--ux-line);box-shadow:none;border-radius:11px;background:var(--ux-white)}
+#panel button[data-key]:has(img)[aria-pressed=true]{border-color:var(--ux-accent);background:var(--ux-selected);outline:none}
+#panel button[data-key]:has(img)[aria-pressed=true]::after{content:'✓';position:absolute;top:6px;right:6px;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:var(--ux-accent);color:white;font-size:11px;line-height:1}
+#panel button[data-key] img{object-fit:contain}
+@media(max-width:760px){
+  main .stage{height:49dvh;min-height:280px}
+  main .stage-title h1{font-size:clamp(19px,5.2vw,27px)}
+  main .stage .view{gap:3px}
+  main .stage .view button{padding:4px 8px;min-height:44px;box-shadow:none;border:1px solid var(--ux-line);font-size:13px}
+  main aside{padding:12px;min-width:0}
+  #panel .choices:has(button[data-key] img){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  #panel button[data-key]:has(img){min-width:0;width:100%;font-size:12px;line-height:1.25;padding:5px;overflow-wrap:anywhere}
+  #panel button[data-key] img{width:100%;height:auto;aspect-ratio:144/104}
+}
+.motion-quick{display:flex;gap:5px;position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:76px}
+.motion-quick button{min-height:40px;padding:4px 9px;border:1px solid var(--ux-line);box-shadow:none;background:#fffdf5d9;font-size:12px}
+.studio-secondary{border-top:1px solid var(--ux-line);margin:10px 0;padding:8px 0}
+.studio-secondary summary{min-height:44px;cursor:pointer;font-weight:650;line-height:44px}
+@media(max-width:760px){.motion-quick{bottom:59px}.motion-quick button{min-height:44px}main .stage canvas{height:calc(100% - 138px)}}
+
+/* Mushroom Wardrobe: cream paper, soft sage, and warm catalog accents. */
+:root{
+  --ux-ink:#343729;--ux-muted:#615e50;--ux-white:#fffdf3;
+  --ux-line:#e8deca;--ux-accent:#416846;--ux-selected:#e7efd7;
+  --ux-paper:#fbf5e7;--ux-stage:#edf0d9;--ux-honey:#f2daa1
+}
+body,main aside,header{background:var(--ux-paper);color:var(--ux-ink)}
+main .stage{background:radial-gradient(ellipse at 50% 72%,#f9f4d9 0 17%,transparent 52%),linear-gradient(165deg,#f5f3df,var(--ux-stage) 60%,#e2eac9)}
+main .stage-title small{color:var(--ux-accent);letter-spacing:.19em}
+main .stage-title h1{color:var(--ux-ink);font-family:ui-rounded,"Avenir Next",system-ui,sans-serif;font-style:normal;font-weight:780;letter-spacing:-.055em;text-shadow:none}
+main aside fieldset{border-color:var(--ux-line)}
+main aside legend{color:var(--ux-ink)}
+#categories{background:#f2ead8;border-radius:18px;padding:5px}
+#categories button{border-color:transparent;background:transparent}
+#categories button[aria-pressed=true]{border-color:#587655;background:#48734e;color:#fffdf3}
+#subcategories button{background:var(--ux-white)}
+#panel .choices button[data-key]:has(img){background:#fffdf5;border-color:#eadfc9;border-radius:15px}
+#panel .choices button[data-key]:has(img) img{box-sizing:border-box;border-radius:11px;background-color:#f3efdd}
+#panel .choices button[data-key]:has(img)[aria-pressed=true]{background:#fbefc9;border-color:#94743a}
+#panel button[data-key]:has(img)[aria-pressed=true]::after{background:#416846;color:#fff}
+#panel .hair-filters button[aria-pressed=true]{background:var(--ux-selected);border-color:#648265;color:#355b3e}
+main .stage .view{background:#fffdf2e8}
+main .stage .view button,.motion-quick button{color:var(--ux-ink)}
+main .stage .motion-quick button{border-color:#d9dfc3;border-radius:999px;background:#fffdf3e8}
+@media(prefers-reduced-motion:no-preference){
+  #categories button,#subcategories button,#panel button[data-key]:has(img){transition:background-color 140ms ease,border-color 140ms ease}
+}
