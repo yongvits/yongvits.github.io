@@ -1,6 +1,6 @@
 import {headwear,carry} from './accessories.js?v=47';
 import {sculpt} from './sculpture.js?v=34';
-import {makeFootwear,cuffY} from './footwear.js?v=49';
+import {makeFootwear,cuffY} from './footwear.js?v=50';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk} from './blend.js';
 import {dressSpirit} from './yokai.js?v=studio20';
@@ -172,7 +172,7 @@ export function character(state) {
       }
     }
     if(state.footwear==='groveHigh'&&state.socks&&state.socks!=='off'&&(visibleCut||shortLegs||state.skirtCut)){
-      const cuffBase=sole+.151*footScale;
+      const cuffBase=sole+.172*footScale;
       const toeClearance=sole+.226*footScale;
       const topLimit=Math.min(visibleCut?hemY*sy:y(shortLegs?.43:.39)*sy,y(.41)*sy);
       const height={ankle:.036,crew:.114,high:.166}[state.socks]*footScale;
@@ -181,7 +181,7 @@ export function character(state) {
         const bottom=cuffBase/sy,cuffTop=top/sy;
         const radiusAt=h=>{
           const i=legProfile.findIndex(([,level])=>level>=h);
-          if(i<1)return legRadius;
+          if(i<1)return h<=legProfile[0][1]?legProfile[0][0]:legProfile.at(-1)[0];
           const [r0,h0]=legProfile[i-1],[r1,h1]=legProfile[i];
           return T.MathUtils.lerp(r0,r1,(h-h0)/(h1-h0));
         };
@@ -189,7 +189,11 @@ export function character(state) {
         const cuffRows=Array.from({length:28},(_,i)=>bottom+(cuffTop-bottom)*i/27);
         const sockMat=material('#ffffff');sockMat.vertexColors=true;sockMat.roughness=.94;
         const shell=turned('Sock'+(side>0?'.L':'.R'),sockMat,
-          cuffRows.map(h=>[radiusAt(h)+.0045/sx,h]).concat([[Math.max(.001,radiusAt(cuffTop)-.002),cuffTop]]),1.06);
+          cuffRows.map(h=>{
+            const blend=T.MathUtils.smoothstep(h,bottom,bottom+.045/sy);
+            const tucked=Math.min(radiusAt(h),legRadius*.62);
+            return [T.MathUtils.lerp(tucked,radiusAt(h)+.0045/sx,blend),h];
+          }).concat([[Math.max(.001,radiusAt(cuffTop)-.002),cuffTop]]),1.06);
         shell.position.x=side*hipCentre;
         const pos=shell.geometry.attributes.position,colors=[];
         const yarn=new T.Color(state.sockColor||'#f2f4ff'),stripe=new T.Color(state.sockStripe||'#ce573b'),color=new T.Color();

@@ -1,4 +1,4 @@
-import {footwear} from './footwear.js?v=49';
+import {footwear} from './footwear.js?v=50';
 import {lashNames} from './lashes.js';
 import {styles} from './beard.js?v=paint3';
 import {labels,colors} from './wardrobe.js?v=32';

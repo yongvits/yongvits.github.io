@@ -1,4 +1,4 @@
-import {product} from './gear49.js';
+import {gearTile,clearGearTiles} from './gear50.js';
 import {personality} from './personality.js?v=37';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
@@ -10,11 +10,11 @@ import closet from './closet.js?v=32';
 const looks={...baseLooks,...closet};
 import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=thai4';
-import {footwearTile,footwearGroup,footwearGroups} from './footwear.js?v=49';
+import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=49';
+import {readProject} from './project.js?v=50';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {gaits} from './gait.js?v=38';
@@ -23,11 +23,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=49';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=50';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=34';
-import {panels} from './options.js?v=49';
+import {panels} from './options.js?v=50';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -341,7 +341,7 @@ function start(){
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finishDrag,true);
   function controls(){
     tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
-    lab.clear();const area=byId('panel');area.replaceChildren();
+    lab.clear();const area=byId('panel');clearGearTiles(area);area.replaceChildren();
     if(panels[active][0]==='Accessories'){
       const row=section(area,'View accessories');
       for(const [title,angle] of [['Front',0],['Side',Math.PI/2],['Back',Math.PI]])button(title,row,()=>{shoeClose=false;setView(angle);draw()});
@@ -612,10 +612,10 @@ function start(){
             Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
           });
           if(kind==='pick'){
-            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;if((['hat','bag'].includes(key)&&value!=='none')||(key==='footwear'&&value==='groveHigh')){
+            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;if((['hat','bag'].includes(key)&&value!=='none')||key==='footwear'){
               img.style.background='radial-gradient(ellipse,#fffdf6,#eee8dc)';
-              requestAnimationFrame(()=>{if(img.isConnected)img.src=product(key,value,state)});
-            }else if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=gearTiles[key+'-'+value]||looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom||key==='footwear'?(value==='classic'?footwearTile(value):previews[value]):key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
+              gearTile(img,key,value,state);
+            }else if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=gearTiles[key+'-'+value]||looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom?previews[value]:key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
             
             b.prepend(img);
           }

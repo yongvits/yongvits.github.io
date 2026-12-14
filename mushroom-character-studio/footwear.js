@@ -67,12 +67,40 @@ function modelProfile(spec){
  [-.012,waistW*.94,ankle*.96,0],[.005,waistW*.93,ankle,.0005],[.036,waistW,instep,0],[.071,ballW*.98,(instep+vamp)*.51,.001],
  [.117,ballW,vamp,.002],[.158,ballW*.96,toe*.68+vamp*.32,.006],[end*.88,toeW,toe*.73,spring*.45],[end*.966,toeW*.58,toe*.19,spring*.77],[end,.002,-.006,spring]];
 }
+// Preserve the ankle and the model-specific height landmarks, then roll the
+// last into a round, full toe. The sole samples the same plan as the upper.
+function roundToe(rows,strength){
+ const end=rows.at(-1)[0];
+ const start=end-.083;
+ const at=interpolator(rows),[radius,top]=at(start);
+ const leading=rows.filter(([z])=>z<start);
+ const spring=rows.at(-1)[3];
+ for(const fraction of [0,.23,.45,.64,.79,.90,.966,1]){
+  const z=T.MathUtils.lerp(start,end,fraction);
+  const [width,height,originalSpring]=at(z);
+  const ellipse=Math.sqrt(Math.max(0,1-fraction**2));
+  const toeTop=-.021+(top+.028)*ellipse;
+  leading.push([z,T.MathUtils.lerp(width,radius*ellipse,strength),
+   T.MathUtils.lerp(height,toeTop,strength)*(fraction<1?1:.84),
+   T.MathUtils.lerp(originalSpring,spring*(.28+.72*fraction**2),.62)]);
+ }
+ return leading;
+}
 function interpolator(rows){
+ // A monotonic Hermite curve avoids bulges between rows and pointy end caps.
+ const slopes=rows.map((row,i)=>[1,2,3].map(j=>{
+  const before=i>0?(row[j]-rows[i-1][j])/(row[0]-rows[i-1][0]):null;
+  const after=i<rows.length-1?(rows[i+1][j]-row[j])/(rows[i+1][0]-row[0]):null;
+  if(before===null)return after;
+  if(after===null)return before;
+  return before*after<=0?0:2*before*after/(before+after);
+ }));
  return z=>{
   let i=rows.findIndex(p=>p[0]>=z);if(i===-1)i=rows.length-1;i=Math.max(i,1);
-  const a=rows[i-1],b=rows[i],prev=rows[Math.max(0,i-2)],next=rows[Math.min(rows.length-1,i+1)];
+  const a=rows[i-1],b=rows[i];
   const length=b[0]-a[0],t=clamp((z-a[0])/length),t2=t*t,t3=t*t2;
-  return [1,2,3].map(j=>(2*t3-3*t2+1)*a[j]+(t3-2*t2+t)*length*(b[j]-prev[j])/(b[0]-prev[0])+(-2*t3+3*t2)*b[j]+(t3-t2)*length*(next[j]-a[j])/(next[0]-a[0]));
+  return [1,2,3].map((j,n)=>(2*t3-3*t2+1)*a[j]+(t3-2*t2+t)*length*slopes[i-1][n]+
+   (-2*t3+3*t2)*b[j]+(t3-t2)*length*slopes[i][n]);
  };
 }
 function pathContains(shape,x,y){
@@ -96,7 +124,9 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
  const joint=side>0?'Foot_L':'Foot_R',shin='Shin_'+joint.at(-1);
  const grove=id==='groveHigh';
  const isJ=id==='jordan',isS=id==='samba',isB=id==='tallboot';
- const rows=grove?shoeProfiles[id]:spec?modelProfile(spec):shoeProfiles[id],profile=interpolator(rows),start=rows[0][0],end=rows.at(-1)[0];
+ const landmarks=shoeProfiles[id]??modelProfile(spec);
+ const rows=grove?landmarks:roundToe(landmarks,isB?.59:.81);
+ const profile=interpolator(rows),start=rows[0][0],end=rows.at(-1)[0];
  const footColor=state.shoeColor||spec?.[7]||(isS?'#221f22':isJ?'#282429':'#372827');
  const lengthScale=isB?1:grove?1.13:1.23;
  // The ankle pivot remains at zero. All sewn parts use the same last.
@@ -115,6 +145,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
   if(name!=='Shoe')o.userData.joint=bone;body.add(o);return o;
  }
  const signed=(v,p)=>Math.sign(v)*Math.abs(v)**p;
+ const crossSection=grove?.71:.82;
  function modelColor(u,h,lateral,x,y,z){
   const [, , ,,, sole,pattern,,accent,mid]=spec;
   // Project the upper onto the toe plane and the quarters onto the side plane.
@@ -230,7 +261,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
   const a=Math.sin(theta), z=T.MathUtils.lerp(start,end,u);
   const lateral=Math.abs(Math.cos(theta));
   const y=lo+(hi-lo)*riseAt(a);
-  const x=rx*signed(Math.cos(theta),.71);
+  const x=rx*signed(Math.cos(theta),crossSection);
   const h=1-riseAt(a);
   if(id==='checker'){
    // Measure the distance over each curved section from the vamp centerline.
@@ -273,7 +304,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
     let lastX=0,lastY=hi;
     for(let n=1;n<=64;n++){
      const angle=n*Math.PI/64;
-     const x=rx*Math.sin(angle)**.71*w/k;
+     const x=rx*Math.sin(angle)**crossSection*w/k;
      const y=lo+(hi-lo)*riseAt(Math.cos(angle));
      sectionLengths[n]=sectionLengths[n-1]+Math.hypot(x-lastX,y-lastY);
      lastX=x;lastY=y;
@@ -319,7 +350,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
    for(let j=0;j<A;j++){
     const theta=j/A*Math.PI*2,a=Math.sin(theta),b=Math.cos(theta);
     const y=lo+(hi-lo)*riseAt(a);
-    const x=rx*signed(b,.71)+(z>0?.012*(z/end)**1.5:0)*side;
+    const x=rx*signed(b,crossSection)+(z>0?.012*(z/end)**1.5:0)*side;
     pos.push(x,y,z);
     uv.push(u,.5+Math.asin(a)/Math.PI);
    }
@@ -336,7 +367,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
  function soleGeometry(){
   const N=108,p=[],idx=[],rgb=[],color=new T.Color(),tool=spec?.[5],accent=spec?.[8];const crepe=spec?.[9]??(isS?'#78513e':isB?'#231e22':'#eeede4');
   const outsole=spec?(['air','shark','wave','runner'].includes(tool)?accent:tool==='foxing'?'#654032':tool==='rib'?'#837465':'#5a514e'):(isJ?'#bc182b':isS?'#604031':'#181419');
-  const levels=grove?[[-.068,.93],[-.066,1.017],[-.061,1.045],[-.056,1.052],[-.051,1.051],[-.034,1.043],[-.029,1.025],[-.026,.91]]:[[-.068,.84],[-.066,1.001],[-.058,1.035],[-.049,1.044],[-.046,1.042],[-.031,1.040],[-.026,.971],[-.025,.60]];
+  const levels=grove?[[-.068,.93],[-.066,1.017],[-.061,1.045],[-.056,1.052],[-.051,1.051],[-.034,1.043],[-.029,1.025],[-.026,.91]]:[[-.068,.90],[-.066,.975],[-.061,1.020],[-.052,1.042],[-.046,1.043],[-.033,1.023],[-.027,.989],[-.025,.91]];
   const plan=[];
   for(let i=0;i<=N;i++){
    const t=i/N,z=T.MathUtils.lerp(start,end,t),[rx,,spring]=profile(z);
@@ -449,7 +480,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
    const [r,hi,spring]=profile(z),lo=-.033+spring;
    const rise=T.MathUtils.clamp(2*(y-lo)/(hi-lo)-1,-1,1);
    const cos=Math.sqrt(1-signed(rise,1/.75)**2);
-   return [side*(r*signed(cos,.71)+.003)+(z>0?.012*(z/end)**1.5*side:0),y,z];
+   return [side*(r*signed(cos,crossSection)+.003)+(z>0?.012*(z/end)**1.5*side:0),y,z];
   });
   wire('Raised quarter trim',logoCurve,.007,'#252735');
  }
@@ -476,7 +507,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
   function surface(x,z,lift=0){
    const [radius,top,spring]=profile(z);
    const base=-.033+spring;
-   const lateral=Math.min(1,Math.abs(x/radius)**(1/.71));
+   const lateral=Math.min(1,Math.abs(x/radius)**(1/crossSection));
    const rise=riseAt(Math.sqrt(1-lateral*lateral));
    const offset=z>0?.012*(z/end)**1.5*side:0;
    return [x+offset,base+(top-base)*rise+lift,z];
