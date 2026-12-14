@@ -778,6 +778,16 @@ function start(){
     finally{draw()}
   };
   const exportButton=byId('glb'),result=byId('exportResult');
+  const exportClips=new Map();
+  for(const name of Object.keys(motions)){
+    const label=document.createElement('label');
+    label.style.cssText='display:flex;align-items:center;gap:5px;min-height:36px';
+    const checkbox=document.createElement('input');
+    checkbox.type='checkbox';checkbox.style.width='18px';checkbox.style.height='18px';
+    label.append(checkbox,name);
+    byId('exportClips').append(label);
+    exportClips.set(name,checkbox);
+  }
   const save=byId('saveGlb'),share=byId('shareGlb'),status=byId('status');
   let preparedFile;
   share.onclick=async()=>{
@@ -798,7 +808,10 @@ function start(){
       const snapshot={...state},selected=motion.value||pose.value;
       copy=character(snapshot);
       exportRig=autoRig(copy);
-      const animations=[exportRig.clip(selected,{...rigSettings(),targets:snapshot.targets})];
+      const names=new Set([selected]);
+      for(const [name,checkbox] of exportClips)if(checkbox.checked)names.add(name);
+      const options={...rigSettings(),targets:snapshot.targets};
+      const animations=Array.from(names,name=>exportRig.clip(name,options));
       const data=await new GLTFExporter().parseAsync(copy,{binary:true,animations,trs:true});
       const header=new DataView(data);
       if(header.getUint32(0,true)!==0x46546c67 || header.getUint32(8,true)!==data.byteLength){
@@ -818,7 +831,7 @@ function start(){
       try{
         share.hidden=!(navigator.share && navigator.canShare?.({files:[file]}));
       }catch{ /* File sharing can be restricted in embedded browsers. */ }
-      byId('fileInfo').textContent=filename+' · '+(file.size/1048576).toFixed(2)+' MB';
+      byId('fileInfo').textContent=filename+' · '+(file.size/1048576).toFixed(2)+' MB · '+animations.length+' '+(animations.length===1?'clip':'clips');
       byId('saveInfo').textContent=share.hidden?'If the download did not start, tap Download GLB.':'Tap Share, then Save to Files, or download directly.';
       result.hidden=false;
       status.textContent='';
