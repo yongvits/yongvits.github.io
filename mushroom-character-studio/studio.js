@@ -602,40 +602,107 @@ function start(){
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   }
   const file=byId('projectFile'),notice=byId('fileStatus');
-  const list=byId('savedList'),restore=byId('restoreCharacter'),backup=byId('downloadCharacter'),send=byId('shareCharacter');
+  const backup=byId('downloadCharacter'),send=byId('shareCharacter');
   const prefix='mushroom:character:';
   let backupFile;
   const titleField=byId('titleField'),cards=byId('cards'),shelf=byId('shelf');
-  byId('browse').onclick=()=>{shelf.hidden=!shelf.hidden;listSaves()};
-  function listSaves(){
-    list.replaceChildren();cards.replaceChildren();
-    try{
-     for(const key of Object.keys(localStorage).filter(k=>k.startsWith(prefix)).sort().reverse()){
-      let data;try{data=JSON.parse(localStorage.getItem(key))}catch{continue}
-      const date=new Date(+key.slice(prefix.length)).toLocaleString();
-      const title=data.title||'Character';
-      list.add(new Option(title,key));
-      const item=document.createElement('button'),img=document.createElement('img'),label=document.createElement('span'),stamp=document.createElement('small');
-      if(data.thumb?.startsWith('data:image/png;base64,')){img.src=data.thumb;item.append(img)}
-      label.textContent=title;stamp.textContent=date;label.append(stamp);item.append(label);
-      item.onclick=()=>{list.value=key;restore.click()};cards.append(item);
-     }
-    }catch{}
-    restore.disabled=!list.length;
-    if(!list.length)cards.textContent='No characters saved on this device yet.';
+  const query=byId('gallerySearch'),favorites=byId('galleryFavorites'),browse=byId('browse');
+  function newSaveKey(){
+    let stamp=Date.now();
+    while(localStorage.getItem(prefix+stamp)!==null)stamp++;
+    return prefix+stamp;
   }
-  listSaves();
+  function openGallery(show){
+    shelf.hidden=!show;
+    browse.setAttribute('aria-expanded',String(show));
+    if(show)listSaves();
+  }
+  browse.onclick=()=>openGallery(shelf.hidden);
+  query.oninput=favorites.onchange=listSaves;
+  function listSaves(focusKey,focusAction){
+    const entries=[];
+    try{
+      for(const key of Object.keys(localStorage)){
+        if(!key.startsWith(prefix))continue;
+        try{
+          const data=JSON.parse(localStorage.getItem(key));
+          if(data?.version!=='Mushroom-1')continue;
+          entries.push({key,data,title:typeof data.title==='string'&&data.title.trim()||'Character'});
+        }catch{}
+      }
+    }catch{
+      cards.textContent='Browser storage is unavailable.';
+      return;
+    }
+    entries.sort((a,b)=>Number(b.data.favorite===true)-Number(a.data.favorite===true)||
+      Number(b.key.slice(prefix.length))-Number(a.key.slice(prefix.length)));
+    cards.replaceChildren();
+    const term=query.value.trim().toLocaleLowerCase();
+    for(const {key,data,title} of entries){
+      if(favorites.checked&&data.favorite!==true||!title.toLocaleLowerCase().includes(term))continue;
+      const card=document.createElement('article');
+      const main=document.createElement('button');
+      main.type='button';main.className='gallery-open';
+      if(typeof data.thumb==='string'&&data.thumb.startsWith('data:image/png;base64,')){
+        const image=document.createElement('img');
+        image.src=data.thumb;image.alt='';image.loading='lazy';image.width=96;image.height=96;
+        main.append(image);
+      }else{
+        const placeholder=document.createElement('span');placeholder.className='gallery-placeholder';
+        placeholder.textContent='No preview';main.append(placeholder);
+      }
+      const name=document.createElement('strong');name.textContent=title;
+      main.append(name);main.setAttribute('aria-label','Open '+title);
+      main.onclick=()=>{
+        try{loadText(localStorage.getItem(key),title)}
+        catch{notice.textContent='Could not open that browser save.'}
+      };
+      const actions=document.createElement('div');actions.className='gallery-actions';
+      function action(label,id,fn){
+        const control=document.createElement('button');control.type='button';control.textContent=label;
+        control.onclick=fn;actions.append(control);
+        if(key===focusKey&&id===focusAction)requestAnimationFrame(()=>control.focus({preventScroll:true}));
+        return control;
+      }
+      function update(change,actionId,copy=false){
+        try{
+          const current=JSON.parse(localStorage.getItem(key));
+          if(current?.version!=='Mushroom-1')throw Error('Missing save');
+          const destination=copy?newSaveKey():key;
+          localStorage.setItem(destination,JSON.stringify({...current,...change}));
+          if(copy||actionId==='rename')query.value='';
+          if(copy)favorites.checked=false;
+          listSaves(destination,actionId);
+          notice.textContent=copy?'Character duplicated.':'Character updated.';
+        }catch{notice.textContent='Could not update the gallery. Browser storage may be full.'}
+      }
+      const star=action(data.favorite===true?'★':'☆','star',()=>update({favorite:data.favorite!==true},'star'));
+      star.setAttribute('aria-label','Favorite '+title);
+      star.setAttribute('aria-pressed',String(data.favorite===true));
+      action('Rename','rename',()=>{
+        const next=prompt('Character name',title)?.trim().slice(0,40);
+        if(next&&next!==title)update({title:next},'rename');
+      });
+      action('Duplicate','duplicate',()=>update({title:title.slice(0,33)+' (copy)',favorite:false},'duplicate',true));
+      card.append(main,actions);cards.append(card);
+    }
+    if(!cards.children.length)cards.textContent=entries.length?'No characters match your filters.':'No characters saved in this browser yet.';
+  }
+  window.addEventListener('storage',event=>{
+    if(!shelf.hidden&&(event.key===null||event.key.startsWith(prefix)))listSaves();
+  });
   byId('saveCharacter').onclick=()=>{
     const title=titleField.value.trim()||'Character '+new Date().toLocaleTimeString();
     titleField.value=title;draw();const mini=document.createElement('canvas');mini.width=mini.height=96;
     const side=Math.min(canvas.width,canvas.height);
     mini.getContext('2d').drawImage(canvas,(canvas.width-side)/2,(canvas.height-side)/2,side,side,0,0,96,96);
     const text=JSON.stringify({title,thumb:mini.toDataURL(),version:'Mushroom-1',state,rig:rigSettings(),pose:pose.value,motion:motion.value,light:+angle.value,playing});
-    const stamp=Date.now(),key=prefix+stamp;
+    const stamp=Date.now();
     try{
+      const key=newSaveKey();
       localStorage.setItem(key,text);
       if(localStorage.getItem(key)!==text)throw Error();
-      listSaves();list.value=key;shelf.hidden=false;
+      query.value='';favorites.checked=false;openGallery(true);
       notice.textContent='Saved in this browser. Use Load Character to reopen or download a backup.';
     }catch{
       notice.textContent='Browser storage unavailable or full. Save the JSON below to keep this character.';
@@ -650,10 +717,6 @@ function start(){
     try{await navigator.share({files:[backupFile]})}
     catch(e){if(e.name!=='AbortError')notice.textContent='File sharing unavailable. Use Download JSON.'}
   };
-  restore.onclick=()=>{
-    try{loadText(localStorage.getItem(list.value),list.selectedOptions[0].text)}
-    catch{notice.textContent='Could not open that browser save.'}
-  };
   byId('loadCharacter').onclick=()=>file.click();
   file.onchange=async()=>{
     const source=file.files[0];if(!source)return;
@@ -663,7 +726,7 @@ function start(){
   };
   function loadText(text,name){
       const data=readProject(text);
-      titleField.value=String(JSON.parse(text).title||'').slice(0,40);shelf.hidden=true;live.clear();state=data.state;emotion.value=state.expression;angle.value=data.light;
+      titleField.value=String(JSON.parse(text).title||'').slice(0,40);openGallery(false);live.clear();state=data.state;emotion.value=state.expression;angle.value=data.light;
       pose.value=data.pose;motion.value=data.motion;
       for(const el of [armClearance,armSpread,left,right]){
         el.value=data.rig[el.id];byId(el.id+'Value').textContent=el.value+'°';
