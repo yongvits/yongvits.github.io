@@ -3,6 +3,7 @@ export function headwear(head,s,mat,sphere,stroke){
  if(!s.hat||s.hat==='none')return;
  const knit=s.hat==='beanie',bucket=['bucket','wideBucket'].includes(s.hat),beret=s.hat==='beret';
  const low=s.hat==='lowCap',wide=s.hat==='wideBucket';
+ const cap=s.hat==='cap'||low;
  const cloth=mat(s.hatTint),trim=mat('#fff0ce');
  // Tuck the crown into the hat in head coordinates. Leave the fringe below the rim.
  for(const m of head.children){
@@ -13,7 +14,7 @@ export function headwear(head,s,mat,sphere,stroke){
    if(p.y<=1.91)continue;
    const w=T.MathUtils.smoothstep(p.y,1.91,2.1);
    p.y-=Math.max(0,p.y-2.09)*(low||beret?.78:.67);
-   const f=Math.max(1,Math.hypot(p.x/.99,p.z/.70,(p.y-2.01)/.65));
+   const f=Math.max(1,Math.hypot(p.x/(cap?.89:.99),p.z/(cap?.66:.70),(p.y-2.01)/.65));
    p.x*=1-w+w/f;p.z*=1-w+w/f;
    p.applyMatrix4(inv);a.setXYZ(i,p.x,p.y,p.z)
   }
@@ -23,8 +24,14 @@ export function headwear(head,s,mat,sphere,stroke){
   const m=new T.Mesh(new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),64),color);
   m.name=name;m.scale.z=.706;head.add(m)
  }
- lathe('Hat crown',beret?[[0,2.04],[.96,2.04],[1.12,2.16],[1.14,2.30],[1.02,2.41],[.76,2.48],[0,2.48]]:low?[[0,2.04],[1.03,2.04],[1.04,2.20],[.96,2.34],[.75,2.48],[.38,2.55],[0,2.56]]:bucket?[[0,2.03],[1.09,2.03],[.94,2.56],[.89,2.62],[.78,2.65],[0,2.67]]:
- [[0,2.03],[1.08,2.03],[1.08,2.17],[1.04,2.31],[.94,2.46],[.77,2.59],[.54,2.68],[.25,2.73],[0,2.74]],cloth);
+ const capProfile=low
+  ?[[0,2.005],[.90,2.005],[.95,2.048],[.97,2.16],[.94,2.28],[.82,2.39],[.64,2.48],[.36,2.53],[0,2.545]]
+  :[[0,2.005],[.92,2.005],[.98,2.05],[.99,2.18],[.97,2.34],[.87,2.49],[.71,2.60],[.47,2.67],[.24,2.70],[0,2.71]];
+ const profile=cap?capProfile:beret
+  ?[[0,2.04],[.96,2.04],[1.12,2.16],[1.14,2.30],[1.02,2.41],[.76,2.48],[0,2.48]]
+  :bucket?[[0,2.03],[1.09,2.03],[.94,2.56],[.89,2.62],[.78,2.65],[0,2.67]]
+  :[[0,2.03],[1.08,2.03],[1.08,2.17],[1.04,2.31],[.94,2.46],[.77,2.59],[.54,2.68],[.25,2.73],[0,2.74]];
+ lathe('Hat crown',profile,cloth);
  if(bucket){
   const brim=wide?1.51:1.26;
   lathe('Sun brim',[[1.04,2.14],[brim,1.91],[brim,1.87],[brim-.04,1.87],[1,2.08]],cloth);
@@ -35,13 +42,27 @@ export function headwear(head,s,mat,sphere,stroke){
  }else if(beret){
   sphere(head,'Beret stem',cloth,-.21,2.50,-.03,.058,.075,.045);
  }else{
-  const visor=sphere(head,'Visor',cloth,0,2.055,.78,.76,.044,low?.42:.49);
-  visor.rotation.x=.12;
-  const crown=low?2.56:2.74;
-  sphere(head,'Button',cloth,0,crown,0,.06,.037,.048);
-  for(const side of [-1,1])stroke(head,'Cap seam',cloth,[[side*.41,2.09,.686],[side*.34,(2.1+crown)/2,.59],[side*.18,crown-.045,.32],[0,crown,0]],.010)
+  // Curve the bill across its width and lower the front edge.
+  const brimMat=mat(new T.Color(s.hatTint).multiplyScalar(low?.84:.74));
+  const visor=sphere(head,'Curved bill',brimMat,0,2.08,low?.81:.85,1,1,1);
+  const vertices=visor.geometry.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+   const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
+   vertices.setXYZ(i,x*(low?.65:.73),y*.034-.098*x*x-.135*z,z*(low?.35:.43));
+  }
+  visor.geometry.computeVertexNormals();
+  const crown=low?2.545:2.71;
+  sphere(head,'Covered button',cloth,0,crown,0,.057,.028,.042);
+  if(low){
+   lathe('Lower band',[[.94,2.08],[.96,2.10],[.969,2.16],[.961,2.19]],brimMat);
+   sphere(head,'Woven label',trim,-.22,2.285,.644,.09,.048,.021);
+  }else{
+   const badge=sphere(head,'Cap badge',trim,0,2.385,.637,.112,.109,.028);
+   badge.rotation.x=-.20;
+   sphere(head,'Badge accent',brimMat,0,2.385,.663,.035,.038,.009);
+  }
  }
- if(!beret)sphere(head,'Patch',trim,0,bucket?2.35:knit?2.14:2.25,bucket?.68:knit?.8:.726,.087,.065,.023)
+ if(bucket||knit)sphere(head,'Patch',trim,0,bucket?2.35:2.14,bucket?.68:.8,.087,.065,.023)
 }
 export function carry(body,s,rings,y,depth,mat,sphere,stroke){
  const cloth=mat(s.bagTint),trim=mat('#f8dfaf'),gold=mat(s.earTint);
@@ -62,11 +83,19 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
  }
  if(!s.bag||s.bag==='none')return;
  const pack=['pack','boxPack'].includes(s.bag),box=s.bag==='boxPack',chest=s.bag==='chest';
- const side=pack?-1:1,x=pack?0:chest?.025:.18,h=pack?1.07:chest?1.17:.89;
- const depthSize=pack?.102:chest?.067:s.bag==='flat'?.028:.073;
- const z=surface(x,h,side,depthSize*.79)[2],width=pack?.235:chest?.25:s.bag==='flat'?.23:.18;
- const height=pack?.265:chest?.10:.135;
- const strapMat=mat(new T.Color(s.bagTint).multiplyScalar(.72));
+ const profiles={
+  pack:{width:.216,height:.235,depth:.095,x:0,h:1.09,boxy:false},
+  boxPack:{width:.232,height:.252,depth:.115,x:0,h:1.08,boxy:true},
+  chest:{width:.222,height:.092,depth:.058,x:.055,h:1.17,boxy:false},
+  sling:{width:.158,height:.155,depth:.072,x:.197,h:.92,boxy:false},
+  flat:{width:.192,height:.115,depth:.035,x:.193,h:.925,boxy:true}
+ };
+ const {width,height,depth:depthSize,x,h,boxy}=profiles[s.bag]??profiles.sling;
+ const side=pack?-1:1;
+ const z=surface(x,h,side,depthSize*.68)[2];
+ const tint=new T.Color(s.bagTint);
+ const strapMat=mat(tint.clone().multiplyScalar(.69));
+ const piping=mat(tint.clone().lerp(new T.Color('#f8dfaf'),.28));
  function panel(name,material,px,py,pz,w,hh,d,square){
   const mesh=sphere(body,name,material,px,py,pz,w,hh,d);
   if(square){
@@ -91,11 +120,28 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
   strap('Crossbody strap',[[x,y(h),z],[.285,y(h-.035),0],[.24,y(h+.015),-.13],
     ...front.slice().reverse().map(([x,y,z])=>[x,y,-z]),[-.174,y(1.399),0],...front],.021);
  }
- panel('Bag shell',cloth,x,y(h),z,width,height,depthSize,box||!pack);
- const pocketZ=z+side*(depthSize*.80);
- panel('Pocket',strapMat,x,y(h-.065),pocketZ,width*.77,height*.48,depthSize*.39,true);
- const zipperZ=pocketZ+side*depthSize*.40;
- panel('Zipper',trim,x,y(h-.024),zipperZ,width*.64,.008,.007,false);
- panel('Zipper pull',gold,x+width*.53,y(h-.049),zipperZ,.012,.022,.008,true);
- if(pack)strap('Grab handle',[[x-.065,y(h+.21),z],[x-.042,y(h+.288),z],[x+.045,y(h+.288),z],[x+.065,y(h+.21),z]],.014);
+ const shell=panel('Bag shell',cloth,x,y(h),z,width,height,depthSize,boxy);
+ if(chest)shell.rotation.z=-.18;
+ const front=z+side*depthSize;
+ if(box||s.bag==='flat'){
+  panel('Flap',piping,x,y(h+height*.30),front,width*.89,height*.47,.022,true);
+  for(const offset of box?[-.087,.087]:[0]){
+   panel('Flap tab',strapMat,x+offset,y(h-.03),front+side*.019,.023,.047,.009,true);
+   panel('Snap',gold,x+offset,y(h-.045),front+side*.028,.012,.011,.005,false);
+  }
+ }else{
+  const pocketY=y(h-height*.29);
+  if(pack)panel('Patch pocket',piping,x,pocketY,front,width*.77,height*.43,.031,true);
+  const zipZ=front+side*(pack?.033:.007);
+  const zipY=pack?pocketY+.032:y(h)+height*.22;
+  const tilt=chest?-.18:0;
+  const zip=panel('Zipper',trim,x,zipY,zipZ,width*.68,.009,.007,false);
+  zip.rotation.z=tilt;
+  panel('Zipper pull',gold,x+width*.57,zipY+tilt*width*.57-.014,zipZ,.011,.020,.007,true);
+ }
+ if(pack){
+  const top=h+height;
+  strap('Grab handle',[[x-.061,y(top-.032),z],[x-.041,y(top+.045),z],
+    [x+.043,y(top+.045),z],[x+.063,y(top-.032),z]],.014);
+ }
 }
