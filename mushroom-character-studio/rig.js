@@ -1,4 +1,4 @@
-import {faceWeights,setFace} from './blend.js';
+import {faceWeights,setFace} from './blend.js?v=37';
 import {ground} from './ground.js?v=studio20';
 import {gaits,gaitFrame} from './gait.js?v=studio21';
 import * as T from 'three';

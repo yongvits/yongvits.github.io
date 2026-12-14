@@ -1,0 +1,96 @@
+// smile, eyelid, head roll, pitch, tempo, blink interval
+const moods={Neutral:[0,0,0,0,1,4],Shy:[24,10,.09,.08,.84,3],Cheerful:[82,0,-.065,-.04,1.28,3.7],Playful:[58,6,.12,-.03,1.44,2.9],Calm:[15,12,0,0,.7,5],Sleepy:[5,48,-.06,.12,.6,5.6]};
+const base={mood:'Neutral',strength:75,blink:true,track:false,breath:false,idle:false};
+export function settings(src){
+ const o={...base};
+ if(src&&Object.hasOwn(moods,src.mood))o.mood=src.mood;
+ if(Number.isFinite(src?.strength))o.strength=Math.max(0,Math.min(100,src.strength));
+ for(const k of ['blink','track','breath','idle'])if(typeof src?.[k]==='boolean')o[k]=src[k];
+ return o
+}
+export function personality(canvas){
+ let target=0,gaze=0,last=0,next=0,level=0,ctx,analyser,samples;
+ const audio=document.createElement('audio'),file=document.createElement('input'),status=document.createElement('p');
+ audio.controls=true;audio.style.width='100%';file.type='file';file.accept='audio/*';file.style.maxWidth='100%';
+ file.onchange=()=>{
+  const f=file.files[0];if(!f)return;
+  audio.pause();if(audio.src)URL.revokeObjectURL(audio.src);
+  audio.src=URL.createObjectURL(f);status.textContent='Press play to preview.'
+ };
+ audio.onplay=async()=>{
+  try{
+   if(!ctx){
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    analyser=ctx.createAnalyser();analyser.fftSize=1024;samples=new Float32Array(1024);
+    ctx.createMediaElementSource(audio).connect(analyser);analyser.connect(ctx.destination)
+   }
+   await ctx.resume();status.textContent=''
+  }catch{audio.pause();status.textContent='Audio analysis unavailable in this browser.'}
+ };
+ audio.onerror=()=>{if(audio.hasAttribute('src'))status.textContent='Cannot play this file. Try MP3 or WAV.'};
+ function clear(){
+  audio.pause();if(audio.src)URL.revokeObjectURL(audio.src);
+  audio.removeAttribute('src');audio.load();file.value='';status.textContent='';level=0
+ }
+ const pointers=new Set();
+ const look=e=>{
+  const r=canvas.getBoundingClientRect();
+  target=pointers.size>1?0:Math.max(-1,Math.min(1,2*(e.clientX-r.left)/r.width-1))
+ };
+ canvas.addEventListener('pointerdown',e=>{pointers.add(e.pointerId);look(e)});
+ canvas.addEventListener('pointermove',look);
+ for(const event of ['pointerleave','pointerup','pointercancel'])canvas.addEventListener(event,e=>{pointers.delete(e.pointerId);target=0});
+ function panel(area,s,change){
+  const o=settings(s.live);
+  const box=document.createElement('fieldset');area.append(box);
+  function el(tag,label,parent=box){const a=document.createElement(tag);a.textContent=label;parent.append(a);return a}
+  el('legend','Personality · Live preview');
+  const sel=el('select','',el('label','Personality '));
+  for(const k in moods)sel.add(new Option(k,k));sel.value=o.mood;
+  function commit(){s.live={...o};change()}
+  sel.onchange=()=>{o.mood=sel.value;commit()};
+  const row=el('label','Intensity');row.className='range';
+  const out=el('output',o.strength+'%',row),slider=el('input','',row);
+  slider.type='range';slider.value=o.strength;
+  slider.oninput=()=>{o.strength=+slider.value;out.value=o.strength+'%';s.live={...o};change(false)};
+  slider.onchange=commit;
+  const grid=el('div','');grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0';
+  for(const [k,label] of Object.entries({blink:'Auto blink',track:'Eye tracking',breath:'Breathing',idle:'Idle sway'})){
+   const l=el('label','',grid),a=el('input','',l);a.type='checkbox';a.checked=o[k];a.style.cssText='width:18px;height:18px;vertical-align:middle;accent-color:#186865';
+   l.append(' '+label);a.onchange=()=>{o[k]=a.checked;commit()}
+  }
+  el('p','Move across the character to look left or right. Idle sway pauses during motion.');
+  const b=el('fieldset','',area);el('legend','Lip sync · Audio level',b);
+  el('p','Choose an audio file to animate the jaw. Audio stays on this device and is excluded from saves and GLB.',b);
+  b.append(file,audio,status);const reset=el('button','Remove audio',b);reset.type='button';reset.onclick=()=>{clear();change(false)}
+ }
+ function render(s,rig,still,paint){
+  const now=performance.now()/1000,dt=Math.min(.12,now-last);last=now;
+  const o=s.live||base,[smile,lid,roll,pitch,speed,interval]=moods[o.mood],k=o.strength/100,t=now*speed;
+  if(now>next+.22)next=now+interval*(.65+.7*Math.random());
+  const blink=o.blink?Math.max(0,1-Math.abs(now-next)/.14):0;
+  gaze+=(target-gaze)*(1-Math.exp(-dt*12));
+  let volume=0;
+  if(analyser&&!audio.paused){
+   analyser.getFloatTimeDomainData(samples);let power=0;
+   for(const x of samples)power+=x*x;
+   volume=Math.min(1,Math.max(0,(Math.sqrt(power/samples.length)-.009)*7))
+  }
+  level+=(volume-level)*(1-Math.exp(-dt*(volume>level?35:14)));
+  const f={...s,livePreview:true};
+  f.Blink=Math.max(s.Blink||0,blink*100,lid*k);f.Smile=Math.max(s.Smile||0,smile*k);
+  if(o.track){f.LookLeft=Math.max(0,gaze)*100;f.LookRight=Math.max(0,-gaze)*100}
+  if(level>.001)f.JawOpen=Math.max(s.JawOpen||0,level*100);
+  const spine=rig.skeleton.getBoneByName('Spine'),head=rig.skeleton.getBoneByName('HeadBone');
+  const q=head.quaternion.clone(),r=spine.quaternion.clone(),y=spine.position.y;
+  const sway=still&&o.idle?k:0;
+  try{
+   if(o.breath)spine.position.y+=.009*k*Math.sin(t*1.86);
+   spine.rotateZ(.026*sway*Math.sin(t*1.37));
+   head.rotateX(pitch*k+.025*sway*Math.sin(t*1.9));head.rotateZ(roll*k);
+   head.rotateY(.095*sway*Math.sin(t*.93));
+   paint(f)
+  }finally{head.quaternion.copy(q);spine.quaternion.copy(r);spine.position.y=y}
+ }
+ return {panel,render,clear,active:(ms,o=base)=>!audio.paused||level>.001||o.breath||o.idle||o.track&&Math.abs(gaze-target)>.001||o.blink&&ms/1000>=next-.16}
+}

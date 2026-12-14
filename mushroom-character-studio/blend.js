@@ -9,7 +9,7 @@ export function applyPreset(s,name){
 }
 export function faceWeights(s,t,duration){
  const w={};for(const k in controls)w[k]=(s[k]||0)/100;
- const blink=Math.min(1,Math.max(0,(.103-Math.abs(t-duration*.54))/.08));
+ const blink=s.livePreview?0:Math.min(1,Math.max(0,(.103-Math.abs(t-duration*.54))/.08));
  w.Blink+=blink*(1-w.Blink);
  const gaze=(w.LookLeft-w.LookRight)*(1-w.Blink);
  w.LookLeft=Math.max(0,gaze);w.LookRight=Math.max(0,-gaze);

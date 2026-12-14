@@ -1,3 +1,4 @@
+import {personality} from './personality.js?v=37';
 import gearTiles from './gear-tiles.js?v=36';
 import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=34';
@@ -12,10 +13,10 @@ import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=36';
+import {readProject} from './project.js?v=37';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
-import {autoRig,poses,motions} from './rig.js?v=28';
+import {autoRig,poses,motions} from './rig.js?v=37';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
@@ -49,7 +50,7 @@ const roundChibiDefaults={...defaults,...roundChibi};
 let state={...defaults,...roundChibi};
 const canvas=document.querySelector('canvas');
 function start(){
-  const layer=canvas;
+  const layer=canvas,live=personality(canvas);
   const emotion=byId('emotion'),angle=byId('light');
   for(const [key,label] of Object.entries(presets)){
     const option=new Option(label,key);option.disabled=key==='Mix';emotion.add(option);
@@ -102,15 +103,14 @@ function start(){
   Object.keys(motions).forEach(name=>motion.add(new Option(name,name)));
   function tick(now){
     const elapsed=Math.max(0,Math.min(1/24,(now-lastTime)/1000));lastTime=now;
-    const before=mixer.existingAction(clip).time;
-    mixer.update(elapsed);
-    if(playing || state.Talk || Math.abs(before-clip.duration*.54)<.32)draw();
+    if(playing||!motion.value)mixer.update(elapsed);
+    if(playing || state.Talk || live.active(now,state.live))draw();
     frame=requestAnimationFrame(tick);
   }
   function playback(on){
     cancelAnimationFrame(frame);playing=on;play.disabled=!motion.value;
     play.textContent=on?'Pause':'Play';
-    if(on||!motion.value){lastTime=performance.now();frame=requestAnimationFrame(tick);}
+    {lastTime=performance.now();frame=requestAnimationFrame(tick);}
   }
   function animate(on, time=0){
     mixer.stopAllAction();mixer.uncacheRoot(model);
@@ -135,7 +135,7 @@ function start(){
     const a=Number(angle.value)*Math.PI/180;
 
     renderer.angle=a;
-    if(clip)rig.updateFace(state,mixer.existingAction(clip)?.time||0,clip.duration);
+
     const labMode=hairView();
     if(labMode){
       const half=camera.position.distanceTo(orbit.target)/framing/Math.min(.55,camera.aspect*.818);
@@ -148,7 +148,10 @@ function start(){
 
     portraitLights.quaternion.copy(camera.quaternion);
     portraitLights.rotateY((Number(angle.value)-32)*Math.PI/180);
-    renderer.render(scene,labMode?portrait:camera);syncHandles();
+    live.render(state,rig,!motion.value&&!editing,f=>{
+      if(clip)rig.updateFace(f,mixer.existingAction(clip)?.time||0,clip.duration);
+      renderer.render(scene,labMode?portrait:camera);syncHandles();
+    });
     // Keep the preview shadow outside the GPU buffer and the transparent PNG.
     const floor=new T.Vector3(0,0,0).project(camera);
     const radius=100*.85/(2*camera.position.distanceTo(orbit.target)*Math.tan(camera.fov*Math.PI/360)*camera.aspect);
@@ -329,6 +332,7 @@ function start(){
     if(panels[active][0]==='Face')faceTools(area);
     else {mode='';undo=null}
     if(panels[active][0]==='Expressions'){
+      live.panel(area,state,(save=true)=>{draw();if(save)record()});
       const box=document.createElement('fieldset'),legend=document.createElement('legend'),row=document.createElement('div');
       legend.textContent='Blend Shapes';row.className='hair-filters';box.append(legend,row);area.append(box);
       for(const [key,label] of Object.entries(presets)){
@@ -577,7 +581,7 @@ function start(){
     camera.position.copy(orbit.target).add(v);orbit.update();
   }
   byId('zoomIn').onclick=()=>zoom(.85);byId('zoomOut').onclick=()=>zoom(1.18);
-  byId('reset').onclick=()=>{emotion.selectedIndex=0;angle.value=32;left.value=right.value=0;byId('leftArmValue').textContent=byId('rightArmValue').textContent='0°';armClearance.value=12;armValue.textContent='12°';armSpread.value=0;spreadValue.textContent='0°';theme='All';state={...defaults,...roundChibi};pose.value='A-pose';motion.value='';playback(false);closeUp=false;setView(.13);refresh();byId('status').textContent='Defaults restored.';};
+  byId('reset').onclick=()=>{live.clear();emotion.selectedIndex=0;angle.value=32;left.value=right.value=0;byId('leftArmValue').textContent=byId('rightArmValue').textContent='0°';armClearance.value=12;armValue.textContent='12°';armSpread.value=0;spreadValue.textContent='0°';theme='All';state={...defaults,...roundChibi};pose.value='A-pose';motion.value='';playback(false);closeUp=false;setView(.13);refresh();byId('status').textContent='Defaults restored.';};
   function download(blob,name){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
@@ -644,7 +648,7 @@ function start(){
   };
   function loadText(text,name){
       const data=readProject(text);
-      titleField.value=String(JSON.parse(text).title||'').slice(0,40);shelf.hidden=true;state=data.state;emotion.value=state.expression;angle.value=data.light;
+      titleField.value=String(JSON.parse(text).title||'').slice(0,40);shelf.hidden=true;live.clear();state=data.state;emotion.value=state.expression;angle.value=data.light;
       pose.value=data.pose;motion.value=data.motion;
       for(const el of [armClearance,armSpread,left,right]){
         el.value=data.rig[el.id];byId(el.id+'Value').textContent=el.value+'°';

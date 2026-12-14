@@ -1,3 +1,4 @@
+import {settings} from './personality.js?v=37';
 import {fabrics} from './fabric.js?v=32';
 import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v=35';
 import {sample} from './paths.js';
@@ -14,6 +15,7 @@ export function readProject(text){
  for(const [key,min] of Object.entries({armClearance:0,armSpread:-35,leftArm:-55,rightArm:-55}))check(range(rig[key],min,85));
  if(['comet','bolt','moth','gear','jade','prism'].includes(state.outfit))state.outfit='tee';
  const clean={...defaults,labBody:state.labBody===true};
+ if(state.live)clean.live=settings(state.live);
  if(Object.hasOwn(bottoms,state.bottom))clean.bottom=state.bottom;
  if(hex(state.bottomColor))clean.bottomColor=state.bottomColor;
  if(state.fabric!==undefined){check(Object.hasOwn(fabrics,state.fabric));clean.fabric=state.fabric}
