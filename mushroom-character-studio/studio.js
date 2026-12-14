@@ -427,10 +427,7 @@ function start(){
     const hairKeys=['ombre','blendStart','strandDetail','hairVolume','crownHeight','hairLength'];
     if(panels[active][0]==='Hair'&&state.hair!=='bald'){
       const tools=section(area,'Hair Lab 2.0');
-      button('Compare new cuts',tools,()=>lab.compare(state.hairColor,hairGroups.studio34,state));
       button('Solid color',tools,()=>{state.ombre=0;controls();updateModel();record()});
-      button('Compare fringe',tools,()=>lab.compare(state.hairColor,hairGroups.fringe,state));
-      button('Compare 6 styles',tools,()=>lab.compare(state.hairColor,cuts,state));
       button('Front',tools,()=>setView(0));
       button('Side',tools,()=>setView(Math.PI/2));
       button('Back',tools,()=>setView(Math.PI));
