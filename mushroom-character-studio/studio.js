@@ -735,10 +735,48 @@ function start(){
       closeUp=false;setView(0);refresh();result.hidden=true;
       byId('backupActions').hidden=true;notice.textContent='Loaded '+name;record();
   };
-  byId('png').onclick=()=>{draw(false);canvas.toBlob(blob=>{
-    if(blob){download(blob,'mushroom-portrait.png');byId('status').textContent='Transparent PNG created.';}
-    else byId('status').textContent='Could not create the image. Please try again.';
-  },'image/png');draw();};
+  const photo=byId('photoStudio'),guide=byId('photoGuide');
+  const ratio=byId('photoRatio'),background=byId('photoBg');
+  function photoCrop(width,height){
+    const w=Math.min(width,height*Number(ratio.value));
+    const h=w/Number(ratio.value);
+    return [(width-w)/2,(height-h)/2,w,h];
+  }
+  function updatePhoto(){
+    guide.hidden=!photo.open;
+    canvas.style.backgroundColor=photo.open?background.value:'';
+    if(!photo.open)return;
+    const bounds=canvas.getBoundingClientRect(),parent=guide.offsetParent.getBoundingClientRect();
+    const [,,width,height]=photoCrop(bounds.width,bounds.height);
+    Object.assign(guide.style,{
+      left:(bounds.left-parent.left+bounds.width/2)+'px',
+      top:(bounds.top-parent.top+bounds.height/2)+'px',
+      width:width+'px',height:height+'px'
+    });
+  }
+  photo.ontoggle=ratio.onchange=background.onchange=updatePhoto;
+  new ResizeObserver(updatePhoto).observe(canvas);
+  byId('photoFull').onclick=()=>{closeUp=shoeClose=false;setView(orbit.getAzimuthalAngle())};
+  byId('photoFace').onclick=()=>{closeUp=true;shoeClose=false;setView(orbit.getAzimuthalAngle())};
+  byId('photoFreeze').onclick=()=>{playback(false);draw()};
+  byId('png').onclick=()=>{
+    const status=byId('status');
+    try{
+      draw(false);
+      const [x,y,w,h]=photo.open?photoCrop(canvas.width,canvas.height):[0,0,canvas.width,canvas.height];
+      const output=document.createElement('canvas');output.width=Math.round(w);output.height=Math.round(h);
+      const context=output.getContext('2d');
+      if(photo.open&&background.value){
+        context.fillStyle=background.value;context.fillRect(0,0,output.width,output.height);
+      }
+      context.drawImage(canvas,x,y,w,h,0,0,output.width,output.height);
+      output.toBlob(blob=>{
+        if(blob){download(blob,'mushroom-portrait.png');status.textContent='PNG created.'}
+        else status.textContent='Could not create the image. Please try again.';
+      },'image/png');
+    }catch{status.textContent='Could not create the image. Please try again.'}
+    finally{draw()}
+  };
   const exportButton=byId('glb'),result=byId('exportResult');
   const save=byId('saveGlb'),share=byId('shareGlb'),status=byId('status');
   let preparedFile;
