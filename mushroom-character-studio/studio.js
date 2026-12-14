@@ -1,3 +1,4 @@
+import gearTiles from './gear-tiles.js?v=36';
 import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=34';
 import {gallery,lights,cuts,shades} from './lab-view.js?v=34';
@@ -11,7 +12,7 @@ import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=35';
+import {readProject} from './project.js?v=36';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {autoRig,poses,motions} from './rig.js?v=28';
@@ -19,11 +20,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=35';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=36';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=34';
-import {panels} from './options.js?v=34';
+import {panels} from './options.js?v=36';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -169,7 +170,7 @@ function start(){
     parent.append(b);return b;
   }
   function selectPanel(i){
-    printSide='print';active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear'].includes(f.key));setView(shoeClose?.95:0);controls();
+    printSide='print';active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();
   }
   const tabs=panels.map(([title,icon],i)=>{
     const b=button(title,byId('categories'),()=>selectPanel(i));
@@ -320,6 +321,11 @@ function start(){
   function controls(){
     tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
     lab.clear();const area=byId('panel');area.replaceChildren();
+    if(panels[active][0]==='Accessories'){
+      const row=section(area,'View accessories');
+      for(const [title,angle] of [['Front',0],['Side',Math.PI/2],['Back',Math.PI]])button(title,row,()=>{closeUp=shoeClose=false;setView(angle);draw()});
+      if(state.outfit in themes.Kaiju||state.outfit in themes.Yokai){const p=document.createElement('p');p.textContent='Hats, bags and necklaces are stored while wearing Kaiju or Yokai.';area.append(p)}
+    }
     if(panels[active][0]==='Face')faceTools(area);
     else {mode='';undo=null}
     if(panels[active][0]==='Expressions'){
@@ -387,6 +393,7 @@ function start(){
       const link=document.createElement('a');link.href='./body-lab.html?v=33';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
     }
     for(const {kind,key,label,values} of panels[active][2]){
+      if((key==='hatTint'&&state.hat==='none')||(key==='bagTint'&&state.bag==='none'))continue;
       if(key==='pants'&&separates(state.outfit)&&state.bottom&&state.bottom!=='auto'&&!(state.outfit in themes['Food stalls']))continue;
       if(['handSize','footSize','volume'].includes(key)&&(!state.labBody||monster))continue;
       if((hairKeys.includes(key)||key==='hairTip')&&state.hair==='bald')continue;
@@ -536,11 +543,12 @@ function start(){
             }
             const time=key==='footwear'?(mixer.existingAction(clip)?.time??0):0;
             editFeature(key,value);controls();rebuild(time);
+            if(key==='bag'||key==='chain'||key==='hat'){closeUp=shoeClose=false;setView(value==='pack'?Math.PI:0);draw()}
             const buttons=area.querySelectorAll('button');
             Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
           });
           if(kind==='pick'){
-            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom||key==='footwear'?(value==='classic'?footwearTile(value):previews[value]):key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
+            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=gearTiles[key+'-'+value]||looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom||key==='footwear'?(value==='classic'?footwearTile(value):previews[value]):key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
             
             b.prepend(img);
           }
