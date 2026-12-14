@@ -164,10 +164,15 @@ export function headwear(head,s,mat,sphere,stroke){
 }
 export function carry(body,s,rings,y,depth,mat,sphere,stroke){
  const cloth=mat(s.bagTint),trim=mat('#f8dfaf'),gold=mat(s.earTint);
+ function radiusAt(h){
+  const height=T.MathUtils.clamp(h,rings[0][1]+.0001,rings.at(-1)[1]);
+  const i=rings.findIndex(([,level])=>level>=height);
+  const [a,b]=rings[i-1],[c,d]=rings[i];
+  return T.MathUtils.lerp(a,c,(height-b)/(d-b));
+ }
  function surface(x,h,side=1,lift=.022){
-  const i=rings.findIndex(([r,v])=>v>=h),[a,b]=rings[i-1],[c,d]=rings[i];
-  const r=a+(c-a)*(h-b)/(d-b);
-  return [x,y(h),side*(Math.sqrt(Math.max(0,r*r-x*x))*.72*depth+lift)]
+  const radius=radiusAt(h);
+  return [x,y(h),side*(Math.sqrt(Math.max(0,radius*radius-x*x))*.72*depth+lift)]
  }
  if(s.chain&&s.chain!=='none'){
   const pts=Array.from({length:31},(_,i)=>{const t=i/15-1;return surface(.18*t,1.12+.25*t*t)});
@@ -180,6 +185,7 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
   }
  }
  if(!s.bag||s.bag==='none')return;
+ const bagStart=body.children.length;
  const pack=['pack','boxPack','cub'].includes(s.bag),box=s.bag==='boxPack',chest=s.bag==='chest';
  const profiles={
   cub:{width:.209,height:.202,depth:.113,x:0,h:1.11,boxy:false},
@@ -192,7 +198,16 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
  };
  const {width,height,depth:depthSize,x,h,boxy}=profiles[s.bag]??profiles.sling;
  const side=pack?-1:1;
- const z=surface(x,h,side,depthSize*.68)[2];
+ const layer=s.outer==='jacket'||s.outer==='vest'?.032:0;
+ const shoulderWidth=radiusAt(1.29);
+ const anchorX=pack?0:x*shoulderWidth/.315;
+ const z=surface(anchorX,h,side,depthSize*.86+layer+.01)[2];
+ const shoulderX=shoulderWidth*.67;
+ // Preserve the bag's proportions under the character's nonuniform body scale.
+ const {x:scaleX,y:scaleY,z:scaleZ}=body.scale;
+ const uniform=Math.cbrt(scaleX*scaleY*scaleZ);
+ const correction=new T.Vector3(uniform/scaleX,uniform/scaleY,uniform/scaleZ);
+ const anchor=new T.Vector3(x,y(h),z);
  const tint=new T.Color(s.bagTint);
  const strapMat=mat(tint.clone().multiplyScalar(.69));
  const piping=mat(tint.clone().lerp(new T.Color('#f8dfaf'),.28));
@@ -207,18 +222,48 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
   return mesh;
  }
  const strap=(name,pts,r)=>stroke(body,name,strapMat,pts,r);
+ function attachment(px,py,pz){
+  return [anchorX+(px-x)*correction.x,y(h)+(py-y(h))*correction.y,z+(pz-z)*correction.z];
+ }
+ function shoulderPath(dir){
+  return [[dir*shoulderWidth*.58,y(1.385),-.066*depth],
+          [dir*shoulderX,y(1.407),0],
+          [dir*shoulderWidth*.63,y(1.385),.074*depth]];
+ }
+ const clearance=.043+layer;
+ function shoulderStrap(name,dir,points,radius){
+  const mesh=strap(name,points,radius);
+  mesh.userData.bagShoulder=dir;
+  return mesh;
+ }
  if(pack)for(const dir of [-1,1]){
-  const front=Array.from({length:14},(_,i)=>surface(dir*(.17+.063*i/13),1.36-.40*i/13,1,.027));
-  strap('Shoulder strap',[[dir*.095,y(1.20),z],[dir*.16,y(1.37),-.116],[dir*.17,y(1.402),0],
-    ...front,[dir*.26,y(.94),0],[dir*.085,y(1.015),z]],.025);
-  panel('Adjuster',trim,...surface(dir*.224,1.02,1,.053),.026,.040,.011,true);
- }else{
-  const front=Array.from({length:20},(_,i)=>{
-    const t=i/19;
-    return surface(-.176+(x+.176)*t,1.36+(h-1.36)*t,1,.031)
+  const front=Array.from({length:12},(_,i)=>{
+   const t=i/11,level=1.35-.33*t;
+   return surface(dir*radiusAt(level)*(.63+.27*t),level,1,clearance);
   });
-  strap('Crossbody strap',[[x,y(h),z],[.285,y(h-.035),0],[.24,y(h+.015),-.13],
-    ...front.slice().reverse().map(([x,y,z])=>[x,y,-z]),[-.174,y(1.399),0],...front],.021);
+  const hipRadius=radiusAt(1.015);
+  shoulderStrap('Shoulder strap',dir,[
+   attachment(dir*.095,y(1.20),z),
+   surface(dir*shoulderWidth*.64,1.30,-1,clearance),
+   ...shoulderPath(dir),...front,[dir*(hipRadius+clearance*.55),y(1.015),0],
+   surface(dir*hipRadius*.88,1.015,-1,clearance),
+   attachment(dir*.085,y(1.015),z)
+  ],.020);
+  const buckle=panel('Adjuster',trim,...front[8],.025,.033,.016,true);
+  buckle.userData.bagFixed=true;
+ }else{
+  const front=Array.from({length:14},(_,i)=>{
+   const t=i/13,level=1.35+(h-1.35)*t;
+   return surface(T.MathUtils.lerp(-shoulderWidth*.58,anchorX,t),level,1,clearance);
+  });
+  const bodySide=radiusAt(h);
+  shoulderStrap('Crossbody strap',-1,[
+   attachment(x+width*.69,y(h)+height*.19,z),
+   [bodySide+clearance,y(h),0],
+   ...front.slice().reverse().map(([px,py,pz])=>[px,py,-pz]),
+   ...shoulderPath(-1),...front,
+   attachment(x-width*.57,y(h)+height*.36,z)
+  ],.018);
  }
  const shell=panel('Bag shell',cloth,x,y(h),z,width,height,depthSize,boxy);
  if(chest)shell.rotation.z=-.18;
@@ -266,5 +311,18 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
   const top=h+height;
   strap('Grab handle',[[x-.061,y(top-.032),z],[x-.041,y(top+.045),z],
     [x+.043,y(top+.045),z],[x+.063,y(top-.032),z]],.014);
+ }
+ for(const part of body.children.slice(bagStart)){
+  part.userData.bagPart=true;
+  if(part.userData.bagShoulder||part.userData.bagFixed)continue;
+  // Apply correction in torso coordinates, including the rotated bag details.
+  part.updateMatrix();
+  const transform=new T.Matrix4().makeTranslation(anchorX,y(h),z)
+   .scale(correction).multiply(new T.Matrix4().makeTranslation(-anchor.x,-anchor.y,-anchor.z))
+   .multiply(part.matrix);
+  part.geometry.applyMatrix4(transform);
+  part.position.set(0,0,0);
+  part.rotation.set(0,0,0);
+  part.scale.set(1,1,1);
  }
 }

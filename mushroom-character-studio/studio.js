@@ -1,4 +1,4 @@
-import {product} from './gear45.js';
+import {product} from './gear46.js';
 import {personality} from './personality.js?v=37';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
@@ -14,20 +14,20 @@ import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=45';
+import {readProject} from './project.js?v=46';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {gaits} from './gait.js?v=38';
-import {autoRig,poses,motions} from './rig.js?v=38';
+import {autoRig,poses,motions} from './rig.js?v=46';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=45';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=46';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=34';
-import {panels} from './options.js?v=45';
+import {panels} from './options.js?v=46';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -573,10 +573,20 @@ function start(){
               }
               if(value in themes.Custom)setView(printSide==='print'?0:Math.PI);
             }
-            const time=key==='footwear'?(mixer.existingAction(clip)?.time??0):0;
+            const time=['footwear','bag'].includes(key)?(mixer.existingAction(clip)?.time??0):0;
             editFeature(key,value);controls();rebuild(time);
             if(key==='hat'){closeUp=true;shoeClose=false;setView(value==='none'?0:.52)}
-            if(key==='bag'||key==='chain'){closeUp=shoeClose=false;setView(['pack','boxPack','cub'].includes(value)?Math.PI:0);draw()}
+            if(key==='bag'){
+              // Turn toward the bag while retaining the user's current zoom.
+              const target=orbit.target;
+              const delta=camera.position.clone().sub(target);
+              target.y=vertical(1.1,dimensions(state))*bodyHeightScale(state);
+              const heading=['pack','boxPack','cub'].includes(value)?Math.PI-.28:.28;
+              const horizontal=Math.hypot(delta.x,delta.z);
+              camera.position.copy(target).add(new T.Vector3(Math.sin(heading)*horizontal,delta.y,Math.cos(heading)*horizontal));
+              orbit.update();draw();
+            }
+            if(key==='chain'){closeUp=shoeClose=false;setView(0)}
             const buttons=area.querySelectorAll('button');
             Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
           });

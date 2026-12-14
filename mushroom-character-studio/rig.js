@@ -185,7 +185,8 @@ export function autoRig(root){
     const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);
     const linked=!bindings.has(mesh)&&mesh.userData.joint&&bones.find(b=>b.name===mesh.userData.joint);
     const boot=mesh.userData.ankleBlend;
-    const [a,b]=boot?[bones.find(x=>x.name===boot.foot),bones.find(x=>x.name===boot.shin)]:linked?[linked,linked]:bindings.get(mesh)||[hips,spine];
+    const strapArm=arms.find(arm=>arm.side===mesh.userData.bagShoulder)?.arm;
+    const [a,b]=boot?[bones.find(x=>x.name===boot.foot),bones.find(x=>x.name===boot.shin)]:linked?[linked,linked]:bindings.get(mesh)||(mesh.userData.bagPart?[spine,strapArm||spine]:[hips,spine]);
     const ia=bones.indexOf(a),ib=bones.indexOf(b),p=g.attributes.position;
     const support=legs.find(l=>l.thigh===a&&l.shin===b);
     const shaft=support && parts.find(m=>m.userData.ankleBlend?.shin===b.name);
@@ -208,6 +209,23 @@ export function autoRig(root){
         const base=T.MathUtils.smoothstep(distance,0,.48),end=T.MathUtils.smoothstep(distance,.48,1);
         indices[i*4]=bones.indexOf(skull);indices[i*4+1]=bones.indexOf(lock.bone);indices[i*4+2]=bones.indexOf(lock.tip);
         weights[i*4]=1-base;weights[i*4+1]=base-end;weights[i*4+2]=end;
+        continue;
+      }
+      if(mesh.userData.bagPart&&!strapArm){
+        indices[i*4]=ia;
+        weights[i*4]=1;
+        continue;
+      }
+      if(strapArm){
+        // Keep the strap ends on the bag and let only the shoulder contact follow the sleeve.
+        const shoulder=positions[ib];
+        const contact=point.fromBufferAttribute(p,i);
+        const distance=Math.hypot(contact.x-shoulder.x,contact.y-shoulder.y,contact.z*.85);
+        const along=g.attributes.uv.getX(i);
+        const anchorFalloff=T.MathUtils.smoothstep(Math.min(along,1-along),.05,.21);
+        const weight=.46*anchorFalloff*(1-T.MathUtils.smoothstep(distance,.085,.255));
+        indices[i*4]=ia;indices[i*4+1]=ib;
+        weights[i*4]=1-weight;weights[i*4+1]=weight;
         continue;
       }
       const t=ia===ib?0:point.fromBufferAttribute(p,i).sub(positions[ia]).dot(vector)/vector.lengthSq();
