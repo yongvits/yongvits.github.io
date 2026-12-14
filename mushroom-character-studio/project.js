@@ -4,7 +4,7 @@ import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v
 import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
 import {panels} from './options.js?v=42';
-import {defaults} from './character33.js?v=43';
+import {defaults} from './character33.js?v=44';
 import {poses,motions} from './rig.js?v=38';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};

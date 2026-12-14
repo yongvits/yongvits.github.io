@@ -22,23 +22,46 @@ export function headwear(head,s,mat,sphere,stroke){
  }
  function lathe(name,profile,color){
   const m=new T.Mesh(new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),64),color);
-  m.name=name;m.scale.z=.706;head.add(m)
+  m.name=name;m.scale.z=.706;head.add(m);return m
  }
  const capProfile=low
   ?[[0,2.005],[.90,2.005],[.95,2.048],[.97,2.16],[.94,2.28],[.82,2.39],[.64,2.48],[.36,2.53],[0,2.545]]
   :[[0,2.005],[.92,2.005],[.98,2.05],[.99,2.18],[.97,2.34],[.87,2.49],[.71,2.60],[.47,2.67],[.24,2.70],[0,2.71]];
  const profile=cap?capProfile:beret
   ?[[0,2.04],[.96,2.04],[1.12,2.16],[1.14,2.30],[1.02,2.41],[.76,2.48],[0,2.48]]
-  :bucket?[[0,2.03],[1.09,2.03],[.94,2.56],[.89,2.62],[.78,2.65],[0,2.67]]
-  :[[0,2.03],[1.08,2.03],[1.08,2.17],[1.04,2.31],[.94,2.46],[.77,2.59],[.54,2.68],[.25,2.73],[0,2.74]];
- lathe('Hat crown',profile,cloth);
+  :bucket
+  ?[[0,1.98],[.93,1.98],[1.01,1.90],[wide?1.31:1.13,1.81],[wide?1.34:1.16,1.83],
+    [wide?1.33:1.15,1.87],[wide?1.20:1.09,1.93],[1.02,2.05],[.966,2.19],
+    [.886,2.35],[.764,2.49],[.59,2.58],[.36,2.62],[.17,2.63],[0,2.635]]
+  :[[0,1.99],[.98,1.99],[1.02,2.05],[1.02,2.16],[.975,2.34],[.863,2.50],
+    [.706,2.64],[.48,2.73],[.21,2.77],[0,2.775]];
+ const crownMesh=lathe(bucket?'Soft bucket shell':'Hat crown',profile,cloth);
  if(bucket){
-  const brim=wide?1.51:1.26;
-  lathe('Sun brim',[[1.04,2.14],[brim,1.91],[brim,1.87],[brim-.04,1.87],[1,2.08]],cloth);
-  lathe('Ribbon',[[1.075,2.115],[1.05,2.21]],trim)
+  // Keep the crown and turned hem on the same surface. The soft brim dips
+  // toward the front, with smaller waves where the fabric meets the hem.
+  const geometry=crownMesh.geometry,positions=geometry.attributes.position;
+  for(let i=0;i<positions.count;i++){
+   const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
+   const angle=Math.atan2(x,z),radius=Math.hypot(x,z);
+   const brim=T.MathUtils.smoothstep(radius,.94,1.19)*(1-T.MathUtils.smoothstep(y,1.91,2.12));
+   const seam=.007*Math.pow(Math.abs(Math.cos(angle*3)),14)*T.MathUtils.smoothstep(y,1.95,2.17);
+   positions.setXYZ(i,x*(1-seam),y+brim*(.045*Math.cos(3*angle)-.061*Math.cos(angle)),z*(1-seam));
+  }
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
  }else if(knit){
-  lathe('Folded cuff',[[1,2.02],[1.12,2.01],[1.15,2.06],[1.13,2.24],[1.1,2.27],[1,2.26]],cloth);
-  sphere(head,'Pom',trim,0,2.83,0,.175,.205,.13)
+  const tint=new T.Color(s.hatTint);
+  const cuffMat=mat(tint.clone().multiplyScalar(.82));
+  const cuff=lathe('Rolled knit cuff',[[.96,1.99],[1.025,2.00],[1.05,2.04],[1.05,2.13],
+    [1.028,2.18],[.995,2.20]],cuffMat);
+  const positions=cuff.geometry.attributes.position;
+  for(let i=0;i<positions.count;i++){
+   const x=positions.getX(i),y=positions.getY(i),z=positions.getZ(i);
+   const rib=1+.012*Math.cos(24*Math.atan2(x,z));
+   positions.setXYZ(i,x*rib,y,z*rib);
+  }
+  cuff.geometry.computeVertexNormals();
+  sphere(head,'Knit pom',cuffMat,0,2.845,0,.16,.15,.12);
  }else if(beret){
   sphere(head,'Beret stem',cloth,-.21,2.50,-.03,.058,.075,.045);
  }else{
@@ -62,7 +85,7 @@ export function headwear(head,s,mat,sphere,stroke){
    sphere(head,'Badge accent',brimMat,0,2.385,.663,.035,.038,.009);
   }
  }
- if(bucket||knit)sphere(head,'Patch',trim,0,bucket?2.35:2.14,bucket?.68:.8,.087,.065,.023)
+
 }
 export function carry(body,s,rings,y,depth,mat,sphere,stroke){
  const cloth=mat(s.bagTint),trim=mat('#f8dfaf'),gold=mat(s.earTint);
