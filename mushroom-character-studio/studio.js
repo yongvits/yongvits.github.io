@@ -1,5 +1,5 @@
 import {personality} from './personality.js?v=37';
-import gearTiles from './gear-tiles.js?v=36';
+import gearTiles from './gear-tiles.js?v=42';
 import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=34';
 import {gallery,lights,cuts,shades} from './lab-view.js?v=34';
@@ -13,7 +13,7 @@ import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=38';
+import {readProject} from './project.js?v=42';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {gaits} from './gait.js?v=38';
@@ -22,11 +22,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=36';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=42';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=34';
-import {panels} from './options.js?v=36';
+import {panels} from './options.js?v=42';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -562,7 +562,7 @@ function start(){
             }
             const time=key==='footwear'?(mixer.existingAction(clip)?.time??0):0;
             editFeature(key,value);controls();rebuild(time);
-            if(key==='bag'||key==='chain'||key==='hat'){closeUp=shoeClose=false;setView(value==='pack'?Math.PI:0);draw()}
+            if(key==='bag'||key==='chain'||key==='hat'){closeUp=shoeClose=false;setView(['pack','boxPack'].includes(value)?Math.PI:0);draw()}
             const buttons=area.querySelectorAll('button');
             Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
           });

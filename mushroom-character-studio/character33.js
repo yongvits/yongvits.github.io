@@ -1,4 +1,4 @@
-import {headwear,carry} from './accessories.js?v=36';
+import {headwear,carry} from './accessories.js?v=42';
 import {sculpt} from './sculpture.js?v=34';
 import {makeFootwear,cuffY} from './footwear.js?v=knee2';
 import {addLashes} from './lashes.js';
