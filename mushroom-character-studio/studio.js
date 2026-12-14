@@ -1,3 +1,4 @@
+import {product} from './gear45.js';
 import {personality} from './personality.js?v=37';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
@@ -13,7 +14,7 @@ import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=44';
+import {readProject} from './project.js?v=45';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {gaits} from './gait.js?v=38';
@@ -22,11 +23,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=44';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=45';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=34';
-import {panels} from './options.js?v=42';
+import {panels} from './options.js?v=45';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -78,7 +79,9 @@ function start(){
     const top=vertical(1.45,dimensions(state))*bodyHeight+2.13*headScale;
     camera.fov=shoeClose?9:32;camera.updateProjectionMatrix();
     orbit.target.set(0,shoeClose?.22:closeUp?top-.96*headScale:top/2,0);
-    const r=(shoeClose?4.25:closeUp?4.25*headScale:top*2.10)*narrow;
+    const hatFocus=closeUp&&panels[active][0]==='Accessories'&&state.hat!=='none';
+    if(hatFocus)orbit.target.y+=.13*headScale;
+    const r=(hatFocus?5.75*headScale:shoeClose?4.25:closeUp?4.25*headScale:top*2.10)*narrow;
     if(hairView()){
       framing=r*headSize(roundChibiDefaults)/headScale;
       orbit.target.y=2.92+(top-(vertical(1.45,dimensions(roundChibiDefaults))*bodyHeightScale(roundChibiDefaults)+2.13*headSize(roundChibiDefaults)));
@@ -341,7 +344,7 @@ function start(){
     lab.clear();const area=byId('panel');area.replaceChildren();
     if(panels[active][0]==='Accessories'){
       const row=section(area,'View accessories');
-      for(const [title,angle] of [['Front',0],['Side',Math.PI/2],['Back',Math.PI]])button(title,row,()=>{closeUp=shoeClose=false;setView(angle);draw()});
+      for(const [title,angle] of [['Front',0],['Side',Math.PI/2],['Back',Math.PI]])button(title,row,()=>{shoeClose=false;setView(angle);draw()});
       if(state.outfit in themes.Kaiju||state.outfit in themes.Yokai){const p=document.createElement('p');p.textContent='Hats, bags and necklaces are stored while wearing Kaiju or Yokai.';area.append(p)}
     }
     if(panels[active][0]==='Face')faceTools(area);
@@ -412,7 +415,14 @@ function start(){
       const link=document.createElement('a');link.href='./body-lab.html?v=33';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
     }
     for(const {kind,key,label,values} of panels[active][2]){
-      if((key==='hatTint'&&state.hat==='none')||(key==='bagTint'&&state.bag==='none'))continue;
+      if(key==='hatSize'&&state.hat!=='none'){
+        const fitRow=section(area,'Hat fit');
+        for(const [name,size,shift,tilt] of [['Mini',14,83,62],['Small',49,50,50],['Classic',85,50,50]]){
+          const btn=button(name,fitRow,()=>{Object.assign(state,{hatSize:size,hatLift:50,hatShift:shift,hatTilt:tilt});closeUp=true;shoeClose=false;controls();updateModel();setView(0);record()});
+          btn.dataset.fit=name;btn.setAttribute('aria-pressed',state.hatLift===50&&state.hatSize===size&&state.hatShift===shift&&state.hatTilt===tilt);
+        }
+      }
+      if((key.startsWith('hat')&&key!=='hat'&&state.hat==='none')||(key==='bagTint'&&state.bag==='none'))continue;
       if(key==='pants'&&separates(state.outfit)&&state.bottom&&state.bottom!=='auto'&&!(state.outfit in themes['Food stalls']))continue;
       if(['handSize','footSize','volume'].includes(key)&&(!state.labBody||monster))continue;
       if((hairKeys.includes(key)||key==='hairTip')&&state.hair==='bald')continue;
@@ -423,10 +433,13 @@ function start(){
       if(kind==='range'){
         const row=document.createElement('label'),val=document.createElement('output'),input=document.createElement('input');
         row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];if(['handSize','footSize','volume'].includes(key))input.max=70;
-        const display=v=>['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
+        const display=v=>key==='hatSize'?Math.round(25+.8*v)+'%':key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
         input.setAttribute('aria-label',label);val.textContent=display(state[key]);row.append(label,val,input);area.append(row);
         input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);
-          if(panels[active][0]==='Body'){
+          if(key.startsWith('hat')){
+            area.querySelectorAll('[data-fit]').forEach(b=>b.setAttribute('aria-pressed','false'));
+            if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()})
+          }else if(panels[active][0]==='Body'){
             area.querySelectorAll('button:not([data-key])').forEach(b=>b.setAttribute('aria-pressed','false'))
             if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()})
           }else rebuild();};
@@ -563,12 +576,15 @@ function start(){
             const time=key==='footwear'?(mixer.existingAction(clip)?.time??0):0;
             editFeature(key,value);controls();rebuild(time);
             if(key==='hat'){closeUp=true;shoeClose=false;setView(value==='none'?0:.52)}
-            if(key==='bag'||key==='chain'){closeUp=shoeClose=false;setView(['pack','boxPack'].includes(value)?Math.PI:0);draw()}
+            if(key==='bag'||key==='chain'){closeUp=shoeClose=false;setView(['pack','boxPack','cub'].includes(value)?Math.PI:0);draw()}
             const buttons=area.querySelectorAll('button');
             Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
           });
           if(kind==='pick'){
-            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=gearTiles[key+'-'+value]||looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom||key==='footwear'?(value==='classic'?footwearTile(value):previews[value]):key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
+            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;if(['hat','bag'].includes(key)&&value!=='none'){
+              img.style.background='radial-gradient(ellipse,#fffdf6,#eee8dc)';
+              requestAnimationFrame(()=>{if(img.isConnected)img.src=product(key,value,state)});
+            }else if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=gearTiles[key+'-'+value]||looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom||key==='footwear'?(value==='classic'?footwearTile(value):previews[value]):key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
             
             b.prepend(img);
           }
