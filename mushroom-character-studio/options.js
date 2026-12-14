@@ -5,7 +5,7 @@ import {labels,colors} from './wardrobe.js?v=32';
 import {faceNames} from './faces.js?v=32';
 import {eyeNames,noseNames} from './features.js?v=32';
 import {controls} from './blend.js';
-import {hairNames} from './hairstyles.js?v=28.2';
+import {hairNames} from './hairstyles.js?v=34';
 import {browNames} from './brows.js';
 import {glassesNames} from './glasses.js';
 const pick=(key,label,values)=>({kind:'pick',key,label,values});
@@ -36,9 +36,11 @@ export const panels=[
  range('moleSize','Mark size'),range('moleX','Horizontal position'),range('moleY','Vertical position'),
  pick('blush','Blush',{off:'No blush',flush:'Soft flush',oval:'Oval',marks:'Hatching'})]],
  ['Hair','≋',[
+ range('ombre','Ombré strength'),range('blendStart','Colour transition'),range('strandDetail','Strand detail'),
+ palette('hairTip','Tip color',{'#e1a34f':'Honey','#efaaae':'Peony','#af87ce':'Iris','#84bde5':'Sky','#78b7a4':'Mint','#b54e2d':'Copper','#302432':'Ink'}),
  range('hairVolume','Hair volume'),range('crownHeight','Crown height'),range('hairLength','Loose hair length'),
  pick('hair','Hairstyle',hairNames),
- palette('hairColor','Hair color',{'#342a38':'Black','#794f3d':'Brown','#c8905d':'Copper','#b86c82':'Pink','#688092':'Slate blue','#cbb38f':'Blonde'})]],
+ palette('hairColor','Root color',{'#342a38':'Black','#794f3d':'Brown','#c8905d':'Copper','#b86c82':'Pink','#688092':'Slate blue','#cbb38f':'Blonde'})]],
  ['Nose','◇',[pick('noseType','Nose shape',noseNames),range('nose','Nose size'),range('noseY','Nose height')]],
  ['Accessories','◎',[pick('earStyle','Earrings',{none:'None',pearl:'Pearl',ring:'Hoop',sparkle:'Star drop',flower:'Daisy',double:'Double drop',bar:'Pendant'}),palette('earTint','Jewelry color',colors),pick('frames','Glasses',glassesNames),palette('frameColor','Frame color',{'#312d39':'Black','#995b42':'Copper','#b59956':'Gold','#617b98':'Blue'}),pick('facialHair','Facial hair',styles),palette('beardColor','Facial hair color',colors)]],
  ['Body','♙',[

@@ -8,7 +8,7 @@ const cache=new Map();
 // with loose lengths should enter the secondary hair rig.
 const looseLengths=new Set([
 
- 'thaiPlait','clayTwins','clayPony','clayBraids','clayWaves','clayLocs','clayLob',
+ 'ribbonWave','thaiPlait','clayTwins','clayPony','clayBraids','clayWaves','clayLocs','clayLob',
  'straightLob','lowPony','longSide','halfUp','bangsLong','lowBraid','pony',
  'braids','pigtails','waves','lob','hime','sleek','sideBraid','highPony',
  'butterfly','bubble','mullet','lowTie','softLayers','locs'
@@ -66,7 +66,7 @@ export function sculpt(head,first,state,material){
  head.add(mesh);
  styleHair(head.children.slice(first),state);
  mesh.userData.braid=state.hair==='sideBraid';
- comb(mesh,state.hair);
+ comb(mesh,state);
 }
 
 function fuse(pieces){
@@ -155,7 +155,12 @@ function fuse(pieces){
 }
 
 // Continuous periodic pigment in bind space, so highlights stay on the locks.
-function comb(mesh,key){
+function comb(mesh,state){
+ const key=state.hair,amount=(state.ombre??0)/100;
+ const base=mesh.material.color.clone(),tip=new T.Color(state.hairTip||'#e1a34f'),shade=new T.Color();
+ mesh.geometry.computeBoundingBox();
+ const box=mesh.geometry.boundingBox,cut=.16+.62*(state.blendStart??50)/100;
+ const detail=(state.strandDetail??50)/50;
  const p=mesh.geometry.attributes.position,c=new Float32Array(p.count*3);
  const {sin,cos,exp}=Math, wave=/curl|coil|afro|wave/i.test(key),sweep=/sweep|lob|part|asym|pixie|quiff|business|ivy/i.test(key);
  for(let i=0;i<p.count;i++){
@@ -164,8 +169,12 @@ function comb(mesh,key){
   const stroke=.46*cos(31*t)+.23*sin(57*t+2)+.31*sin(13*t+y);
   const band=y-2.19+.055*cos(3*a)+.026*sin(8*t)+.032*stroke;
   const light=.78+.21*T.MathUtils.smoothstep(y,.96,1.99)+T.MathUtils.smoothstep(r,.09,.46)*(.078*stroke+.49*exp(-band*band/.0048)*(.94+stroke*.66)+.088*exp(-((band+.13)**2)/.002));
-  c.set([light,light,light],i*3);
+  const fiber=(.04*cos(72*t+sin(4*y))+.024*cos(113*t+3*y))*T.MathUtils.smoothstep(r,.12,.55);
+  const lum=light+detail*fiber+(detail-1)*stroke*.065;
+  const down=(box.max.y-y)/(box.max.y-box.min.y);
+  const blend=T.MathUtils.smoothstep(down+.034*stroke,cut-.18,cut+.22);
+  shade.copy(base).lerp(tip,blend*amount).multiplyScalar(lum).toArray(c,i*3);
  }
  mesh.geometry.setAttribute('color',new T.BufferAttribute(c,3));
- mesh.material=mesh.material.clone();mesh.material.vertexColors=true;
+ mesh.material=mesh.material.clone();mesh.material.vertexColors=true;mesh.material.color.set(0xffffff);
 }

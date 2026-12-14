@@ -8,7 +8,9 @@ export const fringe={
  ruffle:'Ripple fringe',puffCrop:'Puff crop',highSweep:'High sweep',
  splitBowl:'Split bowl',heartPart:'Heart part'
 };
+export const studio34={commaLuxe:'Silk curtains',petalBob:'Petal flip',orbitBuns:'Orbit buns',jetCrop:'Jet crop',cloudPerm:'Cloud perm',ribbonWave:'Ribbon waves'};
 export const hairGroups={
+  studio34,
   fringe,
   thai:{thaiJuk:'Chuk topknot',thaiKlae:'Klae twin tufts',thaiMahat:'Mahat Thai',thaiDok:'Dok Krathum',thaiBun:'Jasmine bun',thaiHigh:'High chignon',thaiBob:'School bob',thaiPlait:'School braids'},
   chibi:chibiHair,
@@ -37,6 +39,43 @@ export function addHaircut(head,key,mat,sphere){
       }
     }
     capLock(g);const m=new T.Mesh(g,mat);m.name='Hair lock';head.add(m);
+  }
+  if(Object.hasOwn(studio34,key)){
+    const twin=key==='orbitBuns',bob=key==='petalBob',long=key==='ribbonWave',punk=key==='jetCrop',curl=key==='cloudPerm'
+    for(const d of [-1,1]){
+      blob('Crown',d*.33,2.125,.016,.455,.357,.466,-d*.22)
+      if(twin){
+        blob('Knot',d*.787,2.43,-.115,.302,.315,.31)
+        blob('Wrap',d*.657,2.18,.011,.217,.165,.21,d*.5)
+      }
+      if(bob||long){
+        blob('Back',d*.323,1.559,-.376,.54,.828,.433)
+        blob('Frame',d*.712,1.587,.035,.216,.672,.338,d*.05)
+        for(let i=0;i<3;i++){
+          const z=.235-.253*i
+          if(long)lock([[d*.59,2,z-.08],[d*.775,1.57,z],[d*.716,1.17,z+.06],[d*.82,.77,z],[d*.69,.43+i*.055,z-.09]],.17,.29)
+          else lock([[d*.688,1.86,z],[d*.79,1.41,z],[d*.795,1.12,z],[d*.97,.99+i*.05,z-.045]],.147,.2)
+        }
+      }
+      if(long||key==='commaLuxe'){
+        for(let j=0;j<3;j++)lock([[d*.137,2.34,.15],[d*(.34+.07*j),2.31,.439],[d*(.48+.083*j),2.079,.515-.046*j],[d*(.265+.19*j),1.754+.041*j,.65-.109*j]],.158,.14)
+      }
+      if(punk)for(let i=0;i<3;i++)lock([[d*.43,2.16,.07],[d*.715,2.113-i*.11,.03],[d*(.955-.042*i),2.167-i*.162,-.065]],.124)
+    }
+    if(curl){
+      for(let j=0;j<3;j++)for(let i=-3;i<=3;i++){
+        const a=i*.412+.09*(j%2)
+        blob('Curl',(.753-j*.145)*Math.sin(a),1.99+j*.207+.079*Math.cos(i*3+j),(.653-j*.16)*Math.cos(a),.209,.21,.224)
+      }
+    }else if(punk){
+      for(let j=-2;j<=2;j++)lock([[j*.17-.17,2.15,.32],[j*.169,2.362,.362],[.39+j*.164,2.66-.055*Math.abs(j),.158]],.18,.12)
+    }else if(!long&&key!=='commaLuxe'){
+      for(let i=-3;i<=3;i++){
+        const x=i*.174,z=.683-.69*x*x
+        lock([[x*.6,2.36,.19],[x*.91,2.21,z*.78],[x,2.036,z],[x+(bob?-.07:.016),1.816+(bob?.18*(x+.33)**2:.071*Math.abs(i%2)),z+.024]],.135,bob?.52:.7)
+      }
+    }
+    return
   }
   if(Object.hasOwn(fringe,key)){
     // One fitted undercut, with swept volumes and a separate fringe contour per cut.

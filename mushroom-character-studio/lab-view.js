@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {Raster} from './lab-raster.js';
-import {character,defaults,disposeCharacter} from './character.js?v=32';
+import {character,defaults,disposeCharacter} from './character33.js?v=34';
 export const cuts={sweep:'Side sweep',spikes:'Tokyo crop',bluntBob:'Blunt bob',lob:'Soft lob',sideBraid:'Side braid',curls:'Cloud curls'};
 export const shades={'#302432':'Ink','#623b33':'Chestnut','#b54e2d':'Copper','#e1a34f':'Honey','#e98686':'Rose','#96b2d8':'Sky','#47796e':'Jade'};
 export const labColors=Object.keys(shades);
@@ -17,16 +17,18 @@ export function gallery(face){
  camera.position.set(0,2.92,8);scene.add(lights());
  const cache=new Map(),queue=new Set();
  let renderer,canvas,frame;
- function render(hair,color,angles){
+ function render(hair,color,angles,settings={}){
   if(!renderer){
    canvas=document.createElement('canvas');
    const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
    renderer=context?new T.WebGLRenderer({canvas,context,alpha:true}):new Raster(canvas);
    renderer.setSize(256,256,false);
   }
-  const bound=hair==='fanKnot'?1.46:1.29;
+  const bound=['fanKnot','orbitBuns','jetCrop','cloudPerm','ribbonWave'].includes(hair)?1.47:1.29;
   camera.top=camera.right=bound;camera.bottom=camera.left=-bound;camera.updateProjectionMatrix();
-  const m=character({...defaults,...face,hair,hairColor:color,browColor:'#533332',shirt:'#227d76'});
+  const m=character({...defaults,...face,browColor:'#533332',shirt:'#227d76',...settings,hair,hairColor:color});
+  const head=m.getObjectByName('Head assembly');camera.position.y=head.position.y+1.53*head.scale.y;
+  const radius=bound*Math.max(head.scale.x/1.09,head.scale.y/.89,head.scale.z/1.2);camera.top=camera.right=radius;camera.bottom=camera.left=-radius;camera.updateProjectionMatrix();
   scene.add(m);
   try{return angles.map(a=>{
    m.rotation.y=a;renderer.render(scene,camera);return canvas.toDataURL()
@@ -54,7 +56,7 @@ export function gallery(face){
   img.dataset.hair=hair;
   if(cache.has(hair))img.src=cache.get(hair);else observer.observe(img)
  }
- function compare(color,styles=cuts){
+ function compare(color,styles=cuts,settings={}){
   const dialog=document.createElement('dialog');
   dialog.style.cssText='max-width:96vw;border-radius:18px;border:2px solid;color:#24243a;background:#fffaed;padding:12px';
   dialog.innerHTML='<button type="button">Close ×</button><div style="display:grid;grid-template-columns:repeat(3,1fr);max-width:810px;gap:4px"></div>';
@@ -64,7 +66,7 @@ export function gallery(face){
   for(const [hair,label] of Object.entries(styles)){
    const title=document.createElement('strong');title.style.gridColumn='1/-1';title.textContent=label;grid.append(title);
    rows.push(()=>{
-    const list=render(hair,color,[0,-Math.PI/2,-Math.PI]);
+    const list=render(hair,color,[0,-Math.PI/2,-Math.PI],settings);
     title.after(...list.map((src,i)=>{const img=new Image();img.alt=label+' '+['Front','Side','Back'][i];img.style.cssText='width:100%;background:#efeade;border-radius:10px';img.src=src;return img}))
    })
   }
