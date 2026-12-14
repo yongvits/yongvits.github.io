@@ -1,9 +1,9 @@
 import {fabrics} from './fabric.js?v=32';
-import {trouserCuts} from './wardrobe.js?v=32';
+import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v=35';
 import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
 import {panels} from './options.js?v=34';
-import {defaults} from './character33.js?v=34';
+import {defaults} from './character33.js?v=35';
 import {poses,motions} from './rig.js?v=26';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
@@ -14,6 +14,8 @@ export function readProject(text){
  for(const [key,min] of Object.entries({armClearance:0,armSpread:-35,leftArm:-55,rightArm:-55}))check(range(rig[key],min,85));
  if(['comet','bolt','moth','gear','jade','prism'].includes(state.outfit))state.outfit='tee';
  const clean={...defaults,labBody:state.labBody===true};
+ if(Object.hasOwn(bottoms,state.bottom))clean.bottom=state.bottom;
+ if(hex(state.bottomColor))clean.bottomColor=state.bottomColor;
  if(state.fabric!==undefined){check(Object.hasOwn(fabrics,state.fabric));clean.fabric=state.fabric}
  if(state.fabricSize!==undefined){check(range(state.fabricSize,0,100));clean.fabricSize=state.fabricSize}
  if(state.targets){
@@ -61,5 +63,10 @@ export function readProject(text){
   }
   clean.ink[key]=lines;
  }
+ if(state.bottom===undefined){
+   if(!(clean.outfit in themes.Custom))clean.outer="off";
+   if(clean.trouserCut && pantsAllowed(clean.outfit) && separates(clean.outfit)){clean.bottom=clean.trouserCut;clean.bottomColor=clean.pants}
+ }
+ clean.bottom??="auto";
  return {version,state:clean,pose,motion,light,rig,playing:!!playing};
 }

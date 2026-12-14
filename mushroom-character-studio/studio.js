@@ -11,15 +11,15 @@ import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=34';
+import {readProject} from './project.js?v=35';
 import {editor} from './ink.js?v=studio20';
-import {themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=32';
+import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {autoRig,poses,motions} from './rig.js?v=28';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=34';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=35';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=34';
@@ -196,13 +196,13 @@ function start(){
   function layerChoice(parent,title,key,values,tint,base){
     const row=section(parent,title);
     for(const [id,label] of Object.entries(values)){
-      const b=button(label,row,()=>{state[key]=id;controls();updateModel()});
+      const b=button(label,row,()=>{state[key]=id;controls();updateModel();record()});
       b.setAttribute('aria-pressed',(state[key]||'off')===id);
     }
     if(state[key]&&state[key]!=='off'){
       const color=document.createElement('input');color.type='color';color.value=state[tint]||base;
       color.setAttribute('aria-label',title+' color');color.style.cssText='width:52px;height:40px';
-      color.onchange=()=>{state[tint]=color.value;updateModel()};row.append(color);
+      color.onchange=()=>{state[tint]=color.value;updateModel();record()};row.append(color);
     }
   }
   const dragModes={
@@ -387,6 +387,7 @@ function start(){
       const link=document.createElement('a');link.href='./body-lab.html?v=33';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
     }
     for(const {kind,key,label,values} of panels[active][2]){
+      if(key==='pants'&&separates(state.outfit)&&state.bottom&&state.bottom!=='auto'&&!(state.outfit in themes['Food stalls']))continue;
       if(['handSize','footSize','volume'].includes(key)&&(!state.labBody||monster))continue;
       if((hairKeys.includes(key)||key==='hairTip')&&state.hair==='bald')continue;
       if(key==='hairLength'&&!hasLengths(state.hair))continue;
@@ -469,22 +470,46 @@ function start(){
               controls();draw();
             });
           }
-          if(state.outfit in themes.Custom){
-            layerChoice(group,'Outerwear · covers back print','outer',{off:'None',vest:'Open vest',jacket:'Open jacket'},'outerColor','#28364d');
-          }
-          if(pantsAllowed(state.outfit)){
-            const lengths=document.createElement('fieldset'),legend=document.createElement('legend'),choices=document.createElement('div');
-            legend.textContent='Trouser length';choices.className='hair-filters';lengths.append(legend,choices);group.append(lengths);
-            for(const [id,[label]] of Object.entries(trouserCuts)){
-              const btn=button(label,choices,()=>{
-                state.trouserCut=id;controls();rebuild(mixer.existingAction(clip)?.time??0);
-              });
-              btn.setAttribute('aria-pressed',(state.trouserCut||'auto')===id);
+          if(separates(state.outfit)){
+            const mix=section(group,'Mix & Match')
+            group.insertBefore(mix.parentElement,filters)
+            mix.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px'
+            const choose=(title,key,items,tint,base)=>{
+              const box=document.createElement('div'),label=document.createElement('label'),sel=document.createElement('select')
+              label.textContent=title;label.style.cssText='display:block;font-weight:600'
+              for(const [id,title] of Object.entries(items))sel.add(new Option(title,id))
+              sel.value=state[key]||Object.keys(items)[0];sel.style.cssText='display:block;width:100%;min-width:0;margin:6px 0'
+              sel.onchange=()=>{
+                state.bottom??='auto'
+                if(key==='bottom'&&sel.value!=='auto')state.bottomColor??=state.pants
+                state[key]=sel.value
+                if(key==='bottom')delete state.trouserCut
+                controls();updateModel();record()
+              }
+              label.append(sel);box.append(label);box.style.minWidth='0';mix.append(box)
+              if(tint&&sel.value!=='off'&&sel.value!=='auto'){
+                const picker=document.createElement('input');picker.type='color';picker.value=state[tint]||base
+                picker.setAttribute('aria-label',title+' color');picker.style.cssText='height:34px;width:100%;padding:2px'
+                picker.onchange=()=>{state[tint]=picker.value;updateModel();record()};box.append(picker)
+              }
             }
+            choose('Bottom','bottom',bottoms,'bottomColor',state.pants)
+            choose('Outerwear','outer',{off:'None',vest:'Open vest',jacket:'Open jacket'},'outerColor','#28364d')
+            const note=document.createElement('small');note.style.gridColumn='1/-1'
+            note.textContent=state.outer&&state.outer!=='off'?'Outerwear covers the back print. Choose None to reveal it.':'Choose a bottom to keep it when you change tops.'
+            mix.append(note)
+            button('Reset layers',mix,()=>{
+              for(const key of ['bottom','bottomColor','outer','outerColor','trouserCut','socks','sockColor'])delete state[key]
+              state.pants=catalog[state.outfit][2];controls();updateModel();record()
+            })
+            if(state.bottom&&state.bottom!=='auto'&&state.bottom!=='full'){
+              const socks=document.createElement('div');socks.style.gridColumn='1/-1';mix.append(socks)
+              layerChoice(socks,'Socks','socks',{off:'Bare',ankle:'Ankle',crew:'Crew',high:'High'},'sockColor','#f7eddb')
+            }
+          }else{
+            const hint=document.createElement('p');hint.textContent='One-piece outfit · Your layers return when you select a separate top.'
+            group.insertBefore(hint,filters)
           }
-          const length=trouserCuts[state.trouserCut]?.[1];
-          if(pantsAllowed(state.outfit)&&length>0&&length<1)
-            layerChoice(group,'Socks','socks',{off:'Bare',ankle:'Ankle',crew:'Crew',high:'High'},'sockColor','#f7eddb');
           for(const title of ['All',...Object.keys(themes)]){
             const filter=button(title,filters,()=>{theme=title;controls();});
             filter.setAttribute('aria-pressed',theme===title);
@@ -505,7 +530,7 @@ function start(){
             if(key==='outfit'){
               if(!(value in themes.Custom && state.outfit in themes.Custom)){
                 state.shirt=catalog[value][1];if(value!==state.outfit&&!(state.outfit in themes.Custom&&value in themes.Custom)){delete state.fabric;delete state.fabricSize;}
-                if(value in collection||!pantsAllowed(value)||!pantsAllowed(state.outfit)||!trouserCuts[state.trouserCut]?.[1])state.pants=catalog[value][2];printSide='print';
+                if(state.bottom&&state.bottom!=='auto'||value in collection||!pantsAllowed(value)||!pantsAllowed(state.outfit)||!trouserCuts[state.trouserCut]?.[1])state.pants=catalog[value][2];printSide='print';
               }
               if(value in themes.Custom)setView(printSide==='print'?0:Math.PI);
             }

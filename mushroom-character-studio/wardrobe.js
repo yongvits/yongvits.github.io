@@ -36,6 +36,8 @@ export const labels=Object.fromEntries(Object.entries(catalog).map(([id,item])=>
 export const skirts=['sailor','winter','secretary','knit','court'];
 export const trouserCuts={auto:['Outfit default',0],short:['Shorts',.20],three:['3/10 · Mid-thigh',.32],five:['5/10 · Knee',.51],seven:['7/10 · Cropped',.72],full:['Full length',1]};
 export const pantsAllowed=id=>!(id in themes.Kaiju||id in themes.Yokai||skirts.includes(id)||id==='dress');
+export const separates=id=>!(id in themes.Kaiju||id in themes.Yokai||['dress','orchard','overall'].includes(id));
+export const bottoms={auto:'Outfit default',short:'Shorts',three:'Mid-thigh',five:'Knee shorts',seven:'Cropped',full:'Trousers',pleat:'Pleated skirt',flare:'A-line skirt',midi:'Midi skirt'};
 export function tailoring(body,s,rings,y,depth,turned,material){
  const id=s.outfit;
  if(id in themes.Yokai)return;
@@ -67,12 +69,19 @@ export function tailoring(body,s,rings,y,depth,turned,material){
      panel(accent,1.01,1.035,x-.23,x+.23,4);
    }
  }
- if(skirts.includes(id)){
-   const base=rings[2][0];
-   const skirt=turned('Pleated skirt',material(s.pants),[[base*1.23,.48],[base*1.23,.51],[base*1.02,.75],[0,.76]].map(([r,h])=>[r,y(h)]),.74*depth);
-   const p=skirt.geometry.attributes.position;
-   for(let i=0;i<p.count;i++)if(i%4<2&&Math.floor(i/4)%2){p.setX(i,p.getX(i)*.934);p.setZ(i,p.getZ(i)*.934)}
-   skirt.geometry.computeVertexNormals();
+ if(s.skirtCut){
+   const pleat=s.skirtCut==='pleat',midi=s.skirtCut==='midi';
+   const base=rings[2][0],low=midi?.295:pleat?.48:.415;
+   const hem=Math.max(base*(midi?1.37:1.22),.423);
+   const skirt=turned('Pleated skirt',material(s.bottomColor||s.pants),[[hem*.98,low],[hem,low+.008],[hem,low+.026],[hem*.975,low+.044],[(hem+base)*.51,(low+.715)/2],[base*.985,.712],[base*.91,.747],[0,.756]].map(([r,h])=>[r,y(h)]),.78*depth);
+   const g=skirt.geometry,p=g.attributes.position,colors=[];
+   for(let i=0;i<p.count;i++){
+     const j=i%8,fold=pleat&&Math.floor(i/8)%2,scale=fold&&j<5?.932:1;
+     p.setX(i,p.getX(i)*scale);p.setZ(i,p.getZ(i)*scale);
+     const shade=(fold?.79:1)*(j===1||j===2?.73:1);
+     colors.push(shade,shade,shade)
+   }
+   g.setAttribute('color',new T.Float32BufferAttribute(colors,3));skirt.material.vertexColors=true;g.computeVertexNormals();
  }
  if(id in collection){
    const full=(c,h,w)=>panel(c,h,h+w,-Math.PI,Math.PI,4);
@@ -299,7 +308,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
    }
  }
  // Open front with a ribbed edge. Retain the underlying print when removed.
- if(id in themes.Custom&&['vest','jacket'].includes(s.outer)){
+ if(separates(id)&&['vest','jacket'].includes(s.outer)){
    const shell=pack(s.outerColor||navy),trim=pack(s.accentColor||cream);
    for(let j=0;j<H;j++){
      const t=j/H,edge=col(.47+.30*Math.max(0,(t-.67)/.33)),left=W-edge;

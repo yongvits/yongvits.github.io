@@ -8,7 +8,7 @@ import {inkMesh} from './ink.js?v=32';
 import {beard} from './beard.js?v=32';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
 import {collection,sleeves,costumeWeave} from './fabric.js?v=32';
-import {catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=32';
+import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {faceScale,crossSection} from './faces.js?v=32';
 import * as T from 'three';
 
@@ -54,11 +54,16 @@ function scalp(parent,mat,state) {
 export function character(state) {
   state={...state,blush:state.blushOverride??state.blush};
   state.expression='Custom';
+  const mix=separates(state.outfit)&&state.bottom&&state.bottom!=='auto';
+  if(!mix)delete state.bottomColor;
+  state.skirtCut=mix?(['pleat','flare','midi'].includes(state.bottom)?state.bottom:null):skirts.includes(state.outfit)?'pleat':null;
+  if(mix)state.trouserCut=state.bottom;
+  if(!separates(state.outfit))state.outer='off';
   const root=new T.Group(); root.name='Mushroom Character';
   const skin=material(state.skin),hair=material(state.hairColor), iris=material(state.iris);
   const dark=material('#2b232a'),white=material('#fff4e5'), jersey=material('#5f78be'), collar=material('#465c97');
   const body=new T.Group();root.add(body);body.name='Chibi body';
-  const cloth=material(state.shirt),pants=material(state.pants),shoe=material('#423a48');
+  const cloth=material(state.shirt),pants=material(state.bottomColor||state.pants),shoe=material('#423a48');
   const d=dimensions(state);
   const y=h=>vertical(h,d);
   body.scale.set(.85+state.width*.003,bodyHeightScale(state),.94+state.width*.0012);
@@ -86,8 +91,8 @@ export function character(state) {
   const coat=['commute','scarf','cargo'].includes(id);
   const rib=['club29','alpine','workshop'].includes(id)||tailored&&!cropped&&id!=='printTee';
   const sports=state.outfit in themes['PE & sports'];
-  const shortLegs=['pe','relay'].includes(state.outfit);
-  const jacket=state.outfit in themes.Custom&&state.outer==='jacket';
+  const shortLegs=!mix&&['pe','relay'].includes(state.outfit);
+  const jacket=state.outer==='jacket';
   const sleeveMat=jacket?material(state.outerColor||'#28364d'):state.sleeveColor?material(state.sleeveColor):['varsity','vest','relay','club29'].includes(state.outfit)?material('#f5ead4'):cloth;
   const dress=state.outfit==='dress'||id==='orchard',hem=dress?.52:['commute','scarf'].includes(state.outfit)?.56:.71;
   const hip=(dress?.46:.374)*d.hip,waist=(loose?.395:.335)*d.waist,shoulder=(loose?.36:.315)*d.shoulder;
@@ -132,7 +137,7 @@ export function character(state) {
       legProfile=[[0,hidden],[expected*(state.footwear==='tallboot'?taper:.42),hidden],[expected*(state.footwear==='tallboot'?.80:.65),top-.009/sy],[expected*.96,top+.016/sy],...above];
     }
     // An inset hem and the exposed calf share the same rings and knee weights.
-    const cut=pantsAllowed(state.outfit)?trouserCuts[state.trouserCut]?.[1]:undefined;
+    const cut=(mix||pantsAllowed(state.outfit))?trouserCuts[state.trouserCut]?.[1]:undefined;
     const hemY=cut?y(.69)-cut*(y(.69)-sole/sy):0;
     const visibleCut=cut&&hemY>(sole+(cuff||0)*footScale+.018)/sy;
     if(visibleCut){
@@ -142,7 +147,7 @@ export function character(state) {
         [wide,hemY+.006],[wide,hemY+.024],[wide*.96,hemY+.029],
         [wide*.99,y(.68)],[wide,y(.77)],[0,y(.77)]);
     }
-    const leg=turned('Trouser leg',!cut&&(shortLegs||skirts.includes(state.outfit))?skin:pants,legProfile,1.06);
+    const leg=turned('Trouser leg',!cut&&(shortLegs||state.skirtCut)?skin:pants,legProfile,1.06);
     if(visibleCut){
       const pos=leg.geometry.attributes.position,colors=[];
       // Color the skinned calf itself so socks follow the knee through every pose.
@@ -156,8 +161,8 @@ export function character(state) {
       leg.material=material('#ffffff');leg.material.vertexColors=true;
     }
     leg.position.x=side*hipCentre;
-    if(!cut&&(shortLegs||skirts.includes(state.outfit))){
-      if(!cuff){const sock=turned('Sock'+(side>0?'.L':'.R'),material('#f7eddb'),[[.078,.065],[.088,.29],[.089,.30],[0,.30]].map(([r,h])=>[r,h===.065?sole/sy:y(h)]),1.12);
+    if(!cut&&(shortLegs||state.skirtCut)){
+      if(!cuff&&(!mix||state.socks&&state.socks!=='off')){const sock=turned('Sock'+(side>0?'.L':'.R'),material(mix?state.sockColor||'#f7eddb':'#f7eddb'),[[.078,.065],[.088,.29],[.089,.30],[0,.30]].map(([r,h])=>[Math.max(r,r?legRadius*.98:0),h===.065?sole/sy:y(h*(mix?({ankle:.46,crew:.8,high:1.13}[state.socks]||1):1))]),1.12);
       sock.position.x=side*hipCentre;}
       if(shortLegs){
         const shorts=turned('Shorts'+(side>0?'.L':'.R'),pants,[[0,.43],[.132,.43],[.139,.72],[0,.74]].map(([r,h])=>[r,y(h)]),1.19);
@@ -194,7 +199,7 @@ export function character(state) {
       arm.material=material('#ffffff');arm.material.vertexColors=true;
     }
     if(!(id in themes.Yokai)){
-      sleeves(arm,{...state,accentColor:state.accentColor||catalog[id][3]},len,sleeveMat,cropped||(!jacket&&id==='printTee'),rib||jacket||id==='printLong');
+      sleeves(arm,{...state,...(jacket?{fabric:'cotton'}:{}),accentColor:state.accentColor||catalog[id][3]},len,sleeveMat,!jacket&&(cropped||id==='printTee'),rib||jacket||id==='printLong');
     }
     arm.position.copy(start);arm.scale.z=1;
     arm.geometry.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.clone().multiply(body.scale).normalize())).scale(1/sx,1/sy,1/sz);
