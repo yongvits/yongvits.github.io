@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {Raster} from './lab-raster.js';
-import {character,defaults,disposeCharacter} from './character33.js?v=34';
+import {character,defaults,disposeCharacter} from './character33.js?v=50';
 export const cuts={sweep:'Side sweep',spikes:'Tokyo crop',bluntBob:'Blunt bob',lob:'Soft lob',sideBraid:'Side braid',curls:'Cloud curls'};
 export const shades={'#302432':'Ink','#623b33':'Chestnut','#b54e2d':'Copper','#e1a34f':'Honey','#e98686':'Rose','#96b2d8':'Sky','#47796e':'Jade'};
 export const labColors=Object.keys(shades);
@@ -17,7 +17,7 @@ export function gallery(face){
  camera.position.set(0,2.92,8);scene.add(lights());
  const cache=new Map(),queue=new Set();
  let renderer,canvas,frame;
- function render(hair,color,angles,settings={}){
+ function render(hair,color,angles,settings={},faceCard=false){
   if(!renderer){
    canvas=document.createElement('canvas');
    const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
@@ -29,6 +29,11 @@ export function gallery(face){
   const m=character({...defaults,...face,browColor:'#533332',shirt:'#227d76',...settings,hair,hairColor:color});
   const head=m.getObjectByName('Head assembly');camera.position.y=head.position.y+1.53*head.scale.y;
   const radius=bound*Math.max(head.scale.x/1.09,head.scale.y/.89,head.scale.z/1.2);camera.top=camera.right=radius;camera.bottom=camera.left=-radius;camera.updateProjectionMatrix();
+  if(faceCard){
+   for(const part of m.children)if(part!==head)part.visible=false;
+   camera.position.y=new T.Box3().setFromObject(head).getCenter(new T.Vector3()).y;
+   camera.top=camera.right=1.24;camera.bottom=camera.left=-1.24;camera.updateProjectionMatrix();
+  }
   scene.add(m);
   try{return angles.map(a=>{
    m.rotation.y=a;renderer.render(scene,camera);return canvas.toDataURL()
@@ -39,9 +44,12 @@ export function gallery(face){
   for(const img of queue){
    queue.delete(img);
    if(!img.isConnected)continue;
-   const hair=img.dataset.hair;
-   if(!cache.has(hair))cache.set(hair,render(hair,img.dataset.shade,[-.21])[0]);
-   img.src=cache.get(hair);observer.unobserve(img);break
+   const hair=img.dataset.hair,shape=img.dataset.faceShape;
+   const id=shape?'face:'+shape:'hair:'+hair;
+   if(!cache.has(id))cache.set(id,shape
+    ?render('bald','#302432',[0],{face:shape,frames:'off',hat:'none',earStyle:'none',facialHair:'off',ink:null},true)[0]
+    :render(hair,img.dataset.shade,[-.21])[0]);
+   img.src=cache.get(id);observer.unobserve(img);break
   }
   if(queue.size)frame=requestAnimationFrame(next)
  }
@@ -54,7 +62,15 @@ export function gallery(face){
   const lab=Object.keys(cuts).indexOf(hair);
   img.dataset.shade=labColors[lab<0?i%7:[2,0,1,3,4,1][lab]];
   img.dataset.hair=hair;
-  if(cache.has(hair))img.src=cache.get(hair);else observer.observe(img)
+  const id='hair:'+hair;
+  if(cache.has(id))img.src=cache.get(id);else observer.observe(img)
+ }
+ function faceTile(img,shape){
+  img.width=img.height=256;
+  img.style.cssText='aspect-ratio:1;object-fit:contain;background:#f1eadc;height:auto;border-radius:12px';
+  img.dataset.faceShape=shape;
+  const id='face:'+shape;
+  if(cache.has(id))img.src=cache.get(id);else observer.observe(img);
  }
  function compare(color,styles=cuts,settings={}){
   const dialog=document.createElement('dialog');
@@ -73,5 +89,5 @@ export function gallery(face){
   function step(){if(!dialog.open||!rows.length)return;rows.shift()();requestAnimationFrame(step)}
   requestAnimationFrame(step);
  }
- return {tile,compare,clear(){observer.disconnect();queue.clear()}}
+ return {tile,faceTile,compare,clear(){observer.disconnect();queue.clear()}}
 }
