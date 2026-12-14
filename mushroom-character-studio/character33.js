@@ -1,6 +1,6 @@
 import {headwear,carry} from './accessories.js?v=47';
 import {sculpt} from './sculpture.js?v=34';
-import {makeFootwear,cuffY} from './footwear.js?v=knee2';
+import {makeFootwear,cuffY} from './footwear.js?v=48';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk} from './blend.js';
 import {dressSpirit} from './yokai.js?v=studio20';
@@ -153,7 +153,7 @@ export function character(state) {
     if(visibleCut){
       const pos=leg.geometry.attributes.position,colors=[];
       // Color the skinned calf itself so socks follow the knee through every pose.
-      const sockTop=Math.min(hemY,y(({ankle:.145,crew:.24,high:.34})[state.socks]||0));
+      const sockTop=state.footwear==='groveHigh'?0:Math.min(hemY,y(({ankle:.145,crew:.24,high:.34})[state.socks]||0));
       const sock=new T.Color(state.sockColor||'#f7eddb');
       for(let i=0;i<pos.count;i++){
         const h=pos.getY(i);
@@ -169,6 +169,38 @@ export function character(state) {
       if(shortLegs){
         const shorts=turned('Shorts'+(side>0?'.L':'.R'),pants,[[0,.43],[.132,.43],[.139,.72],[0,.74]].map(([r,h])=>[r,y(h)]),1.19);
         shorts.position.x=side*hipCentre;
+      }
+    }
+    if(state.footwear==='groveHigh'&&state.socks&&state.socks!=='off'&&(visibleCut||shortLegs||state.skirtCut)){
+      const cuffBase=sole+.121*footScale;
+      const toeClearance=sole+.195*footScale;
+      const topLimit=Math.min(visibleCut?hemY*sy:y(shortLegs?.43:.39)*sy,y(.41)*sy);
+      const height={ankle:.036,crew:.087,high:.142}[state.socks]*footScale;
+      const top=Math.min(toeClearance+height,topLimit-.008);
+      if(top>toeClearance+.012){
+        const bottom=cuffBase/sy,cuffTop=top/sy;
+        const radiusAt=h=>{
+          const i=legProfile.findIndex(([,level])=>level>=h);
+          if(i<1)return legRadius;
+          const [r0,h0]=legProfile[i-1],[r1,h1]=legProfile[i];
+          return T.MathUtils.lerp(r0,r1,(h-h0)/(h1-h0));
+        };
+        const stripeWidth=Math.min(.009/sy,(cuffTop-toeClearance/sy)*.23);
+        const cuffRows=Array.from({length:28},(_,i)=>bottom+(cuffTop-bottom)*i/27);
+        const sockMat=material('#ffffff');sockMat.vertexColors=true;sockMat.roughness=.94;
+        const shell=turned('Sock'+(side>0?'.L':'.R'),sockMat,
+          cuffRows.map(h=>[radiusAt(h)+.0045/sx,h]).concat([[Math.max(.001,radiusAt(cuffTop)-.002),cuffTop]]),1.06);
+        shell.position.x=side*hipCentre;
+        const pos=shell.geometry.attributes.position,colors=[];
+        const yarn=new T.Color(state.sockColor||'#fff1df'),stripe=new T.Color(state.sockStripe||'#ce573b'),color=new T.Color();
+        for(let i=0;i<pos.count;i++){
+          const h=pos.getY(i),dy=cuffTop-h;
+          const band=(dy>stripeWidth*1.3&&dy<stripeWidth*2.9)||(dy>stripeWidth*4.05&&dy<stripeWidth*5.1);
+          const angle=Math.atan2(pos.getX(i),pos.getZ(i)/1.06);
+          color.copy(band?stripe:yarn).multiplyScalar(.90+.10*(1+Math.cos(24*angle))*.5);
+          colors.push(color.r,color.g,color.b);
+        }
+        shell.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
       }
     }
     if(!makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius))sphere(body,'Shoe',state.shoeColor?material(state.shoeColor):sports||loose?material('#f3e6d2'):shoe,side*hipCentre,sole/sy,.032/sz,Math.min(.102*footScale/sx,hipCentre*.98),sole/sy,.139*footScale/sz);

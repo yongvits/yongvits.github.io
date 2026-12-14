@@ -3,8 +3,8 @@ import {fabrics} from './fabric.js?v=32';
 import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v=35';
 import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
-import {panels} from './options.js?v=47';
-import {defaults} from './character33.js?v=47';
+import {panels} from './options.js?v=48';
+import {defaults} from './character33.js?v=48';
 import {poses,motions} from './rig.js?v=46';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
@@ -31,7 +31,7 @@ export function readProject(text){
  }
  if(['off','vest','jacket'].includes(state.outer))clean.outer=state.outer;
  if(['off','ankle','crew','high'].includes(state.socks))clean.socks=state.socks;
- for(const key of ['outerColor','sockColor'])if(hex(state[key]))clean[key]=state[key];
+ for(const key of ['outerColor','sockColor','sockStripe'])if(hex(state[key]))clean[key]=state[key];
  if(typeof state.trouserCut==='string'&&Object.hasOwn(trouserCuts,state.trouserCut))clean.trouserCut=state.trouserCut;
  for(const [,,fields] of panels)for(const {key,values,kind} of fields){
   const v=state[key];

@@ -2,6 +2,7 @@
 // Height landmarks: rear collar, peak of ankle, instep, vamp, toe. Each line
 // also specifies widths, length, sole tooling, material colors and panel artwork.
 export const shoeCatalog={
+ groveHigh: ['Grove High', 'Classics', [.154,.187,.122,.077,.061], [.088,.113,.124,.116], .215,'cup','grove','#e36c3e','#282b38','#fff0d9','padded'],
  j2: ['Air Jordan 2', 'Jordan', [.128,.174,.095,.043,.019], [.080,.096,.109,.083], .208,'wedge','j2','#eeeeef','#a91f36','#25232c','three'],
  j3: ['Air Jordan 3', 'Jordan', [.111,.151,.100,.055,.023], [.093,.103,.116,.091], .217,'air','elephant','#eeeae7','#c32a35','#ece6e0','mid'],
  j4: ['Air Jordan 4', 'Jordan', [.119,.163,.106,.062,.024], [.096,.105,.120,.092], .219,'air','cage','#e2e1e1','#b42637','#efe9e6','mid'],
