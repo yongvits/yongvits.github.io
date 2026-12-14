@@ -43,6 +43,7 @@ export const panels=[
  ['Accessories','◎',[pick('earStyle','Earrings',{none:'None',pearl:'Pearl',ring:'Hoop',sparkle:'Star drop',flower:'Daisy',double:'Double drop',bar:'Pendant'}),palette('earTint','Jewelry color',colors),pick('frames','Glasses',glassesNames),palette('frameColor','Frame color',{'#312d39':'Black','#995b42':'Copper','#b59956':'Gold','#617b98':'Blue'}),pick('facialHair','Facial hair',styles),palette('beardColor','Facial hair color',colors)]],
  ['Body','♙',[
  pick('build','Body shape',{classic:'Classic',slim:'Slim',round:'Round',pear:'Wide hips',athletic:'Broad shoulders',hourglass:'Hourglass',square:'Straight build',tiny:'Petite'}),
+ range('handSize','Hand size'),range('footSize','Foot size'),range('volume','Limb volume'),
  range('height','Body height'),range('width','Overall width'),range('headSize','Head size'),
  range('shoulders','Shoulders'),range('waist','Waist'),range('hips','Hips'),range('depth','Torso depth'),range('legs','Leg length'),range('torso','Torso length')]],
  ['Footwear','◒',[pick('footwear','Shoes',footwear),palette('shoeColor','Shoe color',colors)]],

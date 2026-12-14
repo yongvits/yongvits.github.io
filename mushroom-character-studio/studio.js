@@ -1,3 +1,4 @@
+import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=28.1';
 import {gallery,lights,cuts,shades} from './lab-view.js?v=32';
 import {fabrics,collection} from './fabric.js?v=32';
@@ -10,7 +11,7 @@ import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=32';
+import {readProject} from './project.js?v=33';
 import {editor} from './ink.js?v=studio20';
 import {themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=32';
 import {autoRig,poses,motions} from './rig.js?v=28';
@@ -18,13 +19,13 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter} from './character.js?v=32';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=33';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=28.2';
-import {panels} from './options.js?v=32';
+import {panels} from './options.js?v=33';
 
-const roundChibi = {
+const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
   hairColor:'#b54e2d',browColor:'#533332',face: 'dumpling',
   jaw: 86,
@@ -361,7 +362,29 @@ function start(){
         controls();updateModel();
       });
     }
+    const monster=state.outfit in themes.Kaiju;
+    if(panels[active][0]==='Body'){
+      const box=section(area,'Body Lab · v33')
+      box.className='choices tile-grid'
+      for(const name of Object.keys(shapes)){
+        const b=button(name,box,()=>{
+          setBody(state,name);closeUp=shoeClose=false;
+          controls();updateModel();setView(orbit.getAzimuthalAngle());record()
+        })
+        const img=new Image();img.src=bodyCards[name];img.alt='';img.style.cssText='width:100%;height:108px;object-fit:contain;background:#e6efeb'
+        b.prepend(img)
+        const sample={};setBody(sample,name)
+        b.setAttribute('aria-pressed',Object.keys(sample).every(k=>state[k]===sample[k]))
+      }
+      const bar=section(area,'Body settings')
+      const toggle=button(state.labBody?'Use original v32 limbs':'Use Body Lab limbs',bar,()=>{
+        state.labBody=!state.labBody;controls();updateModel();record()
+      })
+      if(monster){toggle.hidden=true;bar.textContent='Kaiju uses its own limb controls in Clothing.'}
+      const link=document.createElement('a');link.href='./body-lab.html?v=33';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
+    }
     for(const {kind,key,label,values} of panels[active][2]){
+      if(['handSize','footSize','volume'].includes(key)&&(!state.labBody||monster))continue;
       if(hairKeys.includes(key)&&state.hair==='bald')continue;
       if(key==='hairLength'&&!hasLengths(state.hair))continue;
       if(key==='armLength'&&!(state.outfit in themes.Kaiju||state.outfit in themes.Yokai))continue;
@@ -369,10 +392,14 @@ function start(){
       if(key.startsWith('monster')&&!(state.outfit in themes.Kaiju))continue;
       if(kind==='range'){
         const row=document.createElement('label'),val=document.createElement('output'),input=document.createElement('input');
-        row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];
-        const display=v=>key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
+        row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];if(['handSize','footSize','volume'].includes(key))input.max=70;
+        const display=v=>['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
         input.setAttribute('aria-label',label);val.textContent=display(state[key]);row.append(label,val,input);area.append(row);
-        input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);rebuild();};
+        input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);
+          if(panels[active][0]==='Body'){
+            area.querySelectorAll('button:not([data-key])').forEach(b=>b.setAttribute('aria-pressed','false'))
+            if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()})
+          }else rebuild();};
         if(hairKeys.includes(key)){
           input.oninput=()=>{
             state[key]=+input.value;val.textContent=input.value;
@@ -503,7 +530,7 @@ function start(){
     for(const [,,fields] of panels)for(const field of fields){
       if(Object.hasOwn(channels,field.key)){state[field.key]=0;continue}
       const keys=Object.keys(field.values||{});
-      state[field.key]=field.kind==='range'?Math.round(Math.random()*100):keys[Math.floor(Math.random()*keys.length)];
+      state[field.key]=field.kind==='range'?Math.round(Math.random()*(['handSize','footSize','volume'].includes(field.key)?70:100)):keys[Math.floor(Math.random()*keys.length)];
     }
     emotion.selectedIndex=0;state.expression='Custom';closeUp=false;setView(.12);refresh();byId('status').textContent='Character randomized.';
   };

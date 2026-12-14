@@ -2,8 +2,8 @@ import {fabrics} from './fabric.js?v=32';
 import {trouserCuts} from './wardrobe.js?v=32';
 import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
-import {panels} from './options.js?v=32';
-import {defaults} from './character.js?v=32';
+import {panels} from './options.js?v=33';
+import {defaults} from './character33.js?v=33';
 import {poses,motions} from './rig.js?v=26';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
@@ -13,7 +13,7 @@ export function readProject(text){
  check(version==='Mushroom-1'&&poses.includes(pose)&&(motion===''||Object.hasOwn(motions,motion))&&range(light,-85,85));
  for(const [key,min] of Object.entries({armClearance:0,armSpread:-35,leftArm:-55,rightArm:-55}))check(range(rig[key],min,85));
  if(['comet','bolt','moth','gear','jade','prism'].includes(state.outfit))state.outfit='tee';
- const clean={...defaults};
+ const clean={...defaults,labBody:state.labBody===true};
  if(state.fabric!==undefined){check(Object.hasOwn(fabrics,state.fabric));clean.fabric=state.fabric}
  if(state.fabricSize!==undefined){check(range(state.fabricSize,0,100));clean.fabricSize=state.fabricSize}
  if(state.targets){
