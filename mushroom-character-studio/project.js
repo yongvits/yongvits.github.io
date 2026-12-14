@@ -5,7 +5,7 @@ import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
 import {panels} from './options.js?v=36';
 import {defaults} from './character33.js?v=36';
-import {poses,motions} from './rig.js?v=26';
+import {poses,motions} from './rig.js?v=38';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -15,6 +15,7 @@ export function readProject(text){
  for(const [key,min] of Object.entries({armClearance:0,armSpread:-35,leftArm:-55,rightArm:-55}))check(range(rig[key],min,85));
  if(['comet','bolt','moth','gear','jade','prism'].includes(state.outfit))state.outfit='tee';
  const clean={...defaults,labBody:state.labBody===true};
+ for(const [key,min,max] of [['tempo',50,150],['stride',65,115]])if(range(state[key],min,max))clean[key]=state[key];
  if(state.live)clean.live=settings(state.live);
  if(Object.hasOwn(bottoms,state.bottom))clean.bottom=state.bottom;
  if(hex(state.bottomColor))clean.bottomColor=state.bottomColor;

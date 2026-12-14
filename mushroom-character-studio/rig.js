@@ -1,6 +1,6 @@
 import {faceWeights,setFace} from './blend.js?v=37';
-import {ground} from './ground.js?v=studio20';
-import {gaits,gaitFrame} from './gait.js?v=studio21';
+import {ground} from './ground.js?v=38';
+import {gaits,gaitFrame} from './gait.js?v=38';
 import * as T from 'three';
 import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=step5';
 export const poses=['A-pose','Custom IK','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
@@ -296,8 +296,9 @@ export function autoRig(root){
   }
   const faceMeshes=head.children.filter(m=>m.morphTargetInfluences?.length);
   const updateFace=(s,time,duration)=>setFace(faceMeshes,faceWeights(s,time,duration));
-  function clip(name,{targets={},armClearance=12,armSpread=0,leftArm=0,rightArm=0,bakeFace=true}={}){
-    const duration=motions[name]||1,steps=motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
+  function clip(name,{tempo=100,stride=100,targets={},armClearance=12,armSpread=0,leftArm=0,rightArm=0,bakeFace=true}={}){
+    const gait=gaits[name]&&{...gaits[name],reach:gaits[name].reach*stride/100};
+    const duration=gait?gait.time*100/tempo:motions[name]||1,steps=motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
     const corrections=new Map(arms.map(({arm})=>[arm,[]]));
     const times=[],rotations=bones.map(()=>[]),offsets=[];
     let correction=0;
@@ -324,13 +325,13 @@ export function autoRig(root){
         }
         arm.rotation.z=k*(angle-40)*Math.PI/180;
       }
-      if(gaits[name])gaitFrame(root,gaits[name],phase,hips,spine,skull);
+      if(gait)gaitFrame(root,gait,phase,hips,spine,skull);
       if(name==='Bow')spine.rotation.x=.54;
       if(name==='Idle'){spine.rotation.z=.028*s;skull.rotation.y=.12*s;hips.position.y+=.012*s;}
       if(name==='Wave')skull.rotation.z=-.08+.035*s;
       if(name==='Dance'){spine.rotation.z=.18*s;hips.position.x=.11*s;hips.position.y+=.055*s*s;skull.rotation.y=.25*c;}
       bodyGesture(name,phase,hips,spine,skull,legs);
-      ground(legs,hips,hipPos,gaits[name],name,phase);
+      ground(legs,hips,hipPos,gait,name,phase);
       if(name==='Custom IK'){
         for(const {side,arm,elbow,palm} of arms)solveIK(arm,elbow,palm,targets[palm.name],side,false);
         for(const {side,thigh,shin,foot} of legs)solveIK(thigh,shin,foot,targets[foot.name],side,true);
@@ -426,7 +427,7 @@ export function autoRig(root){
         tracks.push(new T.NumberKeyframeTrack(mesh.name+'.morphTargetInfluences',samples,values));
       }
     }
-    return new T.AnimationClip(name,length,tracks);
+    const result=new T.AnimationClip(name,length,tracks);result.strideTime=duration;return result;
   }
   return {clip,skeleton,updateFace};
 }

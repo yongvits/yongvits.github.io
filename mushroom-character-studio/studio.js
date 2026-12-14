@@ -13,10 +13,11 @@ import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=37';
+import {readProject} from './project.js?v=38';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
-import {autoRig,poses,motions} from './rig.js?v=37';
+import {gaits} from './gait.js?v=38';
+import {autoRig,poses,motions} from './rig.js?v=38';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
@@ -91,7 +92,7 @@ function start(){
   const armClearance=byId('armClearance'),armValue=byId('armClearanceValue');
   const armSpread=byId('armSpread'),spreadValue=byId('armSpreadValue');
   const left=byId('leftArm'),right=byId('rightArm');
-  const rigSettings=()=>({leftArm:+left.value,rightArm:+right.value,armClearance:Number(armClearance.value),armSpread:Number(armSpread.value)});
+  const rigSettings=()=>({tempo:state.tempo??100,stride:state.stride??100,leftArm:+left.value,rightArm:+right.value,armClearance:Number(armClearance.value),armSpread:Number(armSpread.value)});
   left.oninput=right.oninput=armClearance.oninput=armSpread.oninput=()=>{
     for(const el of [left,right])byId(el.id+'Value').textContent=el.value+'°';
     armValue.textContent=armClearance.value+'°';
@@ -112,14 +113,28 @@ function start(){
     play.textContent=on?'Pause':'Play';
     {lastTime=performance.now();frame=requestAnimationFrame(tick);}
   }
-  function animate(on, time=0){
+  function retime(){
+    const fraction=((mixer.existingAction(clip)?.time||0)/clip.strideTime)%1;
+    animate(playing,0,fraction);record()
+  }
+  for(const key of ['tempo','stride']){
+    const el=byId(key);
+    el.oninput=()=>byId(key+'Out').textContent=el.value+'%';
+    el.onchange=()=>{state[key]=+el.value;retime()}
+  }
+  byId('gaitReset').onclick=()=>{state.tempo=state.stride=100;retime()};
+  function animate(on, time=0,fraction=0){
+    byId('gaitTools').hidden=!gaits[motion.value];
+    for(const key of ['tempo','stride']){
+      const el=byId(key);el.value=state[key]??100;el.oninput()
+    }
     mixer.stopAllAction();mixer.uncacheRoot(model);
     const name=motion.value||pose.value;
     left.disabled=right.disabled=armClearance.disabled=armSpread.disabled=name==='A-pose'||name==='T-pose'||name==='Custom IK';
     clip=rig.clip(name,{...rigSettings(),targets:state.targets,bakeFace:false});
     const action=mixer.clipAction(clip);
     action.play();
-    action.time=time;
+    action.time=fraction?fraction*clip.strideTime:time;
     mixer.update(0);playback(on);draw();
   }
   pose.onchange=()=>{motion.value='';closeUp=shoeClose=false;if(custom()){toggleIK(true);return}setView(0);animate(false);};

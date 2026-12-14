@@ -21,6 +21,9 @@ export function ground(legs,hips,rest,g,name,t){
   hips.position.x-=travel*.5*c;
   hips.position.y-=length0*(.055+.035*Math.cos(4*t));
  }
+ // A smooth minimum keeps the support knee slightly bent as the feet trade load.
+ const softMin=(a,b,w)=>Math.min(a,b)-Math.max(0,w-Math.abs(a-b))**2/(4*w);
+ const limits=[];
  const pitches=[];
  const targets=legs.map(({side,thigh,shin,foot,sole})=>{
   let pitch=0;
@@ -28,13 +31,16 @@ export function ground(legs,hips,rest,g,name,t){
   const end=rest.clone().add(thigh.position).add(shin.position).add(foot.position);
   if(g){
    const rear=side*s,air=side*c;
-   const roll=Math.min(1,Math.max(0,(air+.64)/.64));
+   const roll=Math.min(1,Math.max(0,(air+.83)/.83));
    const push=g.flight?.56+.54*g.lift:.20+.86*g.lift;
    const landing=g.flight?.14:.12+.36*g.reach;
    pitch= ease(roll)*(-rear*(rear<0?push:landing)+Math.max(0,air)*(g.flight?.38:.11));
-   const swing=Math.max(0,side*c);
+   if(g.flight) pitch=ease(roll)*(.11+.34*(1-rear)*push+.08*air);
+   const swing=Math.max(0,air);
+   // Bring the heel up earlier, then open the knee before heel strike.
+   const recovery=swing*swing*(1-(g.flight?.34:.19)*rear);
    end.z+=side*s*g.reach*length;
-   end.y+=length*(g.lift*(g.flight?.72:.91)*swing*swing+g.flight*.78*Math.max(0,1-1.85*c*c)**2);
+   end.y+=length*(g.lift*(g.flight?.62:.88)*recovery+g.flight*.78*Math.max(0,1-1.85*c*c)**2);
   }else if(name==='Hop')end.y+=lift*length0;
   else if(name==='Side step'){
    // Out and together, then back and together. Never move the support target.
@@ -55,9 +61,14 @@ export function ground(legs,hips,rest,g,name,t){
   }
   const offset=thigh.position.clone().applyQuaternion(hips.quaternion);
   const delta=end.clone().sub(offset).sub(hips.position);
-  hips.position.y=Math.min(hips.position.y,end.y-offset.y+Math.sqrt(Math.max(0,length**2-delta.x**2-delta.z**2)));
+  const reach=g?.flight?.992:g?.996:1;
+  limits.push(end.y-offset.y+Math.sqrt(Math.max(0,(length*reach)**2-delta.x**2-delta.z**2)));
   return end;
  });
+ if(g){
+  const bound=softMin(limits[0],limits[1],(g.flight?.145:.024)*length0);
+  hips.position.y=softMin(hips.position.y,bound,(g.flight?.145:.035)*length0);
+ }else hips.position.y=Math.min(hips.position.y,...limits);
  legs.forEach(({thigh,shin,foot},i)=>{
   const origin=hips.position.clone().add(thigh.position.clone().applyQuaternion(hips.quaternion)),axis=targets[i].clone().sub(origin);
   const d=axis.length(),a=shin.position.length(),b=foot.position.length();
