@@ -1,8 +1,12 @@
 import * as T from 'three';
+import {knitHood,festivalCrown,dressCap} from './hat-details.js?v=47';
 export function headwear(head,s,mat,sphere,stroke){
  if(!s.hat||s.hat==='none')return;
  const bow=s.hat==='bow';
- const size=.25+.008*(s.hatSize??85),fit=bow?0:T.MathUtils.smoothstep(size,.70,.93);
+ const hood=['pilot','trailHood'].includes(s.hat),crown=s.hat==='festivalCrown';
+ const rawSize=s.hatSize??85;
+ const size=hood?.87+.0017*rawSize:.25+.008*rawSize;
+ const fit=bow?0:hood?1:T.MathUtils.smoothstep(size,.70,.93);
  const offset=((s.hatShift??50)-50)/50*(1-.84*fit)*.56;
  const tilt=-((s.hatTilt??50)-50)/50*(.55-.39*fit)-offset*.64;
  const start=head.children.length;
@@ -19,7 +23,7 @@ export function headwear(head,s,mat,sphere,stroke){
  }
  const knit=s.hat==='beanie',bucket=['bucket','wideBucket'].includes(s.hat),beret=s.hat==='beret';
  const low=s.hat==='lowCap',wide=s.hat==='wideBucket';
- const cap=s.hat==='cap'||low;
+ const cap=['cap','cordCap','plaidCap'].includes(s.hat)||low;
  const cloth=mat(s.hatTint),trim=mat('#fff0ce');
  // Tuck the crown into the hat in head coordinates. Leave the fringe below the rim.
  for(const m of head.children){
@@ -36,11 +40,13 @@ export function headwear(head,s,mat,sphere,stroke){
   }
   m.geometry.computeVertexNormals();m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere()
  }
- function lathe(name,profile,color){
-  const m=new T.Mesh(new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),64),color);
+ function lathe(name,profile,color,segments=64){
+  const m=new T.Mesh(new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),segments),color);
   m.name=name;m.scale.z=.706;head.add(m);return m
  }
- if(bow){
+ if(hood)knitHood(head,s,mat,sphere,stroke);
+ else if(crown)festivalCrown(head,s,mat,sphere,stroke);
+ else if(bow){
   const shade=mat(new T.Color(s.hatTint).multiplyScalar(.65));
   for(const dir of [-1,1]){
    const loop=sphere(head,'Ribbon loop',cloth,dir*.253,2.275,0,.274,.237,.138);
@@ -65,7 +71,7 @@ export function headwear(head,s,mat,sphere,stroke){
     [.89,2.49],[.845,2.56],[.76,2.60],[.53,2.64],[.29,2.65],[0,2.656]]
   :[[0,1.99],[.98,1.99],[1.02,2.05],[1.02,2.16],[.975,2.34],[.863,2.50],
     [.706,2.64],[.48,2.73],[.21,2.77],[0,2.775]];
- const crownMesh=lathe(bucket?'Soft bucket shell':'Hat crown',profile,cloth);
+ const crownMesh=lathe(bucket?'Soft bucket shell':'Hat crown',profile,cloth,cap?264:64);
  if(bucket){
   // Keep the crown and turned hem on the same surface. The soft brim dips
   // toward the front, with smaller waves where the fabric meets the hem.
@@ -143,10 +149,11 @@ export function headwear(head,s,mat,sphere,stroke){
   }
   const crown=low?2.545:2.71;
   sphere(head,'Covered button',cloth,0,crown,0,.057,.028,.042);
+  dressCap(head,s,profile,cloth,visor,mat,sphere,stroke);
   if(low){
    lathe('Lower band',[[.94,2.08],[.96,2.10],[.969,2.16],[.961,2.19]],brimMat);
    sphere(head,'Woven label',trim,-.22,2.285,.644,.09,.048,.021);
-  }else{
+  }else if(s.hat==='cap'){
    const badge=sphere(head,'Cap badge',trim,0,2.385,.637,.112,.109,.028);
    badge.rotation.x=-.20;
    sphere(head,'Badge accent',brimMat,0,2.385,.663,.035,.038,.009);

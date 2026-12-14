@@ -1,4 +1,4 @@
-import {product} from './gear46.js';
+import {product} from './gear47.js';
 import {personality} from './personality.js?v=37';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
@@ -14,7 +14,7 @@ import {footwearTile,footwearGroup,footwearGroups} from './footwear.js';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=46';
+import {readProject} from './project.js?v=47';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {gaits} from './gait.js?v=38';
@@ -23,11 +23,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=46';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=47';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=34';
-import {panels} from './options.js?v=46';
+import {panels} from './options.js?v=47';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -417,7 +417,8 @@ function start(){
     for(const {kind,key,label,values} of panels[active][2]){
       if(key==='hatSize'&&state.hat!=='none'){
         const fitRow=section(area,'Hat fit');
-        for(const [name,size,shift,tilt] of [['Mini',14,83,62],['Small',49,50,50],['Classic',85,50,50]]){
+        const hood=['pilot','trailHood'].includes(state.hat);
+        for(const [name,size,shift,tilt] of (hood?[['Fitted',85,50,50]]:[['Mini',14,83,62],['Small',49,50,50],['Classic',85,50,50]])){
           const btn=button(name,fitRow,()=>{Object.assign(state,{hatSize:size,hatLift:50,hatShift:shift,hatTilt:tilt});closeUp=true;shoeClose=false;controls();updateModel();setView(0);record()});
           btn.dataset.fit=name;btn.setAttribute('aria-pressed',state.hatLift===50&&state.hatSize===size&&state.hatShift===shift&&state.hatTilt===tilt);
         }
@@ -433,7 +434,7 @@ function start(){
       if(kind==='range'){
         const row=document.createElement('label'),val=document.createElement('output'),input=document.createElement('input');
         row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];if(['handSize','footSize','volume'].includes(key))input.max=70;
-        const display=v=>key==='hatSize'?Math.round(25+.8*v)+'%':key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
+        const display=v=>key==='hatSize'?Math.round((['pilot','trailHood'].includes(state.hat)?87+.17*v:25+.8*v))+'%':key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
         input.setAttribute('aria-label',label);val.textContent=display(state[key]);row.append(label,val,input);area.append(row);
         input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);
           if(key.startsWith('hat')){
