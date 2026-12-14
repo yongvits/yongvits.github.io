@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {shoeCatalog} from './footwear-catalog.js?v=48';
-export {footwearGroup,footwearGroups} from './footwear-catalog.js?v=48';
+import {shoeCatalog} from './footwear-catalog.js?v=49';
+export {footwearGroup,footwearGroups} from './footwear-catalog.js?v=49';
 
 export const footwear = {
  classic:'Original shoes',
@@ -43,10 +43,18 @@ const bootLip=.390;
 export function cuffY(id){
  if(id==='tallboot')return bootLip;
  if(id==='jordan')return .191;
+ if(id==='groveHigh')return .221;
  if(id==='samba')return .058;
  const spec=shoeCatalog[id]; return spec?spec[2][0]*.86:0;
 }
 const shoeProfiles={
+ groveHigh:[
+  [-.142,.001,.018,.004],[-.138,.043,.154,.003],[-.124,.076,.200,.002],[-.099,.087,.218,0],
+  [-.069,.095,.225,0],[-.030,.097,.225,0],[.001,.102,.202,0],[.033,.105,.167,0],
+  [.061,.112,.128,0],[.089,.119,.103,0],[.123,.123,.088,0],[.157,.116,.078,0],
+  [.183,.096,.067,.005],[.199,.065,.050,.008],[.208,.033,.027,.009],[.212,.002,-.009,.010]
+ ],
+
  jordan:[[-.147,.003,.053,.002],[-.140,.043,.094,.003],[-.124,.077,.186,.003],[-.095,.089,.190,0],[-.045,.096,.206,0],[-.010,.096,.219,0],[.015,.097,.190,0],[.043,.103,.121,0],[.075,.109,.074,0],[.100,.112,.059,.001],[.151,.107,.045,.005],[.190,.076,.028,.012],[.206,.035,.008,.020],[.213,.001,-.004,.024]],
  samba:[[-.152,.001,.032,.003],[-.140,.038,.057,.002],[-.111,.070,.071,0],[-.074,.082,.055,0],[-.035,.084,.053,0],[.015,.091,.067,0],[.071,.102,.048,.001],[.134,.104,.028,.004],[.178,.084,.015,.009],[.201,.048,.004,.014],[.213,.001,-.008,.020]],
  tallboot:[[-.143,.001,.015,.001],[-.132,.050,.070,0],[-.100,.079,.088,0],[-.060,.088,.087,0],[-.014,.091,.070,0],[.044,.096,.055,0],[.113,.103,.035,.001],[.160,.100,.027,.002],[.193,.067,.012,.005],[.208,.001,-.011,.012]]
@@ -88,11 +96,11 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
  const joint=side>0?'Foot_L':'Foot_R',shin='Shin_'+joint.at(-1);
  const grove=id==='groveHigh';
  const isJ=id==='jordan',isS=id==='samba',isB=id==='tallboot';
- const rows=spec?modelProfile(spec):shoeProfiles[id],profile=interpolator(rows),start=rows[0][0],end=rows.at(-1)[0];
+ const rows=grove?shoeProfiles[id]:spec?modelProfile(spec):shoeProfiles[id],profile=interpolator(rows),start=rows[0][0],end=rows.at(-1)[0];
  const footColor=state.shoeColor||spec?.[7]||(isS?'#221f22':isJ?'#282429':'#372827');
- const lengthScale=isB?1:1.23;
+ const lengthScale=isB?1:grove?1.13:1.23;
  // The ankle pivot remains at zero. All sewn parts use the same last.
- const ankleOffset=isB?0:isJ?.056:isS?.066:spec[2][1]>.13?.055:.064;
+ const ankleOffset=isB?0:grove?.062:isJ?.056:isS?.066:spec[2][1]>.13?.055:.064;
  const mats=new Map();
  const material=(color,roughness,vertexColors)=>{
   const key=[color,roughness,vertexColors].join();
@@ -118,18 +126,21 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
   const guard=h>.67+.075*Math.sin(u*13);
   const brandMark=sideMark&&pathContains(swoosh,u,.78-(y+.009)*5.6);
   if(pattern==='grove'){
-   const rim=.024+.024*Math.cos((u-.77)*11);
-   if(u>.69&&y<rim)return footColor;
-   if(u>.72&&lateral<.86&&y>.018)return '#fff2e2';
-   if(u>.60&&u<.78&&lateral<.58)return '#262934';
-   if(u<.39&&y>.103+.102*u)return '#31313d';
-   if(u>.26&&u<.64&&lateral>.55&&y>.009&&y<.098-.12*(u-.42)**2){
-    // Original seed motif embedded in a light quarter panel.
-    if(((u-.46)/.066)**2+((y-.05+.10*(u-.46))/.019)**2<1)return '#414958';
-    if(Math.abs(y-.091)<.003)return '#ded0bf';
-    return '#f7e9d6';
+   const toeEdge=.918-.117*Math.pow(lateral,1.7);
+   const toePanel=u>.70&&u<toeEdge&&y>.058;
+   const toeBinding=u>.665&&u<toeEdge+.023&&y>.052;
+   if(toePanel)return '#f6f2e9';
+   if(toeBinding)return '#232534';
+   if(u<.42&&y>.199-.018*u)return '#222533';
+   const foreEdge=.646-.38*Math.max(0,y-.05);
+   const rearEdge=.188+.66*Math.max(0,y-.055);
+   const edgeDistance=Math.min(u-rearEdge,foreEdge-u,(y+.012)*3,(.130-y)*3);
+   if(lateral>.49&&edgeDistance>0){
+    if(edgeDistance<.008)return '#d8cdbe';
+    return '#f3ece0';
    }
-   if(u>.42&&u<.71&&lateral<.55)return '#ece0cf';
+   if(lateral>.52&&Math.abs(y-.160-.035*Math.sin(u*4))<.0025&&u<.47)return '#ad532f';
+   if(u>.44&&u<.70&&lateral<.51)return '#e9e3d8';
    return footColor;
   }else if(pattern==='j2'){
    if(u<.26&&y<.045-.24*u)return accent;
@@ -325,7 +336,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
  function soleGeometry(){
   const N=108,p=[],idx=[],rgb=[],color=new T.Color(),tool=spec?.[5],accent=spec?.[8];const crepe=spec?.[9]??(isS?'#78513e':isB?'#231e22':'#eeede4');
   const outsole=spec?(['air','shark','wave','runner'].includes(tool)?accent:tool==='foxing'?'#654032':tool==='rib'?'#837465':'#5a514e'):(isJ?'#bc182b':isS?'#604031':'#181419');
-  const levels=[[-.068,.84],[-.066,1.001],[-.058,1.035],[-.049,1.044],[-.046,1.042],[-.031,1.040],[-.026,.971],[-.025,.60]];
+  const levels=grove?[[-.068,.93],[-.066,1.017],[-.061,1.045],[-.056,1.052],[-.051,1.051],[-.034,1.043],[-.029,1.025],[-.026,.91]]:[[-.068,.84],[-.066,1.001],[-.058,1.035],[-.049,1.044],[-.046,1.042],[-.031,1.040],[-.026,.971],[-.025,.60]];
   const plan=[];
   for(let i=0;i<=N;i++){
    const t=i/N,z=T.MathUtils.lerp(start,end,t),[rx,,spring]=profile(z);
@@ -343,14 +354,14 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
     const rib=tool==='rib'&&li>0?1+.025*Math.cos(u*193):1;
     p.push(x*width*rib+(z>0?.012*(z/end)**1.5:0)*side,y+spring+lift,z);
     const slot=j%6<2;
-    color.set(li<3?(grove?footColor:outsole):crepe);
+    color.set(li<(grove?2:3)?(grove?footColor:outsole):crepe);
     if(id==='j3'&&li>=4&&u<.76)color.set('#bc2032');
     if(id==='j4'&&li>=4&&u<.43)color.set('#1b1b25');
     if(id==='j4'&&u>.33&&u<.76&&li<=4)color.set('#bd2036');
     if(id==='j5'&&li>=4&&u<.53)color.set('#201f26');
     if(id==='cortez'&&li===4&&u<.75)color.set('#303c67');
     if(li===2&&slot)color.multiplyScalar(.8);
-    if(li===4&&!isS)color.multiplyScalar(.88);
+    if(li===4&&!isS&&!grove)color.multiplyScalar(.88);
     if(tool==='air'&&li>=2&&li<=5&&u>.045&&u<.34)color.set(accent);
     if(tool==='air'&&li===3&&u>.10&&u<.26)color.set('#a0b1b2');
     if(tool==='shark'&&li>=2&&li<=4&&u>.39&&u<.67&&Math.cos(u*53)>.08)color.set(accent);
@@ -381,11 +392,66 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
   return add(name,new T.TubeGeometry(path,Math.max(14,pts.length*2),r,8,false),color);
  }
  if(grove){
-  const padMat='#292a35';
-  const collar=new T.LatheGeometry([[.078,.137],[.090,.143],[.093,.160],[.091,.171],[.084,.178],[.068,.176],[.065,.167],[.067,.143]].map(([r,y])=>new T.Vector2(r,y)),48);
-  collar.scale(1,1,.76);collar.translate(0,0,-ankleOffset);
-  const shell=add('Padded ankle collar',collar,padMat,{rough:.84,bone:shin});
-  shell.userData.ankleBlend={foot:joint,shin,scale:k,height:.176*k};
+  const collarRows=[[.075,.175],[.086,.181],[.089,.194],[.090,.216],
+                    [.085,.231],[.075,.234],[.064,.226],[.063,.175]];
+  const collar=new T.LatheGeometry(collarRows.map(([r,y])=>new T.Vector2(r,y)),64);
+  const collarPos=collar.attributes.position;
+  for(let i=0;i<collarPos.count;i++){
+   const z=collarPos.getZ(i),y=collarPos.getY(i);
+   const dip=T.MathUtils.smoothstep(z,-.02,.07)*T.MathUtils.smoothstep(y,.178,.230)*.021;
+   collarPos.setY(i,y-dip);
+  }
+  const cuffDepth=.90;
+  collar.scale(1,1,cuffDepth);collar.translate(0,0,-ankleOffset);
+  collar.computeVertexNormals();
+  const cuff=add('Padded high-top collar',collar,'#252735',{rough:.85});
+  cuff.userData.ankleBlend={foot:joint,shin,scale:k,height:.206*k};
+
+  // The padded tongue bends up and back toward the ankle above the top lace.
+  const tongueShape=[
+   [.135,.096,.043],[.111,.118,.055],[.079,.147,.060],[.050,.178,.062],
+   [.021,.224,.060],[-.001,.270,.056],[-.011,.277,.046]
+  ];
+  const p=[],indices=[],sections=24;
+  for(const [z,y,radius] of tongueShape){
+   for(let j=0;j<=sections;j++){
+    const theta=j/sections*Math.PI*2;
+    p.push(radius*Math.cos(theta),y+.011*Math.sin(theta),z+.010*Math.sin(theta));
+   }
+  }
+  for(let i=0;i<tongueShape.length-1;i++)for(let j=0;j<sections;j++){
+   const a=i*(sections+1)+j,b=a+sections+1;
+   indices.push(a,b,a+1,b,b+1,a+1);
+  }
+  for(let j=1;j<sections-1;j++){
+   const end=(tongueShape.length-1)*(sections+1);
+   indices.push(0,j,j+1,end,end+j+1,end+j);
+  }
+  const tongue=new T.BufferGeometry();
+  tongue.setAttribute('position',new T.Float32BufferAttribute(p,3));tongue.setIndex(indices);
+  tongue.computeVertexNormals();
+  add('Padded tongue',tongue,'#eae5db',{rough:.84});
+  const patch=new T.SphereGeometry(1,24,14).scale(.034,.026,.006).rotateX(-.54);
+  patch.translate(0,.255,.009);
+  add('Tongue label',patch,footColor);
+  wire('Tongue embroidery',[[-.018,.250,.016],[0,.262,.019],[.018,.251,.016]],.0024,'#fff7e9');
+
+  for(const [z,y,radius] of tongueShape.slice(0,5)){
+   const span=radius*.95;
+   wire('Rounded lace',Array.from({length:17},(_,j)=>{
+    const t=j/8-1;
+    return [t*span,y+.009+.012*(1-t*t),z+.012+.007*(1-t*t)];
+   }),.0080,'#252735');
+  }
+  // Raised curved emblem on each outside quarter, fitted to the shoe surface.
+  const logoCurve=Array.from({length:21},(_,i)=>{
+   const t=i/20,z=T.MathUtils.lerp(.067,-.068,t),y=.033+.069*t*t;
+   const [r,hi,spring]=profile(z),lo=-.033+spring;
+   const rise=T.MathUtils.clamp(2*(y-lo)/(hi-lo)-1,-1,1);
+   const cos=Math.sqrt(1-signed(rise,1/.75)**2);
+   return [side*(r*signed(cos,.71)+.003)+(z>0?.012*(z/end)**1.5*side:0),y,z];
+  });
+  wire('Raised quarter trim',logoCurve,.007,'#252735');
  }
  if(isB){
   const rx=Math.max(.100,legRadius*sx/w+.017);
@@ -402,9 +468,9 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
   }
   const buckle=new T.BoxGeometry(.012,.037,.049,2,2,2);buckle.translate(side*rx*1.02,.337,-.007);add('Boot buckle',buckle,'#a97648',{bone:shin,rough:.35});
   const tongue=new T.BoxGeometry(.002,.023,.034);tongue.translate(side*rx*1.089,.337,-.007);add('Buckle inset',tongue,'#292023',{bone:shin});
- }else if(spec?.[10]!=='none'){
+ }else if(!grove&&spec?.[10]!=='none'){
   const style=spec?.[10],count=style==='high'?8:style==='mid'||style==='cord'?6:style==='three'?5:style==='padded'?5:style==='fat'?5:isJ?6:5;
-  const laceColor=grove?'#292b36':spec?(spec[6]==='knit'?'#9b8e7f':spec[6]==='patent'?'#252333':spec[6]==='jazz'||spec[6]==='canvas'?'#eeeae5':spec[7]):isJ?'#1b181d':'#434046';
+  const laceColor=spec?(spec[6]==='knit'?'#9b8e7f':spec[6]==='patent'?'#252333':spec[6]==='jazz'||spec[6]==='canvas'?'#eeeae5':spec[7]):isJ?'#1b181d':'#434046';
   const eyelet=spec?(style==='high'?'#b3aaa0':spec[8]):isJ?'#33282b':'#625b5c';
   // Invert the upper cross-section to keep each lace on the leather.
   function surface(x,z,lift=0){
@@ -416,8 +482,8 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
    return [x+offset,base+(top-base)*rise+lift,z];
   }
   const rowsCount=isJ?9:count;
-  const radius=grove?.0072:style==='fat'?.005:style==='cord'?.003:.0037;
-  const startZ=grove?.024:isJ?.010:.006,finishZ=grove?.139:isJ?.111:end*.60;
+  const radius=style==='fat'?.005:style==='cord'?.003:.0037;
+  const startZ=isJ?.010:.006,finishZ=isJ?.111:end*.60;
   // Space rows by surface distance, including the steep high-top tongue.
   const distances=[0];
   for(let i=1;i<=100;i++){
@@ -442,7 +508,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
     g.translate(...surface(dir*x,z,.0014));
     add('Eyelet',g,eyelet,{rough:.46});
    }
-   for(let i=1;!grove&&i<rows.length;i++){
+   for(let i=1;i<rows.length;i++){
     const a=rows[i-1],b=rows[i];
     const points=Array.from({length:15},(_,j)=>{
      const t=j/14;
@@ -455,14 +521,8 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
     wire('Cross lace',points,radius,isJ?'#353035':laceColor);
    }
   }
-  if(grove){
-   for(const {x,z} of rows)wire('Padded lace',Array.from({length:13},(_,i)=>surface(x*(i/6-1),z,.004)),radius,laceColor);
-   const label=new T.SphereGeometry(1,20,12).scale(.033,.009,.020).rotateX(.62);
-   label.translate(...surface(0,.010,.003));
-   add('Woven tongue patch',label,footColor);
-  }
   const toe=rows.at(-1);
-  if(!grove)wire('Bottom lace',Array.from({length:17},(_,i)=>surface(toe.x*(i/8-1),toe.z,.003)),radius,laceColor);
+  wire('Bottom lace',Array.from({length:17},(_,i)=>surface(toe.x*(i/8-1),toe.z,.003)),radius,laceColor);
   if(isJ){
    const perforations=[];
    for(let row=0;row<4;row++){

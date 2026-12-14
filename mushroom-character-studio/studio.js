@@ -1,4 +1,4 @@
-import {product} from './gear48.js';
+import {product} from './gear49.js';
 import {personality} from './personality.js?v=37';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
@@ -10,11 +10,11 @@ import closet from './closet.js?v=32';
 const looks={...baseLooks,...closet};
 import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=thai4';
-import {footwearTile,footwearGroup,footwearGroups} from './footwear.js?v=48';
+import {footwearTile,footwearGroup,footwearGroups} from './footwear.js?v=49';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=48';
+import {readProject} from './project.js?v=49';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {gaits} from './gait.js?v=38';
@@ -23,11 +23,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=48';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=49';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js';
 import {hairGroups} from './hairstyles.js?v=34';
-import {panels} from './options.js?v=48';
+import {panels} from './options.js?v=49';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -77,8 +77,8 @@ function start(){
     const narrow=Math.max(1, .72/camera.aspect);
     const bodyHeight=bodyHeightScale(state),headScale=headSize(state);
     const top=vertical(1.45,dimensions(state))*bodyHeight+2.13*headScale;
-    camera.fov=shoeClose?9:32;camera.updateProjectionMatrix();
-    orbit.target.set(0,shoeClose?.22:closeUp?top-.96*headScale:top/2,0);
+    camera.fov=shoeClose?(state.footwear==='groveHigh'?10:9):32;camera.updateProjectionMatrix();
+    orbit.target.set(0,shoeClose?(state.footwear==='groveHigh'?.29:.22):closeUp?top-.96*headScale:top/2,0);
     const hatFocus=closeUp&&panels[active][0]==='Accessories'&&state.hat!=='none';
     if(hatFocus)orbit.target.y+=.13*headScale;
     const r=(hatFocus?5.75*headScale:shoeClose?4.25:closeUp?4.25*headScale:top*2.10)*narrow;
@@ -373,7 +373,7 @@ function start(){
         state.bottom='short';state.socks='crew';
         updateModel();controls();record();
       });
-      layerChoice(area,'Striped socks','socks',{off:'Bare',ankle:'Ankle',crew:'Crew',high:'High'},'sockColor','#fff1df');
+      layerChoice(area,'Striped socks','socks',{off:'Bare',ankle:'Ankle',crew:'Crew',high:'High'},'sockColor','#f2f4ff');
       if(state.socks&&state.socks!=='off'){
         const colors=section(area,'Stripe color'),picker=document.createElement('input');
         picker.type='color';picker.value=state.sockStripe||'#ce573b';picker.setAttribute('aria-label','Stripe color');
@@ -590,6 +590,10 @@ function start(){
               if(value in themes.Custom)setView(printSide==='print'?0:Math.PI);
             }
             const time=['footwear','bag'].includes(key)?(mixer.existingAction(clip)?.time??0):0;
+            if(key==='footwear'&&value==='groveHigh'&&state.footwear!==value&&separates(state.outfit)){
+              if(!state.bottom||state.bottom==='auto'||state.bottom==='full')state.bottom='short';
+              if(!state.socks||state.socks==='off')state.socks='crew';
+            }
             editFeature(key,value);controls();rebuild(time);
             if(key==='footwear')record();
             if(key==='hat'){closeUp=true;shoeClose=false;setView(value==='none'?0:.52)}

@@ -1,6 +1,6 @@
 import {headwear,carry} from './accessories.js?v=47';
 import {sculpt} from './sculpture.js?v=34';
-import {makeFootwear,cuffY} from './footwear.js?v=48';
+import {makeFootwear,cuffY} from './footwear.js?v=49';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk} from './blend.js';
 import {dressSpirit} from './yokai.js?v=studio20';
@@ -172,10 +172,10 @@ export function character(state) {
       }
     }
     if(state.footwear==='groveHigh'&&state.socks&&state.socks!=='off'&&(visibleCut||shortLegs||state.skirtCut)){
-      const cuffBase=sole+.121*footScale;
-      const toeClearance=sole+.195*footScale;
+      const cuffBase=sole+.151*footScale;
+      const toeClearance=sole+.226*footScale;
       const topLimit=Math.min(visibleCut?hemY*sy:y(shortLegs?.43:.39)*sy,y(.41)*sy);
-      const height={ankle:.036,crew:.087,high:.142}[state.socks]*footScale;
+      const height={ankle:.036,crew:.114,high:.166}[state.socks]*footScale;
       const top=Math.min(toeClearance+height,topLimit-.008);
       if(top>toeClearance+.012){
         const bottom=cuffBase/sy,cuffTop=top/sy;
@@ -192,10 +192,10 @@ export function character(state) {
           cuffRows.map(h=>[radiusAt(h)+.0045/sx,h]).concat([[Math.max(.001,radiusAt(cuffTop)-.002),cuffTop]]),1.06);
         shell.position.x=side*hipCentre;
         const pos=shell.geometry.attributes.position,colors=[];
-        const yarn=new T.Color(state.sockColor||'#fff1df'),stripe=new T.Color(state.sockStripe||'#ce573b'),color=new T.Color();
+        const yarn=new T.Color(state.sockColor||'#f2f4ff'),stripe=new T.Color(state.sockStripe||'#ce573b'),color=new T.Color();
         for(let i=0;i<pos.count;i++){
           const h=pos.getY(i),dy=cuffTop-h;
-          const band=(dy>stripeWidth*1.3&&dy<stripeWidth*2.9)||(dy>stripeWidth*4.05&&dy<stripeWidth*5.1);
+          const band=dy>stripeWidth*1.8&&dy<stripeWidth*4.0;
           const angle=Math.atan2(pos.getX(i),pos.getZ(i)/1.06);
           color.copy(band?stripe:yarn).multiplyScalar(.90+.10*(1+Math.cos(24*angle))*.5);
           colors.push(color.r,color.g,color.b);
