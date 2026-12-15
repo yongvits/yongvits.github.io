@@ -1,4 +1,5 @@
-import {faceCamera,applyCameraMouth} from './face-camera.js?v=51.11motion';
+import {gestureNames,drawGestureHands,demoGestureBody} from './gesture-hands.js?v=51.12gestures';
+import {faceCamera,applyCameraMouth} from './face-camera.js?v=51.12gestures';
 import {applyUpperBody} from './upper-camera.js?v=51.11motion';
 import {microphone} from './microphone.js?v=51.8vowels';
 import {vowelTracker,vowels} from './visemes.js?v=51.8vowels';
@@ -27,18 +28,18 @@ export function personality(canvas){
  const speech=vowelTracker();
  const mic=microphone({update:micUI});
  const cameraButton=document.createElement('button'),centerButton=document.createElement('button');
- const cameraStatus=document.createElement('p'),bodyStatus=document.createElement('p');
- const cameraOptions={head:true,eyes:'independent',brows:true,mouth:true,arms:false,hands:false};
+ const cameraStatus=document.createElement('p'),bodyStatus=document.createElement('p'),gestureStatus=document.createElement('p');
+ const cameraOptions={head:true,eyes:'independent',brows:true,mouth:true,arms:false,hands:false,fingers:false};
  const faceSelected=()=>cameraOptions.head||cameraOptions.eyes!=='off'||cameraOptions.brows||cameraOptions.mouth;
- const bodySelected=()=>cameraOptions.arms||cameraOptions.hands;
- let cameraPhase='off',frameBody=()=>{};
+ const bodySelected=()=>cameraOptions.arms||cameraOptions.hands||cameraOptions.fingers;
+ let cameraPhase='off',frameBody=()=>{},demo='',demoSelect=null,demoUntil=0;
  cameraButton.type=centerButton.type='button';centerButton.textContent='Recenter face';
- for(const status of [cameraStatus,bodyStatus])status.setAttribute('role','status');
+ for(const status of [cameraStatus,bodyStatus,gestureStatus])status.setAttribute('role','status');
  function cameraButtons(){
   cameraButton.disabled=cameraPhase==='off'&&!faceSelected()&&!bodySelected();
   centerButton.hidden=cameraPhase!=='on'||!faceSelected();
  }
- function cameraUI(phase,message,upper=''){
+ function cameraUI(phase,message,upper='',gesture=''){
   micPaint=true;cameraPhase=phase;
   cameraButton.textContent=phase==='waiting'?'Cancel camera':phase==='on'?'Stop camera':'Start camera';
   cameraButton.setAttribute('aria-pressed',phase==='on');
@@ -47,17 +48,20 @@ export function personality(canvas){
   if(cameraStatus.textContent!==msg)cameraStatus.textContent=msg;
   if(bodyStatus.textContent!==upper)bodyStatus.textContent=upper;
   bodyStatus.hidden=!upper;
+  if(gestureStatus.textContent!==gesture)gestureStatus.textContent=gesture;
+  gestureStatus.hidden=!gesture;
  }
  cameraUI('off','Camera off.');
  const camera=faceCamera({update:cameraUI});
- function stopCamera(){if(camera.busy())camera.stop()}
+ function stopCamera(){if(camera.busy())camera.stop();demo='';if(demoSelect)demoSelect.value='';}
  function syncCamera(){
-  camera.configure({face:faceSelected(),arms:cameraOptions.arms,hands:cameraOptions.hands});
+  camera.configure({face:faceSelected(),arms:cameraOptions.arms,hands:cameraOptions.hands,fingers:cameraOptions.fingers});
   if(!faceSelected()&&!bodySelected())stopCamera();
   cameraButtons();micPaint=true;
  }
  cameraButton.onclick=()=>{
   if(camera.busy()){stopCamera();return}
+  demo='';if(demoSelect)demoSelect.value='';
   if(bodySelected())frameBody();
   void camera.start();
  };
@@ -127,17 +131,21 @@ export function personality(canvas){
   const cam=el('fieldset','',area);el('legend','Motion capture · Camera (beta)',cam);
   el('p','Choose what the camera controls. For arms and hands, step back until shoulders, elbows and hands fit in view.',cam);
   const modes=el('div','',cam);modes.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin:.65rem 0';
-  for(const [key,label] of [['head','Head'],['brows','Brows'],['mouth','Mouth'],['arms','Arms'],['hands','Hands / wrists']]){
+  for(const [key,label] of [['head','Head'],['brows','Brows'],['mouth','Mouth'],['arms','Arms'],['hands','Hands / wrists'],['fingers','Finger gestures']]){
    const l=el('label','',modes),input=el('input','',l);
    input.type='checkbox';input.checked=cameraOptions[key];l.append(' '+label);
    input.style.cssText='width:18px;height:18px;vertical-align:middle;accent-color:#186865';
-   input.onchange=()=>{cameraOptions[key]=input.checked;syncCamera();if(input.checked&&(key==='arms'||key==='hands'))frameBody()};
+   input.onchange=()=>{cameraOptions[key]=input.checked;syncCamera();if(input.checked&&(key==='arms'||key==='hands'||key==='fingers'))frameBody()};
   }
   const eyes=el('select','',el('label','Camera eyes ',cam));
   for(const [v,label] of [['off','Off'],['together','Blink together'],['independent','Track each eye']])eyes.add(new Option(label,v));
   eyes.value=cameraOptions.eyes;eyes.onchange=()=>{cameraOptions.eyes=eyes.value;syncCamera()};
-  el('p','When Mouth is on, the camera controls opening and closing; the mic can add vowel detail. Hand tracking moves the wrists, not individual fingers. Video stays on this device.',cam);
-  cam.append(cameraButton,centerButton,cameraStatus,bodyStatus);cameraButtons();
+  el('p','When Mouth is on, the camera controls opening and closing; the mic can add vowel detail. Hands / wrists tracks wrist motion. Finger gestures supports open palm, fist, peace sign and thumbs up. Video stays on this device.',cam);
+  cam.append(cameraButton,centerButton,cameraStatus,bodyStatus,gestureStatus);cameraButtons();
+  const preview=el('select','',el('label','Preview hand pose ',cam));demoSelect=preview;
+  preview.add(new Option('Off',''));
+  for(const [value,name] of Object.entries(gestureNames))preview.add(new Option(name,value));
+  preview.value=demo;preview.onchange=()=>{demo=preview.value;demoUntil=performance.now()+310;if(demo)frameBody();micPaint=true;change(false)};
   const b=el('fieldset','',area);el('legend','Lip sync · Live vowels (beta)',b);
   el('p','Try saying ah, eh, ee, oh, oo into the microphone. Shapes are estimated from sound. Nothing is recorded or uploaded.',b);
   b.append(micButton,micStatus);
@@ -191,7 +199,7 @@ export function personality(canvas){
   const spine=rig.skeleton.getBoneByName('Spine'),head=rig.skeleton.getBoneByName('HeadBone');
   const q=head.quaternion.clone(),r=spine.quaternion.clone(),y=spine.position.y;
   const sway=still&&o.idle?k:0;
-  let restoreBody;
+  let restoreBody,restoreHands;
   try{
    if(o.breath)spine.position.y+=.009*k*Math.sin(t*1.86);
    spine.rotateZ(.026*sway*Math.sin(t*1.37));
@@ -200,9 +208,10 @@ export function personality(canvas){
    head.rotateZ(roll*k*(1-blend));
    head.rotateY(.095*sway*Math.sin(t*.93)*(1-blend));
    if(blend){head.rotateY(face.yaw*blend);head.rotateX(face.pitch*blend);head.rotateZ(face.roll*blend)}
-   restoreBody=applyUpperBody(rig,face.body,cameraOptions);
+   restoreBody=demo?applyUpperBody(rig,demoGestureBody,{arms:true,hands:true}):applyUpperBody(rig,face.body,cameraOptions);
+   restoreHands=drawGestureHands(rig,demo?[null,demo]:cameraOptions.fingers?face.gestures:null,dt);
    paint(f)
-  }finally{restoreBody?.();head.quaternion.copy(q);spine.quaternion.copy(r);spine.position.y=y}
+  }finally{restoreHands?.();restoreBody?.();head.quaternion.copy(q);spine.quaternion.copy(r);spine.position.y=y}
  }
- return {panel,render,clear,stopMic,stopCamera,active:(ms,o=base)=>micPaint||camera.active()||mic.active()||!audio.paused||level>.001||o.breath||o.idle||o.track&&Math.abs(gaze-target)>.001||o.blink&&ms/1000>=next-.16}
+ return {panel,render,clear,stopMic,stopCamera,active:(ms,o=base)=>micPaint||Boolean(demo)&&ms<demoUntil||camera.active()||mic.active()||!audio.paused||level>.001||o.breath||o.idle||o.track&&Math.abs(gaze-target)>.001||o.blink&&ms/1000>=next-.16}
 }

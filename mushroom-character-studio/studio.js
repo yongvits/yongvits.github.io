@@ -1,5 +1,5 @@
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
-import {personality} from './personality.js?v=51.11motion';
+import {personality} from './personality.js?v=51.12gestures';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=34';

@@ -1,3 +1,4 @@
+import {gestureHold,readGestures,gestureNames} from './gesture-hands.js?v=51.12gestures';
 import {upperMeasurements,upperSmoother} from './upper-camera.js?v=51.11motion';
 // No frame leaves the browser; only the pinned MediaPipe SDK/model are downloaded.
 const sdk='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
@@ -20,6 +21,14 @@ async function loadPose(){
   baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'CPU'},
   runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.55,minPosePresenceConfidence:.55,
   minTrackingConfidence:.55,outputSegmentationMasks:false
+ });
+}
+async function loadGesture(){
+ const {GestureRecognizer,vision}=await assets();
+ return GestureRecognizer.createFromOptions(vision,{
+  baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',delegate:'CPU'},
+  runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.56,minHandPresenceConfidence:.56,
+  minTrackingConfidence:.54,cannedGesturesClassifierOptions:{categoryAllowlist:Object.keys(gestureNames),scoreThreshold:.57}
  });
 }
 async function loadTracker(){
@@ -74,42 +83,42 @@ export function applyCameraMouth(f,face,mic){
 export function faceCamera({
  capture=constraints=>navigator.mediaDevices.getUserMedia(constraints),
  supported=()=>Boolean(navigator.mediaDevices?.getUserMedia),
- createVideo=()=>document.createElement('video'),load=loadTracker,loadBody=loadPose,update=()=>{}
+ createVideo=()=>document.createElement('video'),load=loadTracker,loadBody=loadPose,loadHands=loadGesture,update=()=>{}
 }={}){
- let job=null,lift=0,last=0,wanted={face:true,arms:false,hands:false};
- const smooth=upperSmoother();
- const pose={...Object.fromEntries(motionKeys.map(k=>[k,0])),mix:0,body:smooth.body};
+ let job=null,lift=0,last=0,wanted={face:true,arms:false,hands:false,fingers:false};
+ const smooth=upperSmoother(),handHold=gestureHold(),models=['face','body','gesture'];
+ const pose={...Object.fromEntries(motionKeys.map(k=>[k,0])),mix:0,body:smooth.body,gestures:[null,null]};
  const stopTracks=s=>{for(const track of s?.getTracks()||[])track.stop()};
- const isWanted=k=>k==='face'?wanted.face:wanted.arms||wanted.hands;
- const states=j=>[j.faceMessage||'',j.bodyMessage||''];
+ const isWanted=k=>k==='face'?wanted.face:k==='body'?wanted.arms||wanted.hands:wanted.fingers;
+ const states=j=>models.map(k=>j[k+'Message']||'');
  const emit=j=>{if(job===j)update(j.ready?'on':'waiting',...states(j))};
  function set(j,key,message){
   const name=key+'Message';if(job===j&&j[name]!==message){j[name]=message;emit(j)}
  }
  function stop(message='Camera off.'){
-  const j=job;job=null;smooth.clear();
+  const j=job;job=null;smooth.clear();handHold.clear();
   if(j){
    stopTracks(j.stream);
    if(j.video){j.video.pause();j.video.srcObject=null}
-   for(const k of ['face','body'])try{j[k].tracker?.close()}catch{}
+   for(const k of models)try{j[k].tracker?.close()}catch{}
   }
-  update('off',message,'');
+  update('off',message,'','');
  }
  function ensure(j,key){
   const slot=j[key];
   if(!j.ready||!isWanted(key)||slot.tracker||slot.loading||slot.failed)return Promise.resolve();
   slot.loading=true;
-  set(j,key,key==='face'?'Loading face tracking…':'Loading arm and hand tracking…');
+  set(j,key,key==='face'?'Loading face tracking…':key==='body'?'Loading arm and hand tracking…':'Loading finger gestures…');
   const task=engineChain.then(async()=>{
    if(job!==j||!isWanted(key))return;
-   const tracker=await (key==='face'?load():loadBody());
+   const tracker=await (key==='face'?load():key==='body'?loadBody():loadHands());
    if(job!==j){tracker.close();return}
    slot.tracker=tracker;
-   if(isWanted(key))set(j,key,key==='face'?'Look straight at the camera and relax your face.':'Step back so the camera sees your shoulders, elbows and hands.');
+   if(isWanted(key))set(j,key,key==='face'?'Look straight at the camera and relax your face.':key==='body'?'Step back so the camera sees your shoulders, elbows and hands.':'Show one of the four hand gestures to the camera.');
   });
   engineChain=task.catch(()=>{});
   return task.catch(()=>{
-   if(job===j){slot.failed=true;set(j,key,key==='face'?'Face tracking could not load. Turn it off and on to retry.':'Arm and hand tracking could not load. Turn both off, then on to retry.')}
+   if(job===j){slot.failed=true;set(j,key,key==='face'?'Face tracking could not load. Turn it off and on to retry.':key==='body'?'Arm and hand tracking could not load. Turn both off, then on to retry.':'Finger gestures could not load. Turn the option off and on to retry.')}
   }).finally(()=>{
    slot.loading=false;
    if(job===j&&isWanted(key)&&!slot.tracker&&!slot.failed)void ensure(j,key);
@@ -119,14 +128,15 @@ export function faceCamera({
   const before=wanted;wanted={...wanted,...options};
   const j=job;
   if(!wanted.arms&&!wanted.hands)smooth.clear();
+  if(!wanted.fingers)handHold.clear();
   if(!j?.ready)return;
-  for(const [key,was] of [['face',before.face],['body',before.arms||before.hands]]){
+  for(const [key,was] of [['face',before.face],['body',before.arms||before.hands],['gesture',before.fingers]]){
    if(!isWanted(key)){
     if(was){j[key].failed=false;set(j,key,'');if(key==='face'){j.face.target=null;j.face.seen=-Infinity}}
    }else if(!was){
     if(j[key].tracker){
      if(key==='face')recenter();
-     else set(j,key,'Step back so the camera sees your shoulders, elbows and hands.');
+     else set(j,key,key==='body'?'Step back so the camera sees your shoulders, elbows and hands.':'Show one of the four hand gestures to the camera.');
     }
     void ensure(j,key);
    }
@@ -136,7 +146,7 @@ export function faceCamera({
  async function start(){
   if(job)return;
   if(!supported()){update('off','Camera access is unavailable. Open the page directly in Safari or Chrome.','');return}
-  const j=job={ready:false,face:slot(),body:slot(),lastModel:'body',readyAt:0};
+  const j=job={ready:false,face:slot(),body:slot(),gesture:slot(),lastModel:'gesture',readyAt:0};
   set(j,'face','Allow access to your front camera.');
   try{
    const s=await capture({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:480},height:{ideal:360},frameRate:{ideal:24,max:30}}});
@@ -149,7 +159,7 @@ export function faceCamera({
    if(job!==j)return;
    j.ready=true;j.faceMessage='';emit(j);
    // Start face first so enabling arm controls does not interrupt the known face mode.
-   void ensure(j,'face');void ensure(j,'body');
+   void ensure(j,'face');void ensure(j,'body');void ensure(j,'gesture');
   }catch(e){
    if(job!==j)return;
    stop(['NotAllowedError','SecurityError'].includes(e?.name)?'Camera access was denied. Allow it in your browser and try again.':
@@ -176,16 +186,24 @@ export function faceCamera({
   const dt=last?clamp((now-last)/1000,0,.09):1/60;last=now;
   const j=job;
   if(j?.ready&&now>=j.readyAt&&j.video.readyState>=2){
-   const candidates=(j.lastModel==='face'?['body','face']:['face','body']);
+   const pivot=models.indexOf(j.lastModel)+1;
+   const candidates=models.slice(pivot).concat(models.slice(0,pivot));
    const key=candidates.find(k=>isWanted(k)&&j[k].tracker&&now>=j[k].next&&j.video.currentTime!==j[k].videoTime);
    if(key){
     const s=j[key];s.videoTime=j.video.currentTime;j.lastModel=key;
     try{
-     const t=performance.now(),result=s.tracker.detectForVideo(j.video,now),cost=performance.now()-t;
-     s.next=now+Math.max(key==='face'?53:83,cost*2.6);
+     const t=performance.now();
+     const result=key==='gesture'?s.tracker.recognizeForVideo(j.video,now):s.tracker.detectForVideo(j.video,now),cost=performance.now()-t;
+     s.next=now+Math.max(key==='face'?53:key==='body'?83:100,cost*2.6);
      j.readyAt=now+Math.max(12,cost*2.2);
      if(key==='face')faceFrame(j,result,now);
-     else{
+     else if(key==='gesture'){
+      const refs=now-(j.poseWristAt??-Infinity)<320?j.poseWrist:null;
+      handHold.ingest(readGestures(result,refs),now);
+      const active=handHold.read(now).filter(Boolean);
+      set(j,'gesture',active.length?'Gesture: '+active.map(k=>gestureNames[k]).join(' / '):'Show one of the four hand gestures to the camera.');
+     }else{
+      j.poseWristAt=now;j.poseWrist=[result.landmarks?.[0]?.[15],result.landmarks?.[0]?.[16]];
       const resultPose=upperMeasurements(result);
       const visible=resultPose.some(p=>wanted.arms&&(p.upper||p.fore)||wanted.hands&&p.hand);
       if(visible){smooth.ingest(resultPose,now);s.seen=now;set(j,'body','Arm and hand tracking active.')}
@@ -194,8 +212,8 @@ export function faceCamera({
     }catch{
      try{s.tracker.close()}catch{}
      s.tracker=null;s.failed=true;
-     if(key==='body')smooth.clear();else s.target=null;
-     set(j,key,key==='face'?'Face tracking stopped. Turn it off and on to retry.':'Arm and hand tracking stopped. Turn both off, then on to retry.');
+     if(key==='body')smooth.clear();else if(key==='gesture')handHold.clear();else s.target=null;
+     set(j,key,key==='face'?'Face tracking stopped. Turn it off and on to retry.':key==='body'?'Arm and hand tracking stopped. Turn both off, then on to retry.':'Finger gestures stopped. Turn the option off and on to retry.');
     }
    }
   }
@@ -207,6 +225,7 @@ export function faceCamera({
    pose[k]+=(goal-pose[k])*(1-Math.exp(-dt*(k.startsWith('blink')?50:k==='jaw'||k==='round'?27:17)));
   }
   smooth.step(now,dt,k=>Boolean(j?.ready&&j.body.tracker&&(k==='hand'?wanted.hands:wanted.arms)));
+  pose.gestures=j?.gesture.tracker&&wanted.fingers?handHold.read(now):[null,null];
   return pose;
  }
  function recenter(){
