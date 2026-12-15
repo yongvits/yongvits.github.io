@@ -3,7 +3,7 @@ import {personality} from './personality.js?v=37';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=34';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=51.3ux';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=51.4body';
 import {fabrics,collection} from './fabric.js?v=32';
 import baseLooks from './looks.js?v=31';
 import closet from './closet.js?v=32';
@@ -62,7 +62,7 @@ function start(){
   const renderer=context ? new T.WebGLRenderer({canvas:layer,context,alpha:true}) : new SoftwareRenderer(layer);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.1,100);
-  const lab=gallery({...roundChibi,outfit:defaults.outfit}),portraitLights=lights();
+  const lab=gallery({...roundChibi,outfit:defaults.outfit},roundChibiDefaults),portraitLights=lights();
   scene.add(portraitLights);
   const orbit=new OrbitControls(camera,canvas);
   orbit.enablePan=true;
@@ -438,7 +438,7 @@ function start(){
     }
     const monster=state.outfit in themes.Kaiju;
     if(panels[active][0]==='Body'){
-      const box=section(area,'Body Lab · v33')
+      const box=section(area,'Body proportions')
       box.className='choices tile-grid'
       for(const name of Object.keys(shapes)){
         const b=button(name,box,()=>{
@@ -653,6 +653,7 @@ function start(){
               img.style.background='radial-gradient(ellipse,#fffdf6,#eee8dc)';
               gearTile(img,key,value,state);
             }else if(key==='face')lab.faceTile(img,value);
+            else if(key==='build')lab.bodyTile(img,value);
             else if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=gearTiles[key+'-'+value]||looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom?previews[value]:key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
             
             b.prepend(img);

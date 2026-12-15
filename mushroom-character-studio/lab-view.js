@@ -12,18 +12,21 @@ export function lights(){
  }
  return group;
 }
-export function gallery(face){
+export function gallery(face,bodyDefaults=defaults){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.29,1.29,1.29,-1.29,.01,30);
  camera.position.set(0,2.92,8);scene.add(lights());
  const cache=new Map(),queue=new Set();
  let renderer,canvas,frame;
- function render(hair,color,angles,settings={},faceCard=false){
+ function prepare(width,height){
   if(!renderer){
    canvas=document.createElement('canvas');
    const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
    renderer=context?new T.WebGLRenderer({canvas,context,alpha:true}):new Raster(canvas);
-   renderer.setSize(160,160,false);
   }
+  if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
+ }
+ function render(hair,color,angles,settings={},faceCard=false){
+  prepare(160,160);
   const bound=['fanKnot','orbitBuns','jetCrop','cloudPerm','ribbonWave'].includes(hair)?1.47:1.29;
   camera.top=camera.right=bound;camera.bottom=camera.left=-bound;camera.updateProjectionMatrix();
   const m=character({...defaults,...face,browColor:'#533332',shirt:'#227d76',...settings,hair,hairColor:color});
@@ -38,6 +41,19 @@ export function gallery(face){
   try{return angles.map(a=>{
    m.rotation.y=a;renderer.render(scene,camera);return canvas.toDataURL('image/webp',.82)
   })}finally{scene.remove(m);disposeCharacter(m)}
+ }
+ function renderBody(build){
+  prepare(180,130);
+  const m=character({...bodyDefaults,build});
+  const verticalHalf=2.40,horizontalHalf=verticalHalf*180/130;
+  camera.top=verticalHalf;camera.bottom=-verticalHalf;
+  camera.right=horizontalHalf;camera.left=-horizontalHalf;
+  camera.position.y=2.20;camera.updateProjectionMatrix();
+  scene.add(m);
+  try{
+   renderer.render(scene,camera);
+   return canvas.toDataURL('image/webp',.82);
+  }finally{scene.remove(m);disposeCharacter(m)}
  }
  function priority(img){
   const r=img.getBoundingClientRect();
@@ -54,8 +70,9 @@ export function gallery(face){
    queue.delete(img);
    if(!img.isConnected)continue;
    const hair=img.dataset.hair,shape=img.dataset.faceShape;
-   const id=shape?'face:'+shape:'hair:'+hair;
-   if(!cache.has(id))cache.set(id,shape
+   const build=img.dataset.bodyBuild;
+   const id=build?'body:'+build:shape?'face:'+shape:'hair:'+hair;
+   if(!cache.has(id))cache.set(id,build?renderBody(build):shape
     ?render('bald','#302432',[0],{face:shape,frames:'off',hat:'none',earStyle:'none',facialHair:'off',ink:null},true)[0]
     :render(hair,img.dataset.shade,[-.21])[0]);
    img.src=cache.get(id);observer.unobserve(img);break
@@ -81,6 +98,13 @@ export function gallery(face){
   const id='face:'+shape;
   if(cache.has(id))img.src=cache.get(id);else observer.observe(img);
  }
+ function bodyTile(img,build){
+  img.width=180;img.height=130;
+  img.style.cssText='aspect-ratio:18/13;object-fit:contain;background:#f1eadc;height:auto;border-radius:12px';
+  img.dataset.bodyBuild=build;
+  const id='body:'+build;
+  if(cache.has(id))img.src=cache.get(id);else observer.observe(img);
+ }
  function compare(color,styles=cuts,settings={}){
   const dialog=document.createElement('dialog');
   dialog.style.cssText='max-width:96vw;border-radius:18px;border:2px solid;color:#24243a;background:#fffaed;padding:12px';
@@ -98,5 +122,5 @@ export function gallery(face){
   function step(){if(!dialog.open||!rows.length)return;rows.shift()();requestAnimationFrame(step)}
   requestAnimationFrame(step);
  }
- return {tile,faceTile,compare,clear(){observer.disconnect();queue.clear();if(frame)cancelAnimationFrame(frame);frame=0}}
+ return {tile,faceTile,bodyTile,compare,clear(){observer.disconnect();queue.clear();if(frame)cancelAnimationFrame(frame);frame=0}}
 }
