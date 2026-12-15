@@ -1,5 +1,5 @@
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
-import {personality} from './personality.js?v=51.8vowels';
+import {personality} from './personality.js?v=51.9camera';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=34';
@@ -201,7 +201,7 @@ function start(){
     parent.append(b);return b;
   }
   function selectPanel(i){
-    if(panels[i][0]!=='Expressions')live.stopMic();
+    if(panels[i][0]!=='Expressions'){live.stopMic();live.stopCamera()}
     scrollByPanel.set(active,scroller().scrollTop);printSide='print';active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();scrollToPanel(scrollByPanel.get(i)??0);
   }
   const groups=[['Face',['Face','Eyes','Brows & mouth','Nose','Skin details','Expressions','Face Draw']],

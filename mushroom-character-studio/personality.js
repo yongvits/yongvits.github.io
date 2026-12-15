@@ -1,3 +1,4 @@
+import {faceCamera} from './face-camera.js?v=51.9camera';
 import {microphone} from './microphone.js?v=51.8vowels';
 import {vowelTracker,vowels} from './visemes.js?v=51.8vowels';
 // smile, eyelid, head roll, pitch, tempo, blink interval
@@ -24,13 +25,27 @@ export function personality(canvas){
  micUI('off','Microphone off.');
  const speech=vowelTracker();
  const mic=microphone({update:micUI});
+ const cameraButton=document.createElement('button'),centerButton=document.createElement('button'),cameraStatus=document.createElement('p');
+ cameraButton.type=centerButton.type='button';centerButton.textContent='Recenter';cameraStatus.setAttribute('role','status');
+ function cameraUI(phase,message){
+  micPaint=true;
+  cameraButton.textContent=phase==='waiting'?'Cancel camera':phase==='on'?'Stop camera':'Start camera';
+  cameraButton.setAttribute('aria-pressed',phase==='on');centerButton.hidden=phase!=='on';
+  cameraStatus.textContent=message;
+ }
+ cameraUI('off','Camera off.');
+ const camera=faceCamera({update:cameraUI});
+ function stopCamera(){if(camera.busy())camera.stop()}
+ cameraButton.onclick=()=>{if(camera.busy())stopCamera();else void camera.start()};
+ centerButton.onclick=()=>camera.recenter();
+
  function stopMic(){if(mic.busy())mic.stop()}
  micButton.onclick=()=>{
   if(mic.busy()){stopMic();return}
   audio.pause();level=0;speech.reset();void mic.start();
  };
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMic()});
- window.addEventListener('pagehide',stopMic);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMic();stopCamera()}});
+ window.addEventListener('pagehide',()=>{stopMic();stopCamera()});
  audio.controls=true;audio.style.width='100%';file.type='file';file.accept='audio/*';file.style.maxWidth='100%';
  file.onchange=()=>{
   const f=file.files[0];if(!f)return;
@@ -50,7 +65,7 @@ export function personality(canvas){
  };
  audio.onerror=()=>{if(audio.hasAttribute('src'))status.textContent='Cannot play this file. Try MP3 or WAV.'};
  function clear(){
-  stopMic();clearFile();
+  stopMic();stopCamera();clearFile();
  }
  function clearFile(){
   audio.pause();if(audio.src)URL.revokeObjectURL(audio.src);
@@ -89,6 +104,10 @@ export function personality(canvas){
   b.append(micButton,micStatus);
   el('p','Or play a local audio file. Live mouth motion is not included in GLB exports.',b);
   b.append(file,audio,status);const reset=el('button','Remove audio',b);reset.type='button';reset.onclick=()=>{clearFile();change(false)}
+  const cam=el('fieldset','',area);el('legend','Face tracking · Camera (beta)',cam);
+  el('p','Use the front camera for head motion and blinks. Lip sync still uses the mic separately. Video stays on this device.',cam);
+  cam.append(cameraButton,centerButton,cameraStatus);
+
  }
  function render(s,rig,still,paint){
   micPaint=false;
@@ -107,8 +126,10 @@ export function personality(canvas){
    volume=Math.min(1,Math.max(0,(Math.sqrt(power/samples.length)-.009)*7))
   }
   level+=(volume-level)*(1-Math.exp(-dt*(volume>level?35:14)));
+  const face=camera.frame(now*1000);
   const f={...s,livePreview:true};
-  f.Blink=Math.max(s.Blink||0,blink*100,lid*k);f.Smile=Math.max(s.Smile||0,smile*k);
+  const idleBlink=Math.max(s.Blink||0,blink*100,lid*k);
+  f.Blink=idleBlink*(1-face.mix)+100*face.blink*face.mix;f.Smile=Math.max(s.Smile||0,smile*k);
   if(o.track){f.LookLeft=Math.max(0,gaze)*100;f.LookRight=Math.max(0,-gaze)*100}
   if(listening){
    for(const key of ['Talk','A','E','I','O','U'])f[key]=0;
@@ -124,10 +145,13 @@ export function personality(canvas){
   try{
    if(o.breath)spine.position.y+=.009*k*Math.sin(t*1.86);
    spine.rotateZ(.026*sway*Math.sin(t*1.37));
-   head.rotateX(pitch*k+.025*sway*Math.sin(t*1.9));head.rotateZ(roll*k);
-   head.rotateY(.095*sway*Math.sin(t*.93));
+   const blend=face.mix;
+   head.rotateX((pitch*k+.025*sway*Math.sin(t*1.9))*(1-blend));
+   head.rotateZ(roll*k*(1-blend));
+   head.rotateY(.095*sway*Math.sin(t*.93)*(1-blend));
+   if(blend){head.rotateY(face.yaw*blend);head.rotateX(face.pitch*blend);head.rotateZ(face.roll*blend)}
    paint(f)
   }finally{head.quaternion.copy(q);spine.quaternion.copy(r);spine.position.y=y}
  }
- return {panel,render,clear,stopMic,active:(ms,o=base)=>micPaint||mic.active()||!audio.paused||level>.001||o.breath||o.idle||o.track&&Math.abs(gaze-target)>.001||o.blink&&ms/1000>=next-.16}
+ return {panel,render,clear,stopMic,stopCamera,active:(ms,o=base)=>micPaint||camera.active()||mic.active()||!audio.paused||level>.001||o.breath||o.idle||o.track&&Math.abs(gaze-target)>.001||o.blink&&ms/1000>=next-.16}
 }
