@@ -1,3 +1,4 @@
+import {upperMeasurements,upperSmoother} from './upper-camera.js?v=51.11motion';
 // No frame leaves the browser; only the pinned MediaPipe SDK/model are downloaded.
 const sdk='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
 const model='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
@@ -6,10 +7,23 @@ const unit=x=>clamp(x,0,1);
 const centerKeys=['pitch','yaw','roll','browL','browR'];
 const motionKeys=[...centerKeys,'blinkL','blinkR','jaw','round','smile','wide'];
 const freshCenter=()=>({pitch:0,yaw:0,roll:0,browL:0,browR:0});
-let engineChain=Promise.resolve();
+let engineChain=Promise.resolve(),assetsPromise;
+function assets(){
+ if(!assetsPromise)assetsPromise=import(sdk+'/vision_bundle.mjs').then(async kit=>({
+  ...kit,vision:await kit.FilesetResolver.forVisionTasks(sdk+'/wasm')
+ })).catch(e=>{assetsPromise=null;throw e});
+ return assetsPromise;
+}
+async function loadPose(){
+ const {PoseLandmarker,vision}=await assets();
+ return PoseLandmarker.createFromOptions(vision,{
+  baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'CPU'},
+  runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.55,minPosePresenceConfidence:.55,
+  minTrackingConfidence:.55,outputSegmentationMasks:false
+ });
+}
 async function loadTracker(){
- const {FaceLandmarker,FilesetResolver}=await import(sdk+'/vision_bundle.mjs');
- const vision=await FilesetResolver.forVisionTasks(sdk+'/wasm');
+ const {FaceLandmarker,vision}=await assets();
  return FaceLandmarker.createFromOptions(vision,{
   baseOptions:{modelAssetPath:model,delegate:'CPU'},
   runningMode:'VIDEO',numFaces:1,minFaceDetectionConfidence:.57,
@@ -60,27 +74,70 @@ export function applyCameraMouth(f,face,mic){
 export function faceCamera({
  capture=constraints=>navigator.mediaDevices.getUserMedia(constraints),
  supported=()=>Boolean(navigator.mediaDevices?.getUserMedia),
- createVideo=()=>document.createElement('video'),load=loadTracker,update=()=>{}
+ createVideo=()=>document.createElement('video'),load=loadTracker,loadBody=loadPose,update=()=>{}
 }={}){
- let job=null,lift=0,last=0;
- const pose={...Object.fromEntries(motionKeys.map(k=>[k,0])),mix:0};
+ let job=null,lift=0,last=0,wanted={face:true,arms:false,hands:false};
+ const smooth=upperSmoother();
+ const pose={...Object.fromEntries(motionKeys.map(k=>[k,0])),mix:0,body:smooth.body};
  const stopTracks=s=>{for(const track of s?.getTracks()||[])track.stop()};
- const set=(j,message)=>{if(job===j&&j.message!==message){j.message=message;update(j.ready?'on':'waiting',message)}};
+ const isWanted=k=>k==='face'?wanted.face:wanted.arms||wanted.hands;
+ const states=j=>[j.faceMessage||'',j.bodyMessage||''];
+ const emit=j=>{if(job===j)update(j.ready?'on':'waiting',...states(j))};
+ function set(j,key,message){
+  const name=key+'Message';if(job===j&&j[name]!==message){j[name]=message;emit(j)}
+ }
  function stop(message='Camera off.'){
-  const j=job;job=null;
+  const j=job;job=null;smooth.clear();
   if(j){
    stopTracks(j.stream);
    if(j.video){j.video.pause();j.video.srcObject=null}
-   try{j.tracker?.close()}catch{}
+   for(const k of ['face','body'])try{j[k].tracker?.close()}catch{}
   }
-  update('off',message);
+  update('off',message,'');
  }
+ function ensure(j,key){
+  const slot=j[key];
+  if(!j.ready||!isWanted(key)||slot.tracker||slot.loading||slot.failed)return Promise.resolve();
+  slot.loading=true;
+  set(j,key,key==='face'?'Loading face tracking…':'Loading arm and hand tracking…');
+  const task=engineChain.then(async()=>{
+   if(job!==j||!isWanted(key))return;
+   const tracker=await (key==='face'?load():loadBody());
+   if(job!==j){tracker.close();return}
+   slot.tracker=tracker;
+   if(isWanted(key))set(j,key,key==='face'?'Look straight at the camera and relax your face.':'Step back so the camera sees your shoulders, elbows and hands.');
+  });
+  engineChain=task.catch(()=>{});
+  return task.catch(()=>{
+   if(job===j){slot.failed=true;set(j,key,key==='face'?'Face tracking could not load. Turn it off and on to retry.':'Arm and hand tracking could not load. Turn both off, then on to retry.')}
+  }).finally(()=>{
+   slot.loading=false;
+   if(job===j&&isWanted(key)&&!slot.tracker&&!slot.failed)void ensure(j,key);
+  });
+ }
+ function configure(options){
+  const before=wanted;wanted={...wanted,...options};
+  const j=job;
+  if(!wanted.arms&&!wanted.hands)smooth.clear();
+  if(!j?.ready)return;
+  for(const [key,was] of [['face',before.face],['body',before.arms||before.hands]]){
+   if(!isWanted(key)){
+    if(was){j[key].failed=false;set(j,key,'');if(key==='face'){j.face.target=null;j.face.seen=-Infinity}}
+   }else if(!was){
+    if(j[key].tracker){
+     if(key==='face')recenter();
+     else set(j,key,'Step back so the camera sees your shoulders, elbows and hands.');
+    }
+    void ensure(j,key);
+   }
+  }
+ }
+ const slot=()=>({next:0,seen:-Infinity,videoTime:-1,center:freshCenter(),count:0,target:null,tracker:null});
  async function start(){
   if(job)return;
-  if(!supported()){update('off','Camera access is unavailable. Try opening this page directly in Safari or Chrome.');return}
-  const j=job={next:0,seen:-Infinity,videoTime:-1,center:freshCenter(),count:0,ready:false,target:null};
-  set(j,'Allow access to your front camera.');
-  let stage='camera';
+  if(!supported()){update('off','Camera access is unavailable. Open the page directly in Safari or Chrome.','');return}
+  const j=job={ready:false,face:slot(),body:slot(),lastModel:'body',readyAt:0};
+  set(j,'face','Allow access to your front camera.');
   try{
    const s=await capture({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:480},height:{ideal:360},frameRate:{ideal:24,max:30}}});
    if(job!==j){stopTracks(s);return}
@@ -90,66 +147,73 @@ export function faceCamera({
    const video=j.video=createVideo();video.muted=true;video.playsInline=true;video.autoplay=true;video.srcObject=s;
    await video.play();
    if(job!==j)return;
-   stage='tracker';
-   set(j,'Loading face tracking. First use may take a moment.');
-   const task=engineChain.then(async()=>{
-    if(job!==j)return;
-    const tracker=await load();
-    if(job!==j){tracker.close();return}
-    j.tracker=tracker;
-   });
-   engineChain=task.catch(()=>{});
-   await task;
-   if(job!==j)return;
-   j.ready=true;set(j,'Look straight at the camera and relax your face.');
+   j.ready=true;j.faceMessage='';emit(j);
+   // Start face first so enabling arm controls does not interrupt the known face mode.
+   void ensure(j,'face');void ensure(j,'body');
   }catch(e){
    if(job!==j)return;
-   stop(stage==='tracker'?'Could not load face tracking. Check your connection and try again.':
-    ['NotAllowedError','SecurityError'].includes(e?.name)?'Camera access was denied. Allow it in your browser and try again.':
+   stop(['NotAllowedError','SecurityError'].includes(e?.name)?'Camera access was denied. Allow it in your browser and try again.':
     e?.name==='NotFoundError'?'No camera was found.':'Could not start the camera. Try again.');
+  }
+ }
+ function faceFrame(j,result,now){
+  const f=faceMotion(result),s=j.face;
+  if(f){
+   s.seen=now;
+   if(s.count<5){for(const k of centerKeys)s.center[k]+=f[k]/5;s.count++}
+   if(s.count===5){
+    s.target={...f,pitch:clamp(f.pitch-s.center.pitch,-.40,.40),
+     yaw:clamp(f.yaw-s.center.yaw,-.64,.64),roll:clamp(f.roll-s.center.roll,-.43,.43),
+     browL:clamp((f.browL-s.center.browL)*2.25,-1,1),browR:clamp((f.browR-s.center.browR)*2.25,-1,1)};
+    set(j,'face','Face tracking active.');
+   }
+  }else if(now-s.seen>260){
+   if(s.count<5){s.center=freshCenter();s.count=0}
+   set(j,'face','No face found. Look toward the front camera.');
   }
  }
  function frame(now){
   const dt=last?clamp((now-last)/1000,0,.09):1/60;last=now;
   const j=job;
-  if(j?.ready&&now>=j.next&&j.video.readyState>=2&&j.video.currentTime!==j.videoTime){
-   j.videoTime=j.video.currentTime;
-   try{
-    const t=performance.now();
-    const f=faceMotion(j.tracker.detectForVideo(j.video,now));
-    // Do not run inference on every draw. Slow devices give rendering more time.
-    j.next=now+Math.max(55,(performance.now()-t)*3);
-    if(f){
-     j.seen=now;
-     if(j.count<5){
-      for(const k of centerKeys)j.center[k]+=f[k]/5;
-      j.count++;
+  if(j?.ready&&now>=j.readyAt&&j.video.readyState>=2){
+   const candidates=(j.lastModel==='face'?['body','face']:['face','body']);
+   const key=candidates.find(k=>isWanted(k)&&j[k].tracker&&now>=j[k].next&&j.video.currentTime!==j[k].videoTime);
+   if(key){
+    const s=j[key];s.videoTime=j.video.currentTime;j.lastModel=key;
+    try{
+     const t=performance.now(),result=s.tracker.detectForVideo(j.video,now),cost=performance.now()-t;
+     s.next=now+Math.max(key==='face'?53:83,cost*2.6);
+     j.readyAt=now+Math.max(12,cost*2.2);
+     if(key==='face')faceFrame(j,result,now);
+     else{
+      const resultPose=upperMeasurements(result);
+      const visible=resultPose.some(p=>wanted.arms&&(p.upper||p.fore)||wanted.hands&&p.hand);
+      if(visible){smooth.ingest(resultPose,now);s.seen=now;set(j,'body','Arm and hand tracking active.')}
+      else if(now-s.seen>280)set(j,'body','Keep shoulders, elbows and hands in view.');
      }
-     if(j.count===5){
-      j.target={pitch:clamp(f.pitch-j.center.pitch,-.40,.40),yaw:clamp(f.yaw-j.center.yaw,-.64,.64),roll:clamp(f.roll-j.center.roll,-.43,.43),
-       browL:clamp((f.browL-j.center.browL)*2.25,-1,1),browR:clamp((f.browR-j.center.browR)*2.25,-1,1),
-       blinkL:f.blinkL,blinkR:f.blinkR,jaw:f.jaw,round:f.round,smile:f.smile,wide:f.wide};
-      set(j,'Tracking. Try winking, lifting your brows, or moving your mouth.');
-     }
-    }else if(now-j.seen>220){
-     if(j.count<5){j.center=freshCenter();j.count=0}
-     set(j,'No face found. Look toward the front camera.');
+    }catch{
+     try{s.tracker.close()}catch{}
+     s.tracker=null;s.failed=true;
+     if(key==='body')smooth.clear();else s.target=null;
+     set(j,key,key==='face'?'Face tracking stopped. Turn it off and on to retry.':'Arm and hand tracking stopped. Turn both off, then on to retry.');
     }
-   }catch{stop('Face tracking stopped. Try starting the camera again.')}
+   }
   }
-  const found=Boolean(job===j&&j?.target&&now-j.seen<240);
+  const face=j?.face,found=Boolean(wanted.face&&face?.target&&now-face.seen<300);
   lift+=((found?1:0)-lift)*(1-Math.exp(-dt*(found?14:11)));
   pose.mix=lift<.001?0:lift;
   for(const k of motionKeys){
-   const goal=found?j.target[k]:0;
+   const goal=found?face.target[k]:0;
    pose[k]+=(goal-pose[k])*(1-Math.exp(-dt*(k.startsWith('blink')?50:k==='jaw'||k==='round'?27:17)));
   }
+  smooth.step(now,dt,k=>Boolean(j?.ready&&j.body.tracker&&(k==='hand'?wanted.hands:wanted.arms)));
   return pose;
  }
  function recenter(){
-  if(!job?.ready)return;
-  job.count=0;job.center=freshCenter();job.target=null;
-  set(job,'Look straight at the camera and relax your face.');
+  if(!job?.ready||!wanted.face)return;
+  Object.assign(job.face,{count:0,center:freshCenter(),target:null,seen:-Infinity});
+  set(job,'face','Look straight at the camera and relax your face.');
  }
- return {start,stop,frame,recenter,busy:()=>Boolean(job),active:()=>Boolean(job?.ready)||pose.mix>.002};
+ return {start,stop,frame,recenter,configure,busy:()=>Boolean(job),active:()=>Boolean(job?.ready)||pose.mix>.002||
+  pose.body.some(p=>p.upper.weight>.002||p.fore.weight>.002||p.hand.weight>.002)};
 }

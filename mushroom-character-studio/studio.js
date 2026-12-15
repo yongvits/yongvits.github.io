@@ -1,5 +1,5 @@
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
-import {personality} from './personality.js?v=51.10face';
+import {personality} from './personality.js?v=51.11motion';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=34';
@@ -400,7 +400,7 @@ function start(){
     if(panels[active][0]==='Face')faceTools(area);
     else {mode='';undo=null}
     if(panels[active][0]==='Expressions'){
-      live.panel(area,state,(save=true)=>{draw();if(save)record()});
+      live.panel(area,state,(save=true)=>{draw();if(save)record()},()=>{if(closeUp||shoeClose){closeUp=shoeClose=false;setView(orbit.getAzimuthalAngle());draw()}});
       const box=document.createElement('fieldset'),legend=document.createElement('legend'),row=document.createElement('div');
       legend.textContent='Blend Shapes';row.className='hair-filters';box.append(legend,row);area.append(box);
       for(const [key,label] of Object.entries(presets)){
