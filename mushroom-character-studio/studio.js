@@ -1,9 +1,9 @@
-import {gearTile,clearGearTiles} from './gear50.js';
+import {gearTile,clearGearTiles} from './gear50.js?v=51.3ux';
 import {personality} from './personality.js?v=37';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=34';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=51.2ux';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=51.3ux';
 import {fabrics,collection} from './fabric.js?v=32';
 import baseLooks from './looks.js?v=31';
 import closet from './closet.js?v=32';
@@ -649,7 +649,7 @@ function start(){
             Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
           });
           if(kind==='pick'){
-            const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=144;img.height=104;if((['hat','bag'].includes(key)&&value!=='none')||key==='footwear'){
+            const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.width=144;img.height=104;if((['hat','bag'].includes(key)&&value!=='none')||key==='footwear'){
               img.style.background='radial-gradient(ellipse,#fffdf6,#eee8dc)';
               gearTile(img,key,value,state);
             }else if(key==='face')lab.faceTile(img,value);

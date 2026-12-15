@@ -10,7 +10,7 @@ export function product(key,value,state){
   canvas=document.createElement('canvas');
   const context=canvas.getContext('webgl2',{antialias:true,alpha:true});
   renderer=context?new T.WebGLRenderer({canvas,context,alpha:true}):new SoftwareRenderer(canvas);
-  renderer.setSize(288,208,false);
+  renderer.setSize(180,130,false);
   scene.add(new T.HemisphereLight(0xfffafa,0xffe6de,1.9));
   for(const [x,y,z,k] of [[-3,5,4,2.1],[3,2,-4,2.4],[4,0,4,.5]]){
    const l=new T.DirectionalLight(0xffffff,k);l.position.set(x,y,z);scene.add(l)
@@ -32,7 +32,7 @@ export function product(key,value,state){
  const box=new T.Box3().setFromObject(item,true),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
  const r=.565*Math.max(size.x,size.y*288/208);
  camera.position.set(center.x,center.y,8);camera.left=-r;camera.right=r;camera.top=r*208/288;camera.bottom=-camera.top;camera.updateProjectionMatrix();
- try{renderer.render(scene,camera);const url=canvas.toDataURL();if(cache.size>=48)cache.delete(cache.keys().next().value);cache.set(id,url);return url}
+ try{renderer.render(scene,camera);const url=canvas.toDataURL('image/webp',.82);if(cache.size>=48)cache.delete(cache.keys().next().value);cache.set(id,url);return url}
  finally{scene.remove(item);disposeCharacter(item)}
 }
 
@@ -41,18 +41,18 @@ const pendingTiles=new WeakMap(),queue=new Set();
 let frame=0;
 const observer=new IntersectionObserver(entries=>{
  for(const entry of entries){
-  if(!entry.isIntersecting)continue;
-  observer.unobserve(entry.target);
-  queue.add(entry.target);
+  if(entry.isIntersecting)queue.add(entry.target);
+  else queue.delete(entry.target);
  }
  if(queue.size&&!frame)frame=requestAnimationFrame(renderNext);
-},{rootMargin:'120px'});
+},{rootMargin:'300px 0px'});
 function renderNext(){
  frame=0;
  for(const img of queue){
   queue.delete(img);
   const args=pendingTiles.get(img);
   if(!img.isConnected||!args)continue;
+  observer.unobserve(img);
   img.src=product(...args);
   break;
  }
