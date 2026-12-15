@@ -1,3 +1,4 @@
+import {microphone} from './microphone.js?v=51.7mic';
 // smile, eyelid, head roll, pitch, tempo, blink interval
 const moods={Neutral:[0,0,0,0,1,4],Shy:[24,10,.09,.08,.84,3],Cheerful:[82,0,-.065,-.04,1.28,3.7],Playful:[58,6,.12,-.03,1.44,2.9],Calm:[15,12,0,0,.7,5],Sleepy:[5,48,-.06,.12,.6,5.6]};
 const base={mood:'Neutral',strength:75,blink:true,track:false,breath:false,idle:false};
@@ -9,15 +10,33 @@ export function settings(src){
  return o
 }
 export function personality(canvas){
- let target=0,gaze=0,last=0,next=0,level=0,ctx,analyser,samples;
+ let target=0,gaze=0,last=0,next=0,level=0,ctx,analyser,samples,micPaint=false;
  const audio=document.createElement('audio'),file=document.createElement('input'),status=document.createElement('p');
+ const micButton=document.createElement('button'),micStatus=document.createElement('p');
+ micButton.type='button';micStatus.setAttribute('role','status');
+ function micUI(phase,message){
+  micPaint=true;
+  micButton.textContent=phase==='waiting'?'Cancel mic':phase==='on'?'Stop mic':'Start mic';
+  micButton.setAttribute('aria-pressed',phase==='on');
+  micStatus.textContent=message;
+ }
+ micUI('off','Microphone off.');
+ const mic=microphone({update:micUI});
+ function stopMic(){if(mic.busy())mic.stop()}
+ micButton.onclick=()=>{
+  if(mic.busy()){stopMic();return}
+  audio.pause();level=0;void mic.start();
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMic()});
+ window.addEventListener('pagehide',stopMic);
  audio.controls=true;audio.style.width='100%';file.type='file';file.accept='audio/*';file.style.maxWidth='100%';
  file.onchange=()=>{
   const f=file.files[0];if(!f)return;
-  audio.pause();if(audio.src)URL.revokeObjectURL(audio.src);
+  stopMic();audio.pause();if(audio.src)URL.revokeObjectURL(audio.src);
   audio.src=URL.createObjectURL(f);status.textContent='Press play to preview.'
  };
  audio.onplay=async()=>{
+  stopMic();level=0;
   try{
    if(!ctx){
     ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -29,6 +48,9 @@ export function personality(canvas){
  };
  audio.onerror=()=>{if(audio.hasAttribute('src'))status.textContent='Cannot play this file. Try MP3 or WAV.'};
  function clear(){
+  stopMic();clearFile();
+ }
+ function clearFile(){
   audio.pause();if(audio.src)URL.revokeObjectURL(audio.src);
   audio.removeAttribute('src');audio.load();file.value='';status.textContent='';level=0
  }
@@ -61,17 +83,22 @@ export function personality(canvas){
   }
   el('p','Move across the character to look left or right. Idle sway pauses during motion.');
   const b=el('fieldset','',area);el('legend','Lip sync · Audio level',b);
-  el('p','Choose an audio file to animate the jaw. Audio stays on this device and is excluded from saves and GLB.',b);
-  b.append(file,audio,status);const reset=el('button','Remove audio',b);reset.type='button';reset.onclick=()=>{clear();change(false)}
+  el('p','Talk into your microphone to move the mouth. Nothing is recorded or uploaded.',b);
+  b.append(micButton,micStatus);
+  el('p','Or play a local audio file. Live mouth motion is not included in GLB exports.',b);
+  b.append(file,audio,status);const reset=el('button','Remove audio',b);reset.type='button';reset.onclick=()=>{clearFile();change(false)}
  }
  function render(s,rig,still,paint){
+  micPaint=false;
   const now=performance.now()/1000,dt=Math.min(.12,now-last);last=now;
   const o=s.live||base,[smile,lid,roll,pitch,speed,interval]=moods[o.mood],k=o.strength/100,t=now*speed;
   if(now>next+.22)next=now+interval*(.65+.7*Math.random());
   const blink=o.blink?Math.max(0,1-Math.abs(now-next)/.14):0;
   gaze+=(target-gaze)*(1-Math.exp(-dt*12));
+  const listening=mic.active();
   let volume=0;
-  if(analyser&&!audio.paused){
+  if(listening)volume=Math.min(1,Math.max(0,(mic.rms()-.014)*12));
+  else if(analyser&&!audio.paused){
    analyser.getFloatTimeDomainData(samples);let power=0;
    for(const x of samples)power+=x*x;
    volume=Math.min(1,Math.max(0,(Math.sqrt(power/samples.length)-.009)*7))
@@ -80,7 +107,10 @@ export function personality(canvas){
   const f={...s,livePreview:true};
   f.Blink=Math.max(s.Blink||0,blink*100,lid*k);f.Smile=Math.max(s.Smile||0,smile*k);
   if(o.track){f.LookLeft=Math.max(0,gaze)*100;f.LookRight=Math.max(0,-gaze)*100}
-  if(level>.001)f.JawOpen=Math.max(s.JawOpen||0,level*100);
+  if(listening){
+   for(const key of ['Talk','A','E','I','O','U'])f[key]=0;
+   f.JawOpen=level*100;
+  }else if(level>.001)f.JawOpen=Math.max(s.JawOpen||0,level*100);
   const spine=rig.skeleton.getBoneByName('Spine'),head=rig.skeleton.getBoneByName('HeadBone');
   const q=head.quaternion.clone(),r=spine.quaternion.clone(),y=spine.position.y;
   const sway=still&&o.idle?k:0;
@@ -92,5 +122,5 @@ export function personality(canvas){
    paint(f)
   }finally{head.quaternion.copy(q);spine.quaternion.copy(r);spine.position.y=y}
  }
- return {panel,render,clear,active:(ms,o=base)=>!audio.paused||level>.001||o.breath||o.idle||o.track&&Math.abs(gaze-target)>.001||o.blink&&ms/1000>=next-.16}
+ return {panel,render,clear,stopMic,active:(ms,o=base)=>micPaint||mic.active()||!audio.paused||level>.001||o.breath||o.idle||o.track&&Math.abs(gaze-target)>.001||o.blink&&ms/1000>=next-.16}
 }
