@@ -3,7 +3,7 @@ import {personality} from './personality.js?v=37';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=34';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=51.4body';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=51.5body';
 import {fabrics,collection} from './fabric.js?v=32';
 import baseLooks from './looks.js?v=31';
 import closet from './closet.js?v=32';

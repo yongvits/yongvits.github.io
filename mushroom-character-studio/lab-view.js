@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {Raster} from './lab-raster.js';
 import {character,defaults,disposeCharacter} from './character33.js?v=50';
 export const cuts={sweep:'Side sweep',spikes:'Tokyo crop',bluntBob:'Blunt bob',lob:'Soft lob',sideBraid:'Side braid',curls:'Cloud curls'};
@@ -16,7 +17,7 @@ export function gallery(face,bodyDefaults=defaults){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.29,1.29,1.29,-1.29,.01,30);
  camera.position.set(0,2.92,8);scene.add(lights());
  const cache=new Map(),queue=new Set();
- let renderer,canvas,frame;
+ let renderer,bodyFallback,canvas,frame;
  function prepare(width,height){
   if(!renderer){
    canvas=document.createElement('canvas');
@@ -51,7 +52,8 @@ export function gallery(face,bodyDefaults=defaults){
   camera.position.y=2.20;camera.updateProjectionMatrix();
   scene.add(m);
   try{
-   renderer.render(scene,camera);
+   const bodyRenderer=renderer instanceof Raster?(bodyFallback??=new SoftwareRenderer(canvas)):renderer;
+   bodyRenderer.render(scene,camera);
    return canvas.toDataURL('image/webp',.82);
   }finally{scene.remove(m);disposeCharacter(m)}
  }
