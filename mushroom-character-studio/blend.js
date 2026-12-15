@@ -7,26 +7,46 @@ export function applyPreset(s,name){
  for(const k in controls)s[k]=k===name?100:0;
  s.expression=name;
 }
+const cameraKeys=['CameraClosed','CameraBrowUpMinus','CameraBrowUpPlus','CameraBrowDownMinus','CameraBrowDownPlus'];
 export function faceWeights(s,t,duration){
  const w={};for(const k in controls)w[k]=(s[k]||0)/100;
+ for(const k of cameraKeys)w[k]=s.livePreview?(s[k]||0)/100:0;
+ for(const k of ['CameraBlinkMinus','CameraBlinkPlus'])if(s.livePreview&&Number.isFinite(s[k]))w[k]=s[k]/100;
  const blink=s.livePreview?0:Math.min(1,Math.max(0,(.103-Math.abs(t-duration*.54))/.08));
  w.Blink+=blink*(1-w.Blink);
- const gaze=(w.LookLeft-w.LookRight)*(1-w.Blink);
+ const gaze=(w.LookLeft-w.LookRight)*(w.CameraBlinkMinus===undefined?1-w.Blink:1);
  w.LookLeft=Math.max(0,gaze);w.LookRight=Math.max(0,-gaze);
  const f=t/duration*5*Math.max(1,Math.round(duration/1.65));
  const syllable=Math.floor(f)%5;
  w[vowels[syllable]]+=w.Talk*Math.sin(Math.PI*f)**2;
- const sum=Math.max(1,vowels.reduce((n,v)=>n+w[v],w.JawOpen));
- for(const k of [...vowels,'JawOpen'])w[k]/=sum;
+ const sum=Math.max(1,vowels.reduce((n,v)=>n+w[v],w.JawOpen+w.CameraClosed));
+ for(const k of [...vowels,'JawOpen','CameraClosed'])w[k]/=sum;
  return w;
 }
 export function setFace(meshes,w){
- for(const m of meshes)for(const [key,i] of Object.entries(m.morphTargetDictionary))m.morphTargetInfluences[i]=w[key]||0;
+ for(const m of meshes){
+  const eye=m.userData.liveEyeSide;
+  const wink=eye===-1?w.CameraBlinkMinus:eye===1?w.CameraBlinkPlus:undefined;
+  for(const [key,i] of Object.entries(m.morphTargetDictionary))
+   m.morphTargetInfluences[i]=key==='Blink'&&wink!==undefined?wink:
+    wink!==undefined&&(key==='LookLeft'||key==='LookRight')?(w[key]||0)*(1-wink):w[key]||0;
+ }
 }
 function morph(mesh,key,fn){
  const g=mesh.geometry,p=g.attributes.position.clone();
  for(let i=0;i<p.count;i++)p.setXYZ(i,...fn(p.getX(i),p.getY(i),p.getZ(i),i));
  p.name=key;(g.morphAttributes.position??=[]).push(p);
+}
+export function browRig(meshes,side,depth){
+ const label=side<0?'Minus':'Plus';
+ for(const [i,m] of meshes.entries()){
+  m.name='Brow_'+label+'_'+i;
+  for(const [name,dy] of [['Up',.114],['Down',-.038]])morph(m,'CameraBrow'+name+label,(x,y,z)=>{
+   const inner=Math.max(0,1-Math.abs(x)/.65),Y=y+dy*(.92+.25*inner);
+   return [x,Y,z+depth(x,Y)-depth(x,y)];
+  });
+  m.updateMorphTargets();
+ }
 }
 export function gazeInk(mesh,depth){
  for(const sign of [-1,1])morph(mesh,sign<0?'LookRight':'LookLeft',(x,y,z)=>{
@@ -56,6 +76,10 @@ export function mouthRig(head,first,depth,width,cy,dark){
  const shapes={JawOpen:[.86,.095,.012],A:[.91,.111,.018],E:[1.12,.058,.042],I:[1.21,.029,.025],O:[.60,.092,0],U:[.43,.052,0]};
  for(const [index,m] of parts.entries()){
   m.name='Lip_'+index;
+  if(solid)morph(m,'CameraClosed',(x,y,z)=>{
+   const X=x*.98,Y=cy+(y-cy)*(index===0?.075:.02);
+   return [X,Y,depth(X,Y)+(index===0?.012:-.025)];
+  });
   const span=Math.min(.26,Math.max(.105,width));
   morph(m,'Smile',(x,y,z)=>{
    const X=x*1.09,Y=y+.056*Math.min(1,(x/size)**2);

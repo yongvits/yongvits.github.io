@@ -1,4 +1,4 @@
-import {faceWeights,setFace} from './blend.js?v=37';
+import {faceWeights,setFace} from './blend.js?v=51.10face';
 import {ground} from './ground.js?v=38';
 import {gaits,gaitFrame} from './gait.js?v=38';
 import * as T from 'three';
@@ -441,7 +441,7 @@ export function autoRig(root){
       updateFace(settings,0,length);
       for(const mesh of faceMeshes){
         const keys=Object.keys(mesh.morphTargetDictionary);
-        const values=weights.flatMap(w=>keys.map(k=>w[k]));
+        const values=weights.flatMap(w=>keys.map(k=>w[k]??0));
         tracks.push(new T.NumberKeyframeTrack(mesh.name+'.morphTargetInfluences',samples,values));
       }
     }

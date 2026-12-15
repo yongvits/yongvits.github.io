@@ -1,4 +1,4 @@
-import {faceCamera} from './face-camera.js?v=51.9camera';
+import {faceCamera,applyCameraMouth} from './face-camera.js?v=51.10face';
 import {microphone} from './microphone.js?v=51.8vowels';
 import {vowelTracker,vowels} from './visemes.js?v=51.8vowels';
 // smile, eyelid, head roll, pitch, tempo, blink interval
@@ -105,7 +105,7 @@ export function personality(canvas){
   el('p','Or play a local audio file. Live mouth motion is not included in GLB exports.',b);
   b.append(file,audio,status);const reset=el('button','Remove audio',b);reset.type='button';reset.onclick=()=>{clearFile();change(false)}
   const cam=el('fieldset','',area);el('legend','Face tracking · Camera (beta)',cam);
-  el('p','Use the front camera for head motion and blinks. Lip sync still uses the mic separately. Video stays on this device.',cam);
+  el('p','Move your head, wink, raise your brows, or shape your lips. The camera controls the mouth; the optional mic adds vowel detail. Video stays on this device.',cam);
   cam.append(cameraButton,centerButton,cameraStatus);
 
  }
@@ -129,7 +129,16 @@ export function personality(canvas){
   const face=camera.frame(now*1000);
   const f={...s,livePreview:true};
   const idleBlink=Math.max(s.Blink||0,blink*100,lid*k);
-  f.Blink=idleBlink*(1-face.mix)+100*face.blink*face.mix;f.Smile=Math.max(s.Smile||0,smile*k);
+  f.Blink=idleBlink;
+  if(face.mix){
+   f.CameraBlinkMinus=idleBlink*(1-face.mix)+100*face.blinkL*face.mix;
+   f.CameraBlinkPlus=idleBlink*(1-face.mix)+100*face.blinkR*face.mix;
+   for(const [side,value] of [['Minus',face.browL],['Plus',face.browR]]){
+    f['CameraBrowUp'+side]=Math.max(0,value)*100*face.mix;
+    f['CameraBrowDown'+side]=Math.max(0,-value)*100*face.mix;
+   }
+  }
+  f.Smile=Math.max(s.Smile||0,smile*k);
   if(o.track){f.LookLeft=Math.max(0,gaze)*100;f.LookRight=Math.max(0,-gaze)*100}
   if(listening){
    for(const key of ['Talk','A','E','I','O','U'])f[key]=0;
@@ -139,6 +148,7 @@ export function personality(canvas){
    for(let i=0;i<vowels.length;i++){shaped+=weights[i];f[vowels[i]]=drive*weights[i]*100}
    f.JawOpen=level*(1-.95*shaped)*100;
   }else if(level>.001)f.JawOpen=Math.max(s.JawOpen||0,level*100);
+  applyCameraMouth(f,face,listening);
   const spine=rig.skeleton.getBoneByName('Spine'),head=rig.skeleton.getBoneByName('HeadBone');
   const q=head.quaternion.clone(),r=spine.quaternion.clone(),y=spine.position.y;
   const sway=still&&o.idle?k:0;

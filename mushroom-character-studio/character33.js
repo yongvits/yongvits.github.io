@@ -2,7 +2,7 @@ import {headwear,carry} from './accessories.js?v=47';
 import {sculpt} from './sculpture.js?v=34';
 import {makeFootwear,cuffY} from './footwear.js?v=50';
 import {addLashes} from './lashes.js';
-import {controls,mouthRig,gazeInk} from './blend.js';
+import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=51.10face';
 import {dressSpirit} from './yokai.js?v=studio20';
 import {suit} from './kaiju.js?v=studio20';
 import {inkMesh} from './ink.js?v=32';
@@ -325,6 +325,7 @@ export function character(state) {
     addLashes(skull,skull.children.slice(firstEyeMesh),state,side,faceDepth,dark);
     const eyeBox=new T.Box3();
     for(const eye of skull.children.slice(firstEyeMesh)){
+      eye.userData.liveEyeSide=side;
       if(eye.name.startsWith('Ink_'))gazeInk(eye,faceDepth);
       eye.geometry.computeBoundingBox();
       eyeBox.union(eye.geometry.boundingBox);
@@ -396,6 +397,7 @@ export function character(state) {
     for(const [p,i,x,h,z] of points)p.setXYZ(i,x+move,h+lift,faceDepth(x+move,h+lift)+z);
     for(const part of patches){part.geometry.computeVertexNormals();part.geometry.computeBoundingBox()}
 
+    browRig(patches,side,faceDepth);
     fitFeatures(patches);
     for(let j=0;j<freckleCount;j++){
       const y=Math.min(1.247,eyeBox.min.y-.044)+.015*Math.sin(j*2)-.037*Math.floor(j/4);
