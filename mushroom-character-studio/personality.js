@@ -1,4 +1,5 @@
-import {microphone} from './microphone.js?v=51.7mic';
+import {microphone} from './microphone.js?v=51.8vowels';
+import {vowelTracker,vowels} from './visemes.js?v=51.8vowels';
 // smile, eyelid, head roll, pitch, tempo, blink interval
 const moods={Neutral:[0,0,0,0,1,4],Shy:[24,10,.09,.08,.84,3],Cheerful:[82,0,-.065,-.04,1.28,3.7],Playful:[58,6,.12,-.03,1.44,2.9],Calm:[15,12,0,0,.7,5],Sleepy:[5,48,-.06,.12,.6,5.6]};
 const base={mood:'Neutral',strength:75,blink:true,track:false,breath:false,idle:false};
@@ -21,11 +22,12 @@ export function personality(canvas){
   micStatus.textContent=message;
  }
  micUI('off','Microphone off.');
+ const speech=vowelTracker();
  const mic=microphone({update:micUI});
  function stopMic(){if(mic.busy())mic.stop()}
  micButton.onclick=()=>{
   if(mic.busy()){stopMic();return}
-  audio.pause();level=0;void mic.start();
+  audio.pause();level=0;speech.reset();void mic.start();
  };
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMic()});
  window.addEventListener('pagehide',stopMic);
@@ -82,8 +84,8 @@ export function personality(canvas){
    l.append(' '+label);a.onchange=()=>{o[k]=a.checked;commit()}
   }
   el('p','Move across the character to look left or right. Idle sway pauses during motion.');
-  const b=el('fieldset','',area);el('legend','Lip sync · Audio level',b);
-  el('p','Talk into your microphone to move the mouth. Nothing is recorded or uploaded.',b);
+  const b=el('fieldset','',area);el('legend','Lip sync · Live vowels (beta)',b);
+  el('p','Try saying ah, eh, ee, oh, oo into the microphone. Shapes are estimated from sound. Nothing is recorded or uploaded.',b);
   b.append(micButton,micStatus);
   el('p','Or play a local audio file. Live mouth motion is not included in GLB exports.',b);
   b.append(file,audio,status);const reset=el('button','Remove audio',b);reset.type='button';reset.onclick=()=>{clearFile();change(false)}
@@ -97,7 +99,8 @@ export function personality(canvas){
   gaze+=(target-gaze)*(1-Math.exp(-dt*12));
   const listening=mic.active();
   let volume=0;
-  if(listening)volume=Math.min(1,Math.max(0,(mic.rms()-.014)*12));
+  const frame=listening?mic.frame():null;
+  if(frame)volume=Math.min(1,Math.max(0,(frame.rms-.014)*12));
   else if(analyser&&!audio.paused){
    analyser.getFloatTimeDomainData(samples);let power=0;
    for(const x of samples)power+=x*x;
@@ -109,7 +112,11 @@ export function personality(canvas){
   if(o.track){f.LookLeft=Math.max(0,gaze)*100;f.LookRight=Math.max(0,-gaze)*100}
   if(listening){
    for(const key of ['Talk','A','E','I','O','U'])f[key]=0;
-   f.JawOpen=level*100;
+   const weights=speech.update(frame?.samples,frame?.sampleRate,volume,dt);
+   const drive=volume>.02?Math.min(1,level*1.65):Math.min(1,level*1.25);
+   let shaped=0;
+   for(let i=0;i<vowels.length;i++){shaped+=weights[i];f[vowels[i]]=drive*weights[i]*100}
+   f.JawOpen=level*(1-.95*shaped)*100;
   }else if(level>.001)f.JawOpen=Math.max(s.JawOpen||0,level*100);
   const spine=rig.skeleton.getBoneByName('Spine'),head=rig.skeleton.getBoneByName('HeadBone');
   const q=head.quaternion.clone(),r=spine.quaternion.clone(),y=spine.position.y;

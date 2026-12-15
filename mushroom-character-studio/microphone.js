@@ -1,4 +1,4 @@
-// Microphone level only; no output routing, recording, storage or transfer.
+// Local microphone analysis; no output routing, recording, storage or transfer.
 export function microphone({
  capture=constraints=>navigator.mediaDevices.getUserMedia(constraints),
  context=()=>new (window.AudioContext||window.webkitAudioContext)(),
@@ -14,7 +14,7 @@ export function microphone({
   if(job.ctx&&job.ctx.state!=='closed')Promise.resolve(job.ctx.close()).catch(()=>{});
  };
  function stop(message='Microphone off.'){
-  const job=session;session=null;dispose(job);
+  const job=session;session=null;current.samples=null;current.rms=0;dispose(job);
   update('off',message);
  }
  async function start(){
@@ -29,7 +29,7 @@ export function microphone({
    job.stream=await capture({audio:{echoCancellation:true,noiseSuppression:true},video:false});
    if(session!==job){dispose(job);return}
    job.source=job.ctx.createMediaStreamSource(job.stream);
-   job.analyser=job.ctx.createAnalyser();job.analyser.fftSize=1024;
+   job.analyser=job.ctx.createAnalyser();job.analyser.fftSize=job.ctx.sampleRate>64000?4096:2048;
    job.samples=new Float32Array(job.analyser.fftSize);
    job.source.connect(job.analyser);
    for(const track of job.stream.getAudioTracks())track.addEventListener('ended',()=>{
@@ -48,13 +48,16 @@ export function microphone({
     :'Could not start the microphone. Try again.');
   }
  }
- function rms(){
-  if(!session?.ready)return 0;
+ const current={rms:0,samples:null,sampleRate:0};
+ function frame(){
+  if(!session?.ready)return null;
   const {analyser,samples}=session;
   analyser.getFloatTimeDomainData(samples);
   let energy=0;
   for(const x of samples)energy+=x*x;
-  return Math.sqrt(energy/samples.length);
+  current.rms=Math.sqrt(energy/samples.length);
+  current.samples=samples;current.sampleRate=session.ctx.sampleRate;
+  return current;
  }
- return {start,stop,busy:()=>Boolean(session),active:()=>Boolean(session?.ready),rms};
+ return {start,stop,busy:()=>Boolean(session),active:()=>Boolean(session?.ready),frame};
 }
