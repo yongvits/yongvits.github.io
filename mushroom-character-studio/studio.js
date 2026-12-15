@@ -1,4 +1,4 @@
-import {gearTile,clearGearTiles} from './gear50.js?v=51.3ux';
+import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
 import {personality} from './personality.js?v=37';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
@@ -382,6 +382,12 @@ function start(){
       }
     }
   }
+  function syncHairOptions(area){
+    for(const row of area.querySelectorAll('[data-hair-setting]')){
+      const key=row.dataset.hairSetting;
+      row.style.display=state.hair==='bald'||(key==='hairLength'&&!hasLengths(state.hair))?'none':'';
+    }
+  }
   function controls(){
     syncNav();
     lab.clear();const area=byId('panel');clearGearTiles(area);area.replaceChildren();
@@ -409,6 +415,7 @@ function start(){
     if(panels[active][0]==='Footwear'&&state.outfit in themes.Kaiju){
       const hint=document.createElement('p');hint.textContent='Kaiju outfits keep their sculpted feet. Switch to a human outfit to preview shoes.';area.append(hint);return;
     }
+
     if(panels[active][0]==='Footwear'){
       const extra=document.createElement('div');extra.id='grove-options';area.append(extra);updateGrove(area);
     }
@@ -425,8 +432,10 @@ function start(){
       clear.disabled=state.freckles==='off'&&state.mole==='off'&&skinBlush(state)==='off';
     }
     const hairKeys=['ombre','blendStart','strandDetail','hairVolume','crownHeight','hairLength'];
-    if(panels[active][0]==='Hair'&&state.hair!=='bald'){
+    const hairPanel=panels[active][0]==='Hair';
+    if(hairPanel){
       const tools=section(area,'Hair Lab 2.0');
+      tools.parentElement.dataset.hairSetting='tools';
       button('Solid color',tools,()=>{state.ombre=0;controls();updateModel();record()});
       button('Front',tools,()=>setView(0));
       button('Side',tools,()=>setView(Math.PI/2));
@@ -469,8 +478,6 @@ function start(){
       if((key.startsWith('hat')&&key!=='hat'&&state.hat==='none')||(key==='bagTint'&&state.bag==='none'))continue;
       if(key==='pants'&&separates(state.outfit)&&state.bottom&&state.bottom!=='auto'&&!(state.outfit in themes['Food stalls']))continue;
       if(['handSize','footSize','volume'].includes(key)&&(!state.labBody||monster))continue;
-      if((hairKeys.includes(key)||key==='hairTip')&&state.hair==='bald')continue;
-      if(key==='hairLength'&&!hasLengths(state.hair))continue;
       if(key==='armLength'&&!(state.outfit in themes.Kaiju||state.outfit in themes.Yokai))continue;
       if(key.startsWith('yokai')&&!(state.outfit in themes.Yokai))continue;
       if(key.startsWith('monster')&&!(state.outfit in themes.Kaiju))continue;
@@ -488,6 +495,7 @@ function start(){
             if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()})
           }else rebuild();};
         if(hairKeys.includes(key)){
+          row.dataset.hairSetting=key;
           input.oninput=()=>{
             state[key]=+input.value;val.textContent=input.value;
             if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
@@ -501,6 +509,7 @@ function start(){
       }else{
         const group=document.createElement('fieldset'),legend=document.createElement('legend'),row=document.createElement('div');
         legend.textContent=label;group.append(legend,row);area.append(group);row.className=kind==='pick'?'choices tile-grid':'choices';
+        if(key==='hairTip')group.dataset.hairSetting=key;
         if(key==='footwear'){
           const filters=document.createElement('div');filters.className='hair-filters';
           filters.setAttribute('aria-label','Footwear collections');group.insertBefore(filters,row);
@@ -617,22 +626,31 @@ function start(){
               }
               if(value in themes.Custom)setView(printSide==='print'?0:Math.PI);
             }
-            const time=['footwear','bag'].includes(key)?(mixer.existingAction(clip)?.time??0):0;
+            const time=['hair','footwear','bag'].includes(key)?(mixer.existingAction(clip)?.time??0):0;
             if(key==='footwear'&&value==='groveHigh'&&state.footwear!==value&&separates(state.outfit)){
               if(!state.bottom||state.bottom==='auto'||state.bottom==='full')state.bottom='short';
               if(!state.socks||state.socks==='off')state.socks='crew';
             }
             const wasGrove=state.footwear==='groveHigh';
-            if(['footwear','hat','bag'].includes(key)&&state[key]===value)return;
+            const keepChoices=['hair','footwear','hat','bag'].includes(key);
+            if(keepChoices&&state[key]===value)return;
+            const movedLayout=key==='hair'||(key==='footwear'&&wasGrove!==(value==='groveHigh'));
+            const before=movedLayout?b.getBoundingClientRect().top:0;
             editFeature(key,value);
-            if(['footwear','hat','bag'].includes(key)){
+            if(keepChoices){
               for(const choice of area.querySelectorAll('button[data-key="'+key+'"]'))
                 choice.setAttribute('aria-pressed',choice.dataset.value===value);
+              if(key==='hair')syncHairOptions(area);
               if(key==='footwear'&&wasGrove!==(value==='groveHigh'))
                 updateGrove(area);
+              if(movedLayout){
+                const shift=b.getBoundingClientRect().top-before;
+                if(shift)scroller().scrollTop+=shift;
+              }
             }else controls();
+            if(keepChoices&&pending){cancelAnimationFrame(pending);pending=0;}
             rebuild(time);
-            if(key==='footwear')record();
+            if(key==='hair'||key==='footwear')record();
             if(key==='hat'){closeUp=true;shoeClose=false;setView(value==='none'?0:.52)}
             if(key==='bag'){
               // Turn toward the bag while retaining the user's current zoom.
@@ -663,6 +681,7 @@ function start(){
         }
       }
     }
+    if(hairPanel)syncHairOptions(area);
   }
   function refresh(){previous=null;editing=false;toolsIK.hidden=true;editPose.textContent='Edit pose · IK';editPose.setAttribute('aria-pressed','false');mode="";undo=null;controls();rebuild();}
   byId('frame').onclick=()=>{if(shoeClose){shoeClose=false;closeUp=false;}else closeUp=!closeUp;setView(orbit.getAzimuthalAngle());};

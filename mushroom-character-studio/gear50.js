@@ -5,7 +5,10 @@ import {makeFootwear} from './footwear.js?v=50';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 const cache=new Map(),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);
 let canvas,renderer;
+const cacheId=(key,value,state)=>[key,value,key==='hat'?state.hatTint:key==='footwear'?state.shoeColor:state.bagTint].join('/');
 export function product(key,value,state){
+ const id=cacheId(key,value,state);
+ if(cache.has(id))return cache.get(id);
  if(!canvas){
   canvas=document.createElement('canvas');
   const context=canvas.getContext('webgl2',{antialias:true,alpha:true});
@@ -16,8 +19,6 @@ export function product(key,value,state){
    const l=new T.DirectionalLight(0xffffff,k);l.position.set(x,y,z);scene.add(l)
   }
  }
- const id=[key,value,key==='hat'?state.hatTint:key==='footwear'?state.shoeColor:state.bagTint,state.earTint].join('/');
- if(cache.has(id))return cache.get(id);
  const item=new T.Group(),hat=key==='hat';
  if(hat)headwear(item,{hat:value,hatTint:state.hatTint},material,sphere,stroke);
  else if(key==='footwear')for(const side of [-1,1]){
@@ -44,11 +45,22 @@ const observer=new IntersectionObserver(entries=>{
   if(entry.isIntersecting)queue.add(entry.target);
   else queue.delete(entry.target);
  }
- if(queue.size&&!frame)frame=requestAnimationFrame(renderNext);
+ schedule();
 },{rootMargin:'300px 0px'});
+function schedule(){
+ if(queue.size&&!frame&&!document.hidden)frame=requestAnimationFrame(renderNext);
+}
+document.addEventListener('visibilitychange',schedule);
 function renderNext(){
  frame=0;
- for(const img of queue){
+ const priority=img=>{
+   const r=img.getBoundingClientRect();
+   if(r.bottom<0)return innerHeight-r.bottom;
+   if(r.top>innerHeight)return r.top;
+   return Math.max(0,r.top)*.01;
+ };
+ const ordered=[...queue].map(img=>[img,priority(img)]).sort((a,b)=>a[1]-b[1]);
+ for(const [img] of ordered){
   queue.delete(img);
   const args=pendingTiles.get(img);
   if(!img.isConnected||!args)continue;
@@ -56,9 +68,11 @@ function renderNext(){
   img.src=product(...args);
   break;
  }
- if(queue.size)frame=requestAnimationFrame(renderNext);
+ schedule();
 }
 export function gearTile(img,key,value,state){
+ const existing=cache.get(cacheId(key,value,state));
+ if(existing){img.src=existing;return;}
  pendingTiles.set(img,[key,value,{...state}]);
  observer.observe(img);
 }
