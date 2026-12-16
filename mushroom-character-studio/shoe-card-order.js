@@ -1,0 +1,1 @@
+export const shoeCardOrder=["classic", "jordan", "samba", "groveHigh", "j2", "j3", "j4", "j5", "j6", "j11", "j12", "chuck", "superstar", "corsair", "cortez", "oldskool", "checker", "stansmith", "airforce", "airmax", "dunk", "yeezy", "tallboot"];

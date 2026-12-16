@@ -47,3 +47,27 @@ header,.stage{border-bottom:2px solid #202945}
 #backupActions[hidden],#shareCharacter[hidden]{display:none} #savedList{min-width:0;width:100%} #fileStatus{font-weight:bold;color:#166761}
 [hidden]{display:none!important}#titleField,#chooseFace,#loadCharacter{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #9999ac;border-radius:10px}#chooseFace{background:#176966;color:white;font-weight:bold}#feedback,#cards small{display:block;margin:5px 0 12px;color:#535264}#cards{max-height:248px;overflow:auto;padding:6px 0}#cards button{width:100%;display:flex;align-items:center;text-align:left;gap:12px;margin:5px 0;overflow-wrap:anywhere}#cards img{width:64px;border-radius:9px;background:#e8f0f1}#cards small{margin:0}#shelf{padding:8px;background:#eee9db;border-radius:12px}
 .brand .release{background:#d8ebe6;color:#125958;font:700 13px/1.6 system-ui;letter-spacing:.02em;padding:1px 9px;border-radius:20px;white-space:nowrap}
+
+
+/* Footwear uses one pre-rendered atlas. The 3D viewport owns custom colors. */
+.footwear-panel{display:grid;gap:12px;min-width:0;margin:8px 0 18px;color:#263532}
+.shoe-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.shoe-heading h3{font-size:22px;line-height:1.16;letter-spacing:-.025em;margin:0}
+.shoe-selected{font-size:13px;color:#536862;margin:4px 0 0;overflow-wrap:anywhere}
+.shoe-heading .shoe-close-up,.shoe-options summary{background:#f3f6f0;border:1px solid #d3ddd4;border-radius:11px;font-size:13px;font-weight:650}
+.shoe-heading .shoe-close-up{white-space:nowrap;min-height:42px}
+.shoe-options summary{padding:9px 12px;cursor:pointer}
+.shoe-options[open] summary{margin-bottom:12px}
+.shoe-color-control{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.shoe-colors{margin:8px 0 12px;align-items:center}
+.shoe-colors .shoe-reset{margin-left:3px}
+.shoe-filters{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 5px;scrollbar-width:thin}
+.shoe-filters button{white-space:nowrap;flex:none;border-radius:24px;border-color:#d6dfd6;background:#fffdf8;font-size:13px;min-height:40px}
+.shoe-filters button[aria-pressed=true]{background:#255d54;color:#fff;border-color:#255d54}
+.shoe-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.shoe-grid button{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;overflow:hidden;text-align:left;padding:0;border:1px solid #dce2d9;border-radius:12px;background:#fffdf8;color:#263532}
+.shoe-grid button[aria-pressed=true]{border-color:#267062;box-shadow:0 0 0 1px #267062;background:#ebf3ed}
+.shoe-grid button[aria-pressed=true]::after{content:"✓";position:absolute;top:5px;right:5px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#255d54;color:#fff;font-size:11px}
+.shoe-card-image{display:block;width:100%;aspect-ratio:192/140;background-color:#edf1e9;background-image:url('./shoe-cards-v52.webp');background-size:600% 400%;background-repeat:no-repeat}
+.shoe-card-label{padding:6px 7px 8px;font-size:clamp(11px,2.8vw,13px);line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:365px){.shoe-grid{gap:6px}}

@@ -1,3 +1,4 @@
+import {footwearPanel} from './footwear-panel.js?v=52';
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
 import {personality} from './personality.js?v=51.12gestures';
 import gearTiles from './gear-tiles.js?v=44';
@@ -223,7 +224,7 @@ function start(){
     sub.hidden=groups[g][1].length===1;
     tabs.forEach((b,i)=>{b.hidden=groupOf(i)!==g;b.setAttribute('aria-pressed',i===active);});
   }
-  let printSide='print',hairFilter='all',theme='All',shoeGroup='All';
+  let printSide='print',hairFilter='all',theme='All';
   function editFeature(key,value){
     if(key==='hairTip'&&!state.ombre)state.ombre=85;
     if(state.ink)delete state.ink[key];
@@ -389,9 +390,57 @@ function start(){
       row.style.display=state.hair==='bald'||(key==='hairLength'&&!hasLengths(state.hair))?'none':'';
     }
   }
+  let shoePanel;
+  function showFootwear(area){
+    if(state.outfit in themes.Kaiju){
+      clearGearTiles(area);area.replaceChildren();
+      const hint=document.createElement('p');
+      hint.className='hint';
+      hint.textContent='Kaiju outfits keep their sculpted feet. Switch to a human outfit to preview shoes.';
+      area.append(hint);
+      return;
+    }
+    if(!shoePanel){
+      clearGearTiles(area);area.replaceChildren();
+      const fields=panels[active][2];
+      shoePanel=footwearPanel(area,{
+        names:fields.find(field=>field.key==='footwear').values,
+        colors:fields.find(field=>field.key==='shoeColor').values,
+        groups:footwearGroups,groupFor:footwearGroup,button,
+        onCloseUp(){shoeClose=true;closeUp=false;setView(.95);},
+        onColor(color){
+          if(color===state.shoeColor)return;
+          if(color)editFeature('shoeColor',color);else delete state.shoeColor;
+          shoePanel.sync(state.footwear,state.shoeColor);
+          updateModel();record();
+        },
+        onSelect(value){
+          if(state.footwear===value)return;
+          if(value==='groveHigh'&&separates(state.outfit)){
+            if(!state.bottom||state.bottom==='auto'||state.bottom==='full')state.bottom='short';
+            if(!state.socks||state.socks==='off')state.socks='crew';
+          }
+          editFeature('footwear',value);
+          shoePanel.sync(value,state.shoeColor);
+          updateGrove(area);
+          updateModel();record();
+        }
+      });
+    }else if(shoePanel.root.parentNode!==area){
+      clearGearTiles(area);area.replaceChildren(shoePanel.root);
+    }
+    shoePanel.sync(state.footwear,state.shoeColor);
+    updateGrove(area);
+  }
   function controls(){
     syncNav();
-    lab.clear();const area=byId('panel');clearGearTiles(area);area.replaceChildren();
+    lab.clear();
+    const area=byId('panel');
+    if(panels[active][0]==='Footwear'){
+      mode='';undo=null;
+      return showFootwear(area);
+    }
+    clearGearTiles(area);area.replaceChildren();
     if(panels[active][0]==='Accessories'){
       const row=section(area,'View accessories');
       for(const [title,angle] of [['Front',0],['Side',Math.PI/2],['Back',Math.PI]])button(title,row,()=>{shoeClose=false;setView(angle);draw()});
@@ -409,16 +458,6 @@ function start(){
         btn.setAttribute('aria-pressed',key===state.expression);
       }
       const hint=document.createElement('p');hint.textContent='Mix sliders on your current face. Base Face resets only these sliders. Talk cycles through vowels.';box.append(hint);
-    }
-    if(panels[active][0]==='Footwear'&&!shoeClose){
-      button('Shoe close-up',area,()=>{shoeClose=true;closeUp=false;setView(.95);controls();});
-    }
-    if(panels[active][0]==='Footwear'&&state.outfit in themes.Kaiju){
-      const hint=document.createElement('p');hint.textContent='Kaiju outfits keep their sculpted feet. Switch to a human outfit to preview shoes.';area.append(hint);return;
-    }
-
-    if(panels[active][0]==='Footwear'){
-      const extra=document.createElement('div');extra.id='grove-options';area.append(extra);updateGrove(area);
     }
     if(panels[active][0]==='Face Draw')return editor(area,state,()=>{rebuild(mixer.time);record()});
     if(panels[active][0]==='Skin details'){
@@ -511,14 +550,6 @@ function start(){
         const group=document.createElement('fieldset'),legend=document.createElement('legend'),row=document.createElement('div');
         legend.textContent=label;group.append(legend,row);area.append(group);row.className=kind==='pick'?'choices tile-grid':'choices';
         if(key==='hairTip')group.dataset.hairSetting=key;
-        if(key==='footwear'){
-          const filters=document.createElement('div');filters.className='hair-filters';
-          filters.setAttribute('aria-label','Footwear collections');group.insertBefore(filters,row);
-          for(const title of footwearGroups){
-            const filter=button(title,filters,()=>{shoeGroup=title;controls();});
-            filter.setAttribute('aria-pressed',shoeGroup===title);
-          }
-        }
         if(key==='hair'){
           const filters=document.createElement('div');filters.className='hair-filters';
           group.insertBefore(filters,row);
@@ -617,7 +648,6 @@ function start(){
         }
         const visible=key==='hair'?(hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.studio34,...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
         for(const [value,name] of Object.entries(visible)){
-          if(key==='footwear'&&shoeGroup!=='All'&&footwearGroup(value)!==shoeGroup)continue;
           if(key==='outfit'&&theme!=='All'&&!(value in themes[theme]))continue;
           const b=button(kind==='color'?'':key==='hair'?cuts[value]||name:name,row,()=>{
             if(key==='outfit'){
@@ -627,23 +657,16 @@ function start(){
               }
               if(value in themes.Custom)setView(printSide==='print'?0:Math.PI);
             }
-            const time=['hair','footwear','bag'].includes(key)?(mixer.existingAction(clip)?.time??0):0;
-            if(key==='footwear'&&value==='groveHigh'&&state.footwear!==value&&separates(state.outfit)){
-              if(!state.bottom||state.bottom==='auto'||state.bottom==='full')state.bottom='short';
-              if(!state.socks||state.socks==='off')state.socks='crew';
-            }
-            const wasGrove=state.footwear==='groveHigh';
-            const keepChoices=['hair','footwear','hat','bag'].includes(key);
+            const time=['hair','bag'].includes(key)?(mixer.existingAction(clip)?.time??0):0;
+            const keepChoices=['hair','hat','bag'].includes(key);
             if(keepChoices&&state[key]===value)return;
-            const movedLayout=key==='hair'||(key==='footwear'&&wasGrove!==(value==='groveHigh'));
+            const movedLayout=key==='hair';
             const before=movedLayout?b.getBoundingClientRect().top:0;
             editFeature(key,value);
             if(keepChoices){
               for(const choice of area.querySelectorAll('button[data-key="'+key+'"]'))
                 choice.setAttribute('aria-pressed',choice.dataset.value===value);
               if(key==='hair')syncHairOptions(area);
-              if(key==='footwear'&&wasGrove!==(value==='groveHigh'))
-                updateGrove(area);
               if(movedLayout){
                 const shift=b.getBoundingClientRect().top-before;
                 if(shift)scroller().scrollTop+=shift;
@@ -651,7 +674,7 @@ function start(){
             }else controls();
             if(keepChoices&&pending){cancelAnimationFrame(pending);pending=0;}
             rebuild(time);
-            if(key==='hair'||key==='footwear')record();
+            if(key==='hair')record();
             if(key==='hat'){closeUp=true;shoeClose=false;setView(value==='none'?0:.52)}
             if(key==='bag'){
               // Turn toward the bag while retaining the user's current zoom.
@@ -668,7 +691,7 @@ function start(){
             Array.from(buttons).find(item=>item.dataset.key===key&&item.dataset.value===value)?.focus({preventScroll:true});
           });
           if(kind==='pick'){
-            const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.width=144;img.height=104;if((['hat','bag'].includes(key)&&value!=='none')||key==='footwear'){
+            const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.width=144;img.height=104;if(['hat','bag'].includes(key)&&value!=='none'){
               img.style.background='radial-gradient(ellipse,#fffdf6,#eee8dc)';
               gearTile(img,key,value,state);
             }else if(key==='face')lab.faceTile(img,value);
@@ -1075,3 +1098,4 @@ try{start();}catch(error){
   byId('status').textContent='Unable to open the 3D view. Please try a browser with WebGL 2 support.';
   document.querySelectorAll('button').forEach(b=>b.disabled=true);console.error(error);
 }
+
