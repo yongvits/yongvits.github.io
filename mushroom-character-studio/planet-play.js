@@ -17,7 +17,8 @@ export function planetMotion(){
   function jump(){if(values.height<=.001&&vy<=0){vy=3.85;return true}return false}
   function step(x,z,run,dt){
     dt=clamp(dt,0,.055);
-    right.crossVectors(up,north).normalize();
+    // The follow camera looks toward north: its screen-right is north × up.
+    right.crossVectors(north,up).normalize();
     const magnitude=Math.min(1,Math.hypot(x,z));
     const speed=magnitude*(run?speedRun:speedWalk);
     values.speed+=(speed-values.speed)*(1-Math.exp(-15*dt));
@@ -213,16 +214,33 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     clear();cancelAnimationFrame(raf);last=0;
     if(!document.hidden&&!closed)raf=requestAnimationFrame(tick);
   },{signal});
-  for(const button of dialog.querySelectorAll('[data-direction]')){
+  // Use each pointer independently. A second touch while walking may not
+  // synthesize a click, even though its pointerdown is delivered.
+  function onPress(button,press){
     button.addEventListener('pointerdown',e=>{
-      if(e.button!==0)return;
-      e.preventDefault();canvas.focus({preventScroll:true});
-      pointers.set(e.pointerId,button.dataset.direction);button.setPointerCapture(e.pointerId);
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      e.preventDefault();
+      if(e.pointerType==='mouse')canvas.focus({preventScroll:true});
+      press(e);
     },{signal});
-    for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,e=>pointers.delete(e.pointerId),{signal});
   }
-  runButton.addEventListener('click',()=>{sprint=!sprint;runButton.setAttribute('aria-pressed',String(sprint));canvas.focus({preventScroll:true})},{signal});
-  jumpButton.addEventListener('click',()=>{motion.jump();canvas.focus({preventScroll:true})},{signal});
+  function releasePointer(e){pointers.delete(e.pointerId)}
+  for(const type of ['pointerup','pointercancel'])
+    window.addEventListener(type,releasePointer,{signal,capture:true});
+  for(const button of dialog.querySelectorAll('[data-direction]')){
+    onPress(button,e=>{
+      pointers.set(e.pointerId,button.dataset.direction);
+      button.setPointerCapture(e.pointerId);
+    });
+    button.addEventListener('lostpointercapture',releasePointer,{signal});
+  }
+  function gameAction(button,action){
+    onPress(button,action);
+    // Keyboard and assistive technology still activate the native button.
+    button.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType)action()},{signal});
+  }
+  gameAction(runButton,()=>{sprint=!sprint;runButton.setAttribute('aria-pressed',String(sprint))});
+  gameAction(jumpButton,()=>motion.jump());
   resetButton.addEventListener('click',()=>{clear();motion.reset();draw(1,true);canvas.focus({preventScroll:true})},{signal});
   zoomButton?.addEventListener('click',()=>{overview=!overview;zoomButton.setAttribute('aria-pressed',String(overview));canvas.focus({preventScroll:true})},{signal});
   finish.addEventListener('click',()=>dialog.close(),{signal});
