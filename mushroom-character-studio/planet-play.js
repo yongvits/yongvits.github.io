@@ -51,7 +51,12 @@ function makeWorld(scene){
   const land=mat('#90b772'),path=mat('#e5ca94'),grass=[mat('#79a967'),mat('#a7c47f'),mat('#6f9e63')];
   const bark=mat('#754d3c'),leaves=[mat('#4e8959'),mat('#6c9f65'),mat('#d2a761')];
   const ivory=mat('#fff1c7'),red=mat('#bb5947'),honey=mat('#d59145'),pink=mat('#d37c81'),stone=mat('#aaa7a0');
-  const mesh=(g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);return o};
+  const mesh=(g,m,x=0,y=0,z=0)=>{
+    // The Studio's CPU renderer expects indexed triangles, while Three's
+    // IcosahedronGeometry uses a flat non-indexed triangle list by default.
+    if(!g.index)g.setIndex(Array.from({length:g.getAttribute('position').count},(_,i)=>i));
+    const o=new T.Mesh(g,m);o.position.set(x,y,z);return o;
+  };
   const planet=mesh(new T.SphereGeometry(radius,40,24),land);scene.add(planet);
   const cone=new T.ConeGeometry(.38,.75,8),treeTop=new T.IcosahedronGeometry(.37,0);
   const trunk=new T.CylinderGeometry(.075,.13,.57,7),stem=new T.CylinderGeometry(.07,.105,.24,8);
@@ -102,7 +107,7 @@ function makeWorld(scene){
       const r=mesh(rock,i%2?stone:pink,0,.13,0);r.scale.set(1,.68,.85);g.add(r);
       const small=mesh(rock,stone,.25,.07,.05);small.scale.setScalar(.52);g.add(small);
     }
-    g.rotation.y=i*.83;
+    g.rotateY(i*.83);
   }
   // The first tree and two mushrooms frame the spawn without blocking the path.
   for(const [x,z,tint] of [[-.34,.2,red],[.26,.32,honey]]){
@@ -117,10 +122,11 @@ function makeWorld(scene){
 export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClose}){
   const canvas=dialog.querySelector('canvas'),status=dialog.querySelector('[data-play-status]');
   const runButton=dialog.querySelector('[data-play-run]'),jumpButton=dialog.querySelector('[data-play-jump]');
-  const finish=dialog.querySelector('[data-play-close]'),resetButton=dialog.querySelector('[data-play-reset]');
+  const finish=dialog.querySelector('[data-play-close]'),resetButton=dialog.querySelector('[data-play-reset]'),zoomButton=dialog.querySelector('[data-play-zoom]');
+  let overview=false;zoomButton?.setAttribute('aria-pressed','false');runButton.setAttribute('aria-pressed','false');
   const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
   const renderer=context?new T.WebGLRenderer({context,canvas,alpha:true}):new SoftwareRenderer(canvas);
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(46,1,.025,50),motion=planetMotion();
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(46,1,.025,100),motion=planetMotion();
   makeWorld(scene);
   const {model,rig}=makeAvatar();
   const frame=new T.Group(),holder=new T.Group(),basis=new T.Matrix4(),right=new T.Vector3(),desired=new T.Vector3(),target=new T.Vector3();
@@ -162,6 +168,12 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     shadow.scale.setScalar(1+p.height*.43);
     desired.copy(p.up).multiplyScalar(radius+2.65+p.height*.50).addScaledVector(p.north,-4.1);
     target.copy(p.up).multiplyScalar(radius+.57+p.height*.42).addScaledVector(p.north,.35);
+    if(overview){
+      const halfVertical=T.MathUtils.degToRad(camera.fov*.50);
+      const half=Math.min(halfVertical,Math.atan(Math.tan(halfVertical)*camera.aspect));
+      desired.copy(p.up).multiplyScalar(.78).addScaledVector(p.north,-.626).normalize().multiplyScalar((radius+1.4)/Math.sin(half)*1.06);
+      target.set(0,0,0);
+    }
     const blend=snap?1:1-Math.exp(-9*dt);
     camera.position.lerp(desired,blend);cameraAim.lerp(target,blend);
     camera.up.copy(p.up);camera.lookAt(cameraAim);
@@ -207,6 +219,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   runButton.addEventListener('click',()=>{sprint=!sprint;runButton.setAttribute('aria-pressed',String(sprint));canvas.focus()},{signal});
   jumpButton.addEventListener('click',()=>{motion.jump();canvas.focus()},{signal});
   resetButton.addEventListener('click',()=>{clear();motion.reset();draw(1,true);canvas.focus()},{signal});
+  zoomButton?.addEventListener('click',()=>{overview=!overview;zoomButton.setAttribute('aria-pressed',String(overview));canvas.focus()},{signal});
   finish.addEventListener('click',()=>dialog.close(),{signal});
   dialog.addEventListener('close',()=>{
     if(closed)return;closed=true;events.abort();resize.disconnect();cancelAnimationFrame(raf);
