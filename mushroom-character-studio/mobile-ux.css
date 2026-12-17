@@ -102,3 +102,19 @@ main .stage .view button{min-width:34px;padding-inline:7px}
   .stage-tools .avatar-video{max-width:56%}
 }
 @media(max-width:359px){.stage-tools button{font-size:11px;padding-inline:5px}}
+
+.phone-picker{display:none}
+@media(max-width:760px){
+  .customize-dock{position:sticky;z-index:3;top:calc(var(--studio-stage-height) + var(--studio-dock-height,60px));padding:3px 0 7px;background:var(--ux-paper);border-bottom:1px solid var(--ux-line)}
+  .customize-dock #categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;overflow:visible;border-radius:13px}
+  .customize-dock #categories button{padding:0 4px;min-height:44px;font-size:13px}
+  .customize-dock[data-group=face] #subcategories,#panel .desktop-hair-filters,#panel .shoe-filters{display:none}
+  .customize-dock #subcategories{gap:4px;padding:3px 0 0;overflow:visible}
+  .customize-dock #subcategories button{flex:1;min-width:0;padding:0 4px;min-height:44px;font-size:clamp(11px,3.4vw,14px)}
+  .phone-picker{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:3px 0 8px;font-size:13px;color:#3f5140;font-weight:720}
+  .customize-dock .face-picker{margin:3px 0 0}
+  .phone-picker select{font:600 16px/1.2 system-ui,sans-serif;min-height:44px;min-width:0;width:60%;padding:6px;border:1px solid #d3c9b5;border-radius:11px;color:#344e3b;background:#fffdf4}
+  .footwear-panel .shoe-heading{display:block}
+}
+.hair-tuning{margin:0 0 8px;padding:0 10px;border:1px solid #e7dcc7;border-radius:10px;background:#fffdf4}
+.hair-tuning summary{min-height:44px;align-content:center;cursor:pointer;font-size:14px;font-weight:700;color:#44583f}

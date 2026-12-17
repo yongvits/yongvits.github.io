@@ -1,6 +1,6 @@
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
-import {footwearPanel} from './footwear-panel.js?v=52';
+import {footwearPanel} from './footwear-panel.js?v=52.12mobile';
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
@@ -86,7 +86,7 @@ function start(){
   orbit.screenSpacePanning=true;
   orbit.touches={ONE:T.TOUCH.ROTATE,TWO:T.TOUCH.DOLLY_PAN};
   orbit.minPolarAngle=.22;orbit.maxPolarAngle=Math.PI*.78;
-  let closeUp=false,shoeClose=false;
+  let closeUp=false,shoeClose=false,workspace='studioCustomize';
   const hairView=()=>closeUp&&panels[active][0]==='Hair';
   const portrait=new T.OrthographicCamera(-1,1,1,-1,.01,100);
   let framing=1;
@@ -104,7 +104,7 @@ function start(){
       orbit.target.y=2.92+(top-(vertical(1.45,dimensions(roundChibiDefaults))*bodyHeightScale(roundChibiDefaults)+2.13*headSize(roundChibiDefaults)));
     }
     camera.position.set(Math.sin(angle)*r,orbit.target.y+(hairView()?0:shoeClose?.10:.14),Math.cos(angle)*r);orbit.update();draw();
-    byId('frame').textContent=(closeUp||shoeClose)?'Full body':'Face view';
+    byId('frame').textContent=(closeUp||shoeClose)?'Full body':panels[active][0]==='Footwear'&&workspace==='studioCustomize'?'Shoe view':'Face view';
   }
   orbit.minDistance=.4;orbit.maxDistance=17;
   let model,rig,mixer,clip,playing=false,frame,lastTime,playTestOpen=false;
@@ -255,31 +255,44 @@ function start(){
   }
   function selectPanel(i){
     if(panels[i][0]!=='Expressions'){void motionRecorder.stop();live.stopMic();live.stopCamera()}
-    scrollByPanel.set(active,scroller().scrollTop);printSide='print';active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();scrollToPanel(scrollByPanel.get(i)??0);
+    scrollByPanel.set(active,scroller().scrollTop);printSide='print';active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();if(phoneLayout.matches)alignStudioDock();else scrollToPanel(scrollByPanel.get(i)??0);
   }
+  const phoneLayout=matchMedia('(max-width:760px)');
+  const editDock=document.querySelector('.customize-dock');
+  const workspaceDock=document.querySelector('.studio-dock');
+  new ResizeObserver(()=>editDock.style.setProperty('--studio-dock-height',workspaceDock.getBoundingClientRect().height+'px')).observe(workspaceDock);
   const groups=[['Face',['Face','Eyes','Brows & mouth','Nose','Skin details','Expressions','Face Draw']],
     ['Hair',['Hair']],['Body',['Body']],['Outfit',['Clothing','Footwear','Accessories']]];
   const sub=document.createElement('div');sub.id='subcategories';sub.setAttribute('aria-label','Options');
-  byId('categories').after(sub);byId('categories').setAttribute('aria-label','Customize character');
+  const facePicker=document.createElement('label');facePicker.className='phone-picker face-picker';
+  const faceSelect=document.createElement('select');faceSelect.setAttribute('aria-label','Face tools');
+  facePicker.append('Face tools',faceSelect);
+  for(const [i,[title]] of panels.entries())if(groups[0][1].includes(title))faceSelect.add(new Option(title==='Face'?'Face shape':title,String(i)));
+  faceSelect.onchange=()=>selectPanel(Number(faceSelect.value));
+  editDock.append(sub,facePicker);byId('categories').setAttribute('aria-label','Customize character');
   const lastPanel=new Map();
   const groupOf=i=>groups.findIndex(([,names])=>names.includes(panels[i][0]));
   const topTabs=groups.map(([name,names],g)=>button(name,byId('categories'),()=>{
     if(groupOf(active)!==g)selectPanel(lastPanel.get(g)??panels.findIndex(([title])=>title===names[0]));
+    else if(phoneLayout.matches)alignStudioDock();
   }));
   const tabs=panels.map(([title],i)=>button(title,sub,()=>{if(active!==i)selectPanel(i)}));
   for(const [,names] of groups)for(const title of names){
     const i=panels.findIndex(([id])=>id===title);if(i>=0)sub.append(tabs[i]);
   }
   const scrollByPanel=new Map();
-  const scroller=()=>matchMedia('(max-width:760px)').matches?document.scrollingElement:document.querySelector('aside');
+  const scroller=()=>phoneLayout.matches?document.scrollingElement:document.querySelector('aside');
   function scrollToPanel(y){scroller().scrollTop=y;}
   function syncNav(){
     const g=groupOf(active);lastPanel.set(g,active);
     topTabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===g));
+    editDock.dataset.group=groups[g][0].toLowerCase();
     sub.hidden=groups[g][1].length===1;
+    facePicker.hidden=g!==0;
+    if(g===0)faceSelect.value=String(active);
     tabs.forEach((b,i)=>{b.hidden=groupOf(i)!==g;b.setAttribute('aria-pressed',i===active);});
   }
-  let printSide='print',hairFilter='all',theme='All',fitOpen=false;
+  let printSide='print',hairFilter='all',theme='All',fitOpen=false,hairTuningOpen=false;
   function editFeature(key,value){
     if(key==='hairTip'&&!state.ombre)state.ombre=85;
     if(state.ink)delete state.ink[key];
@@ -440,10 +453,20 @@ function start(){
     }
   }
   function syncHairOptions(area){
-    for(const row of area.querySelectorAll('[data-hair-setting]')){
+    const settings=[...area.querySelectorAll('[data-hair-setting]')];
+    for(const row of settings){
       const key=row.dataset.hairSetting;
-      row.style.display=state.hair==='bald'||(key==='hairLength'&&!hasLengths(state.hair))?'none':'';
+      row.hidden=state.hair==='bald'||(key==='hairLength'&&!hasLengths(state.hair));
     }
+    const grid=area.querySelector('button[data-key="hair"]')?.parentElement;
+    if(!grid)return;
+    const tuning=document.createElement('details');
+    tuning.className='hair-tuning';tuning.open=hairTuningOpen;
+    tuning.ontoggle=()=>{if(tuning.isConnected)hairTuningOpen=tuning.open;};
+    tuning.hidden=state.hair==='bald';
+    const label=document.createElement('summary');label.textContent='Hair shape & ombre';
+    tuning.append(label,...settings);
+    grid.before(tuning);
   }
   let shoePanel;
   function showFootwear(area){
@@ -462,7 +485,6 @@ function start(){
         names:fields.find(field=>field.key==='footwear').values,
         colors:fields.find(field=>field.key==='shoeColor').values,
         groups:footwearGroups,groupFor:footwearGroup,button,
-        onCloseUp(){shoeClose=true;closeUp=false;setView(.95);},
         onColor(color){
           if(color===state.shoeColor)return;
           if(color)editFeature('shoeColor',color);else delete state.shoeColor;
@@ -603,10 +625,18 @@ function start(){
         if(key==='hair'){
           const filters=document.createElement('div');filters.className='hair-filters';
           group.insertBefore(filters,row);
-          for(const [id,title] of Object.entries({all:'All',studio34:'New · 6',fringe:'Fringe 11',lab:'Hair Lab',thai:'Thai',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'})){
+          const collections={all:'All',studio34:'New cuts',fringe:'Fringes',lab:'Hair Lab',thai:'Thai',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'};
+          filters.classList.add('desktop-hair-filters');
+          for(const [id,title] of Object.entries(collections)){
             const filter=button(title,filters,()=>{hairFilter=id;controls();});
             filter.setAttribute('aria-pressed',hairFilter===id);
           }
+          const mobile=document.createElement('label');mobile.className='phone-picker hair-picker';
+          const select=document.createElement('select');select.setAttribute('aria-label','Hair collection');
+          for(const [id,title] of Object.entries(collections))select.add(new Option(title,id));
+          select.value=hairFilter;
+          select.onchange=()=>{hairFilter=select.value;controls();};
+          mobile.append('Hair collection',select);group.insertBefore(mobile,row);
         }
         if(key==='outfit'){
           const filters=document.createElement('div');filters.className='hair-filters wardrobe-themes';group.insertBefore(filters,row);
@@ -759,7 +789,13 @@ function start(){
     if(hairPanel)syncHairOptions(area);
   }
   function refresh(){previous=null;editing=false;toolsIK.hidden=true;editPose.textContent='Edit pose · IK';editPose.setAttribute('aria-pressed','false');mode="";undo=null;controls();rebuild();}
-  byId('frame').onclick=()=>{if(shoeClose){shoeClose=false;closeUp=false;}else closeUp=!closeUp;setView(orbit.getAzimuthalAngle());};
+  byId('frame').onclick=()=>{
+    if(panels[active][0]==='Footwear'&&workspace==='studioCustomize'){
+      shoeClose=!shoeClose;closeUp=false;setView(shoeClose?.95:orbit.getAzimuthalAngle());return;
+    }
+    if(shoeClose)closeUp=shoeClose=false;else closeUp=!closeUp;
+    setView(orbit.getAzimuthalAngle());
+  };
   byId('shuffle').onclick=()=>{
     
     delete state.blushOverride;delete state.ink;
@@ -918,7 +954,6 @@ function start(){
   };
   const photo=byId('photoStudio'),guide=byId('photoGuide');
   const workspaceTabs=[...document.querySelectorAll('[data-studio-mode]')];
-  let workspace='studioCustomize';
   function alignStudioDock(){
     const anchor=byId('studioDockAnchor'),stage=document.querySelector('main .stage');
     const inset=matchMedia('(max-width:760px)').matches?stage.getBoundingClientRect().height:0;
@@ -937,6 +972,8 @@ function start(){
       button.setAttribute('aria-pressed',selected);
       byId(button.dataset.studioMode).hidden=!selected;
     }
+    if(next==='studioMotion'){closeUp=shoeClose=false;setView(orbit.getAzimuthalAngle())}
+    else byId('frame').textContent=(closeUp||shoeClose)?'Full body':next==='studioCustomize'&&panels[active][0]==='Footwear'?'Shoe view':'Face view';
     alignStudioDock();
   };
 

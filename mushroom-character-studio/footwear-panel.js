@@ -1,7 +1,7 @@
 import {shoeCardOrder} from './shoe-card-order.js';
 const cardIndex=new Map(shoeCardOrder.map((id,index)=>[id,index]));
 
-export function footwearPanel(host,{names,groups,groupFor,colors,button,onSelect,onColor,onCloseUp}){
+export function footwearPanel(host,{names,groups,groupFor,colors,button,onSelect,onColor}){
  const root=document.createElement('section');
  root.className='footwear-panel';
  root.setAttribute('aria-label','Footwear options');
@@ -14,14 +14,20 @@ export function footwearPanel(host,{names,groups,groupFor,colors,button,onSelect
  selected.className='shoe-selected';
  selected.setAttribute('aria-live','polite');
  heading.append(title,selected);header.append(heading);
- button('Close-up',header,onCloseUp).className='shoe-close-up';
  const filters=document.createElement('div');
  filters.className='shoe-filters';
  filters.setAttribute('aria-label','Footwear collections');
+ const mobile=document.createElement('label');
+ mobile.className='phone-picker shoe-picker';
+ const select=document.createElement('select');select.setAttribute('aria-label','Shoe collection');
+ for(const group of groups)select.add(new Option(group,group));
+ select.onchange=()=>filter(select.value);
+ mobile.append('Shoe collection',select);
  const grid=document.createElement('div');
  grid.className='shoe-grid';
  const cards=new Map(),chips=new Map();
  function filter(group){
+  select.value=group;
   for(const [id,card] of cards)card.hidden=group!=='All'&&groupFor(id)!==group;
   for(const [id,chip] of chips)chip.setAttribute('aria-pressed',id===group);
  }
@@ -61,7 +67,7 @@ export function footwearPanel(host,{names,groups,groupFor,colors,button,onSelect
  button('Reset color',swatches,()=>onColor(undefined)).className='reset shoe-reset';
  const styling=document.createElement('div');styling.id='grove-options';
  options.append(summary,label,swatches,styling);
- root.append(header,options,filters,grid);
+ root.append(header,options,filters,mobile,grid);
  host.append(root);
  return {
   root,
