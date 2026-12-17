@@ -6,6 +6,8 @@
 #subcategories button[aria-pressed=true]{background:var(--ux-selected);color:var(--ux-accent);border-color:var(--ux-accent)}
 #subcategories[hidden],#subcategories button[hidden]{display:none}
 #panel{margin-block-start:12px;display:flex;flex-direction:column;min-width:0}
+/* A fieldset otherwise inherits the intrinsic width of a horizontal theme row. */
+main .studio-sidebar fieldset{min-inline-size:0}
 #grove-options{order:2}
 #panel button[data-key]:has(img){position:relative;border:1px solid var(--ux-line);box-shadow:none;border-radius:11px;background:var(--ux-white)}
 #panel button[data-key]:has(img)[aria-pressed=true]{border-color:var(--ux-accent);background:var(--ux-selected);outline:none}
@@ -118,3 +120,61 @@ main .stage .view button{min-width:34px;padding-inline:7px}
 }
 .hair-tuning{margin:0 0 8px;padding:0 10px;border:1px solid #e7dcc7;border-radius:10px;background:#fffdf4}
 .hair-tuning summary{min-height:44px;align-content:center;cursor:pointer;font-size:14px;font-weight:700;color:#44583f}
+
+/* Side-by-side studio on landscape tablets. Keep overflow inside the tool pane. */
+@media (min-width:761px) and (orientation:landscape) and (any-pointer:coarse){
+  main{
+    --tablet-work-height:calc(100dvh - 66px);
+    grid-template-columns:minmax(0,1.1fr) minmax(350px,1fr);
+    height:var(--tablet-work-height);
+  }
+  main .stage{
+    height:100%;
+    min-height:0;
+    min-width:0;
+  }
+  main .stage-title{top:14px;left:16px;right:16px}
+  main .stage-title h1{font-size:clamp(25px,3vw,40px)}
+  main .stage-tools{top:80px;left:14px;right:14px;justify-content:space-between}
+  main .stage canvas{top:112px;height:calc(100% - 176px)}
+  main .stage .view{bottom:10px;max-width:calc(100% - 12px);padding:3px}
+  main .stage .view button{min-height:44px;font-size:13px}
+  main .studio-sidebar{
+    height:100%;
+    min-height:0;
+    overflow:auto;
+    overscroll-behavior:contain;
+    padding:0 clamp(10px,1.3vw,18px) 16px;
+    border-left:1px solid var(--ux-line);
+  }
+  .studio-dock{top:0}
+  .customize-dock{
+    position:sticky;
+    top:var(--studio-dock-height,64px);
+    z-index:3;
+    background:var(--ux-paper);
+    padding:3px 0 7px;
+  }
+  .customize-dock #categories{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:3px;
+    padding:3px;
+  }
+  .customize-dock #categories button,.customize-dock #subcategories button{padding-inline:5px}
+  .customize-dock #subcategories button{flex:1;min-width:0;font-size:13px}
+  .customize-dock[data-group=face] #subcategories{display:none}
+  .customize-dock .face-picker:not([hidden]){
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin:4px 0 0;font-size:13px;font-weight:700;color:#3f5140;
+  }
+  .face-picker select{
+    width:62%;min-width:0;min-height:44px;padding:6px;border:1px solid #d3c9b5;
+    border-radius:11px;font:600 16px/1.2 system-ui,sans-serif;color:#344e3b;background:#fffdf4;
+  }
+  #panel .choices button[data-key]:has(img){min-width:0;overflow-wrap:anywhere}
+  #panel .choices button[data-key] img{max-width:100%}
+}
+@media (min-width:761px) and (max-width:950px) and (orientation:landscape) and (any-pointer:coarse){
+  #panel .tile-grid,#panel .shoe-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

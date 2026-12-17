@@ -258,6 +258,7 @@ function start(){
     scrollByPanel.set(active,scroller().scrollTop);printSide='print';active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();if(phoneLayout.matches)alignStudioDock();else scrollToPanel(scrollByPanel.get(i)??0);
   }
   const phoneLayout=matchMedia('(max-width:760px)');
+  const tabletLayout=matchMedia('(min-width:761px) and (orientation:landscape) and (any-pointer:coarse)');
   const editDock=document.querySelector('.customize-dock');
   const workspaceDock=document.querySelector('.studio-dock');
   new ResizeObserver(()=>editDock.style.setProperty('--studio-dock-height',workspaceDock.getBoundingClientRect().height+'px')).observe(workspaceDock);
@@ -955,6 +956,7 @@ function start(){
   const photo=byId('photoStudio'),guide=byId('photoGuide');
   const workspaceTabs=[...document.querySelectorAll('[data-studio-mode]')];
   function alignStudioDock(){
+    if(tabletLayout.matches){scrollToPanel(0);return}
     const anchor=byId('studioDockAnchor'),stage=document.querySelector('main .stage');
     const inset=matchMedia('(max-width:760px)').matches?stage.getBoundingClientRect().height:0;
     const y=anchor.getBoundingClientRect().top;
