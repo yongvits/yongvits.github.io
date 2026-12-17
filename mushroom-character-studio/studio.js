@@ -133,7 +133,7 @@ function start(){
     if(videoRecorder.busy()||motionRecorder.busy()){playTestStatus.textContent='Stop recording before opening Play Test.';return}
     playTestOpen=true;playTest.disabled=true;playTestStatus.textContent='Opening Mushroom Planet…';
     try{
-      const {openPlanet}=await import('./planet-play.js?v=52.8multitouch');
+      const {openPlanet}=await import('./planet-play.js?v=52.9jump');
       live.stopCamera();live.stopMic();
       openPlanet(byId('planetDialog'),{
         SoftwareRenderer,

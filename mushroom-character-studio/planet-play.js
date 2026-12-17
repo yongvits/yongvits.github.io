@@ -3,18 +3,31 @@ import * as T from 'three';
 export const radius=4.8;
 const top=new T.Vector3(0,1,0),north0=new T.Vector3(0,0,1);
 const clamp=T.MathUtils.clamp;
-const speedWalk=1.72,speedRun=3.55,gravity=11.6;
+const speedWalk=1.72,speedRun=3.55;
+export const jumpTiming={plant:.08,flight:.56,recover:.14,height:.45};
+const {plant,flight,recover,height:jumpHeight}=jumpTiming;
+const touchdown=plant+flight,jumpDuration=touchdown+recover;
+const ease=x=>.5-.5*Math.cos(Math.PI*clamp(x,0,1));
+
+export function jumpSample(t){
+  if(t<0||t>=jumpDuration)return {phase:'ground',height:0};
+  if(t<plant)return {phase:'plant',height:0};
+  if(t<touchdown){
+    const f=(t-plant)/flight;
+    return {phase:'flight',height:4*jumpHeight*f*(1-f)};
+  }
+  return {phase:'land',height:0};
+}
 export function planetMotion(){
   const up=top.clone(),north=north0.clone(),facing=north.clone();
   const right=new T.Vector3(),goal=new T.Vector3(),axis=new T.Vector3();
   const rotation=new T.Quaternion();
-  const values={up,north,facing,height:0,speed:0,distance:0};
-  let vy=0;
+  const values={up,north,facing,height:0,speed:0,distance:0,jumpTime:-1,jumpPhase:'ground'};
   function reset(){
     up.copy(top);north.copy(north0);facing.copy(north0);
-    values.height=values.speed=values.distance=vy=0;
+    values.height=values.speed=values.distance=0;values.jumpTime=-1;values.jumpPhase='ground';
   }
-  function jump(){if(values.height<=.001&&vy<=0){vy=3.85;return true}return false}
+  function jump(){if(values.jumpTime>=0)return false;values.jumpTime=0;return true}
   function step(x,z,run,dt){
     dt=clamp(dt,0,.055);
     // The follow camera looks toward north: its screen-right is north × up.
@@ -37,14 +50,67 @@ export function planetMotion(){
         values.distance+=distance;
       }
     }
-    if(vy||values.height>0){
-      vy-=gravity*dt;
-      values.height=Math.max(0,values.height+vy*dt);
-      if(values.height===0&&vy<0)vy=0;
+    if(values.jumpTime>=0){
+      values.jumpTime+=dt;
+      const sample=jumpSample(values.jumpTime);
+      values.height=sample.height;values.jumpPhase=sample.phase;
+      if(sample.phase==='ground')values.jumpTime=-1;
     }
     return values;
   }
   return {state:values,step,jump,reset};
+}
+
+// A one-shot game pose, independent of the Studio's looping Hop clip.
+export function gameJumpClip(model,rig,idle){
+  const number=(name)=>idle.tracks.find(t=>t.name===name)?.values;
+  const hips=model.getObjectByName('Hips');
+  const lengths=['L','R'].map(side=>model.getObjectByName('Shin_'+side).position.length()+model.getObjectByName('Foot_'+side).position.length());
+  const restHip=hips.position.clone();
+  const samples=64,times=Array.from({length:samples+1},(_,i)=>jumpDuration*i/samples);
+  const base=Object.fromEntries(rig.skeleton.bones.map(b=>[b.name,new T.Quaternion().fromArray(number(b.name+'.quaternion')||[0,0,0,1])]));
+  const values=Object.fromEntries(Object.keys(base).map(name=>[name,[]])),positions=[];
+  const qx=new T.Quaternion(),qz=new T.Quaternion(),x=new T.Vector3(1,0,0),z=new T.Vector3(0,0,1);
+  const qdeg=(a,b)=>new T.Quaternion().setFromEuler(new T.Euler(a,0,b));
+  const restArms=['L','R'].map(s=>{const v=model.getObjectByName('Forearm_'+s).position;return Math.atan2(Math.abs(v.x),-v.y)});
+  // [time, knee half-angle, torso lean, arm swing, elbow flex, toe pitch]
+  const keys=[
+    [0,.055,.04,0,.15,0],
+    [.052,.46,.20,.43,.22,0],
+    [plant,.10,.095,-.78,.47,0],
+    [plant+.10,.24,-.015,-1.15,.63,.22],
+    [plant+.26,.58,.11,-.61,.78,.21],
+    [plant+.44,.35,.12,-.34,.52,.14],
+    [touchdown,.16,.12,-.18,.28,0],
+    [touchdown+.050,.52,.19,.16,.52,0],
+    [jumpDuration,.060,.045,0,.16,0]
+  ];
+  for(const t of times){
+    const i=Math.max(1,keys.findIndex(k=>k[0]>=t)),a=keys[i-1],b=keys[i],f=ease((t-a[0])/(b[0]-a[0]));
+    const [bend,lean,arm,elbow,toe]=a.slice(1).map((v,j)=>T.MathUtils.lerp(v,b[j+1],f));
+    const lift=jumpSample(t).height/jumpHeight;
+    const keysAt={Spine:qdeg(lean,0),HeadBone:qdeg(-lean*.78,0)};
+    const hipDrop=Math.max(...lengths)*(1-Math.cos(bend));
+    positions.push(restHip.x,restHip.y-hipDrop,restHip.z);
+    for(const [i,side] of ['L','R'].entries()){
+      const k=i===0?1:-1,leg=bend+k*.10*lift;
+      keysAt['Thigh_'+side]=qdeg(-leg,0);
+      keysAt['Shin_'+side]=qdeg(2*leg,0);
+      keysAt['KneeSupport_'+side]=qdeg(leg,0);
+      keysAt['Foot_'+side]=qdeg(-leg+toe,0);
+      keysAt['UpperArm_'+side]=qx.setFromAxisAngle(x,arm+k*.13*lift).clone()
+        .multiply(qz.setFromAxisAngle(z,k*(.38+.12*lift)))
+        .multiply(qz.setFromAxisAngle(z,-k*restArms[i]));
+      keysAt['Forearm_'+side]=qz.setFromAxisAngle(z,k*restArms[i]).clone()
+        .multiply(qx.setFromAxisAngle(x,-elbow))
+        .multiply(qz.setFromAxisAngle(z,-k*restArms[i]));
+    }
+    for(const name of Object.keys(base))values[name].push(...(keysAt[name]||base[name]).toArray());
+  }
+  return new T.AnimationClip('Planet Jump',jumpDuration,[
+    ...Object.entries(values).map(([name,v])=>new T.QuaternionKeyframeTrack(name+'.quaternion',times,v)),
+    new T.VectorKeyframeTrack('Hips.position',times,positions)
+  ]);
 }
 
 function makeWorld(scene){
@@ -136,8 +202,8 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   model.position.y-=Math.max(-.35,Math.min(.25,ground.min.y));holder.scale.setScalar(scale);
   holder.add(model);frame.add(holder);scene.add(frame);
   const mixer=new T.AnimationMixer(model);
-  const clips=Object.fromEntries(['Idle','Walk','Run','Hop'].map(name=>[name,rig.clip(name,{bakeFace:false})]));
-  clips.Hop.tracks=clips.Hop.tracks.filter(t=>t.name!=='Hips.position');
+  const clips=Object.fromEntries(['Idle','Walk','Run'].map(name=>[name,rig.clip(name,{bakeFace:false})]));
+  clips.Jump=gameJumpClip(model,rig,clips.Idle);
   const keys=new Set(),pointers=new Map(),events=new AbortController();
   const {signal}=events;
   // Some touch browsers still fire a context menu or selection gesture on a long press.
@@ -151,9 +217,9 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   function pose(name){
     if(previous===name)return;
     const next=mixer.clipAction(clips[name]);
-    next.reset().setEffectiveTimeScale(name==='Hop'?1.8:1).setEffectiveWeight(1).play();
-    if(name==='Hop'){next.setLoop(T.LoopOnce,1);next.clampWhenFinished=true}
-    action?.crossFadeTo(next,.14,false);previous=name;action=next;
+    next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+    if(name==='Jump'){next.setLoop(T.LoopOnce,1);next.clampWhenFinished=true}
+    action?.crossFadeTo(next,name==='Jump'?.044:.13,false);previous=name;action=next;
   }
   function sizeCanvas(){
     const {width:w,height:h}=canvas.getBoundingClientRect();
@@ -171,8 +237,8 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     shadow.quaternion.setFromUnitVectors(shadowUp,p.up);
     shadow.material.opacity=.26/(1+2.5*p.height);
     shadow.scale.setScalar(1+p.height*.43);
-    desired.copy(p.up).multiplyScalar(radius+2.65+p.height*.50).addScaledVector(p.north,-4.1);
-    target.copy(p.up).multiplyScalar(radius+.57+p.height*.42).addScaledVector(p.north,.35);
+    desired.copy(p.up).multiplyScalar(radius+2.65+p.height*.28).addScaledVector(p.north,-4.1);
+    target.copy(p.up).multiplyScalar(radius+.57+p.height*.23).addScaledVector(p.north,.35);
     if(overview){
       const halfVertical=T.MathUtils.degToRad(camera.fov*.50);
       const half=Math.min(halfVertical,Math.atan(Math.tan(halfVertical)*camera.aspect));
@@ -192,13 +258,15 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     const z=Number(held('keyw','arrowup','up'))-Number(held('keys','arrowdown','down'));
     const running=sprint||held('shiftleft','shiftright');
     const p=motion.step(x,z,running,dt);
-    const state=p.height>.005?'Hop':x||z?running?'Run':'Walk':'Idle';
-    pose(state);mixer.update(dt);
+    const state=p.jumpTime>=0?'Jump':x||z?running?'Run':'Walk':'Idle';
+    pose(state);
+    if(state==='Jump')action.time=Math.max(0,p.jumpTime-dt);
+    mixer.update(dt);
     if(t-lastDraw>=(context?15:28)){
       lastDraw=t;draw(dt);
     }
     // Readable mode feedback; no announce spam for the fixed-rate frame loop.
-    if(status.dataset.mode!==state){status.dataset.mode=state;status.textContent=state==='Hop'?'Jumping':state==='Run'?'Running':state==='Walk'?'Walking':'Ready to explore'}
+    if(status.dataset.mode!==state){status.dataset.mode=state;status.textContent=state==='Jump'?'Jumping':state==='Run'?'Running':state==='Walk'?'Walking':'Ready to explore'}
     raf=requestAnimationFrame(tick);
   }
   const supported=new Set(['keyw','keya','keys','keyd','arrowleft','arrowright','arrowup','arrowdown','shiftleft','shiftright','space']);
