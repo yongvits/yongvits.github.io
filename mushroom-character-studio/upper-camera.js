@@ -1,3 +1,4 @@
+import {motionBlend} from './camera-filter.js?v=52.4steady';
 // Upper-body retargeting. Camera measurements are directions, never character scales.
 import {Quaternion,Vector3} from 'three';
 
@@ -30,25 +31,44 @@ export function upperMeasurements(result){
   return {upper:direction(a,b),fore:direction(b,c),hand:direction(c,palm,.025)};
  });
 }
+const keepUpper=360;
 export function upperSmoother(){
- const body=sides.map(id=>({id,...Object.fromEntries(segments.map(k=>[k,{weight:0,dir:new Vector3(),target:null,seen:-Infinity}]))}));
+ const body=sides.map(id=>({id,...Object.fromEntries(segments.map(k=>[k,{
+  weight:0,dir:new Vector3(),target:null,seen:-Infinity,candidate:null
+ }]))}));
+ const correction=new Quaternion(),turn=new Quaternion();
  return {
   body,
   ingest(results,now){for(let i=0;i<body.length;i++)for(const k of segments){
-   const value=results[i]?.[k],slot=body[i][k];if(!value)continue;
-   slot.target=value;slot.seen=now;
+   const value=results[i]?.[k],slot=body[i][k];
+   if(!value||!Number.isFinite(value.lengthSq())||value.lengthSq()<.5)continue;
+   if(slot.target&&now-slot.seen<keepUpper&&slot.target.dot(value)<.56){
+    if(!slot.candidate||now-slot.candidate.at>285||slot.candidate.dir.dot(value)<.78){
+     slot.candidate={dir:value,at:now};continue;
+    }
+   }
+   slot.candidate=null;slot.target=value;slot.seen=now;
   }},
   step(now,dt,enabled){
    for(const side of body)for(const k of segments){
-    const s=side[k],has=enabled(k)&&s.target&&now-s.seen<250;
-    s.weight+=((has?1:0)-s.weight)*(1-Math.exp(-dt*(has?13:10)));
-    if(has){
-     if(!s.dir.lengthSq()||s.dir.dot(s.target)<-.93)s.dir.copy(s.target);
-     else s.dir.lerp(s.target,1-Math.exp(-dt*(k==='hand'?14:16))).normalize();
-    }
+    const s=side[k],on=enabled(k),has=on&&s.target&&now-s.seen<keepUpper;
+    s.weight+=((has?1:0)-s.weight)*(1-Math.exp(-dt*(has?13:on?7:13)));
+    if(!has)continue;
+    if(!s.dir.lengthSq()||s.weight<.16){s.dir.copy(s.target);continue}
+    const angle=Math.acos(Math.max(-1,Math.min(1,s.dir.dot(s.target))));
+    const dead=k==='hand'?.019:.012;
+    if(angle<=dead)continue;
+    // Angular filtering (not linear averaging) keeps the vector stable even
+    // when the arm deliberately sweeps through almost opposite directions.
+    const alpha=(1-dead/angle)*motionBlend(angle,dt,.044,.25,k==='hand'?4.4:5.6,17);
+    correction.setFromUnitVectors(s.dir,s.target);
+    turn.identity().slerp(correction,alpha);
+    s.dir.applyQuaternion(turn).normalize();
    }
   },
-  clear(){for(const side of body)for(const k of segments){side[k].target=null;side[k].seen=-Infinity;}}
+  clear(){for(const side of body)for(const k of segments){
+   side[k].target=null;side[k].candidate=null;side[k].seen=-Infinity;
+  }}
  };
 }
 const rigs=new WeakMap();

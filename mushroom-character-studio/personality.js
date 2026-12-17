@@ -1,6 +1,6 @@
 import {gestureNames,drawGestureHands,demoGestureBody} from './gesture-hands.js?v=51.12gestures';
-import {faceCamera,applyCameraMouth} from './face-camera.js?v=51.12gestures';
-import {applyUpperBody} from './upper-camera.js?v=51.11motion';
+import {faceCamera,applyCameraMouth} from './face-camera.js?v=52.4steady';
+import {applyUpperBody} from './upper-camera.js?v=52.4steady';
 import {microphone} from './microphone.js?v=51.8vowels';
 import {vowelTracker,vowels} from './visemes.js?v=51.8vowels';
 // smile, eyelid, head roll, pitch, tempo, blink interval

@@ -1,11 +1,13 @@
+import {headGate,settleAxis} from './camera-filter.js?v=52.4steady';
 import {gestureHold,readGestures,gestureNames} from './gesture-hands.js?v=51.12gestures';
-import {upperMeasurements,upperSmoother} from './upper-camera.js?v=51.11motion';
+import {upperMeasurements,upperSmoother} from './upper-camera.js?v=52.4steady';
 // No frame leaves the browser; only the pinned MediaPipe SDK/model are downloaded.
 const sdk='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
 const model='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const unit=x=>clamp(x,0,1);
-const centerKeys=['pitch','yaw','roll','browL','browR'];
+const headKeys=['pitch','yaw','roll'];
+const centerKeys=[...headKeys,'browL','browR'];
 const motionKeys=[...centerKeys,'blinkL','blinkR','jaw','round','smile','wide'];
 const freshCenter=()=>({pitch:0,yaw:0,roll:0,browL:0,browR:0});
 let engineChain=Promise.resolve(),assetsPromise;
@@ -132,7 +134,7 @@ export function faceCamera({
   if(!j?.ready)return;
   for(const [key,was] of [['face',before.face],['body',before.arms||before.hands],['gesture',before.fingers]]){
    if(!isWanted(key)){
-    if(was){j[key].failed=false;set(j,key,'');if(key==='face'){j.face.target=null;j.face.seen=-Infinity}}
+    if(was){j[key].failed=false;set(j,key,'');if(key==='face'){j.face.target=null;j.face.gate.reset();j.face.seen=-Infinity}}
    }else if(!was){
     if(j[key].tracker){
      if(key==='face')recenter();
@@ -142,7 +144,7 @@ export function faceCamera({
    }
   }
  }
- const slot=()=>({next:0,seen:-Infinity,videoTime:-1,center:freshCenter(),count:0,target:null,tracker:null});
+ const slot=()=>({next:0,seen:-Infinity,videoTime:-1,center:freshCenter(),count:0,target:null,tracker:null,gate:headGate()});
  async function start(){
   if(job)return;
   if(!supported()){update('off','Camera access is unavailable. Open the page directly in Safari or Chrome.','');return}
@@ -175,6 +177,8 @@ export function faceCamera({
     s.target={...f,pitch:clamp(f.pitch-s.center.pitch,-.40,.40),
      yaw:clamp(f.yaw-s.center.yaw,-.64,.64),roll:clamp(f.roll-s.center.roll,-.43,.43),
      browL:clamp((f.browL-s.center.browL)*2.25,-1,1),browR:clamp((f.browR-s.center.browR)*2.25,-1,1)};
+    const angles=s.gate.update(headKeys.map(k=>s.target[k]),now);
+    headKeys.forEach((k,i)=>{s.target[k]=angles[i]});
     set(j,'face','Face tracking active.');
    }
   }else if(now-s.seen>260){
@@ -217,12 +221,16 @@ export function faceCamera({
     }
    }
   }
-  const face=j?.face,found=Boolean(wanted.face&&face?.target&&now-face.seen<300);
+  const face=j?.face,found=Boolean(wanted.face&&face?.target&&now-face.seen<360);
   lift+=((found?1:0)-lift)*(1-Math.exp(-dt*(found?14:11)));
   pose.mix=lift<.001?0:lift;
   for(const k of motionKeys){
-   const goal=found?face.target[k]:0;
-   pose[k]+=(goal-pose[k])*(1-Math.exp(-dt*(k.startsWith('blink')?50:k==='jaw'||k==='round'?27:17)));
+   if(!found||k.startsWith('blink')){
+    const goal=found?face.target[k]:0;
+    pose[k]+=(goal-pose[k])*(1-Math.exp(-dt*(k.startsWith('blink')?50:12)));
+   }else{
+    pose[k]=settleAxis(pose[k],face.target[k],dt,headKeys.includes(k)?'head':k.startsWith('brow')?'brow':'mouth');
+   }
   }
   smooth.step(now,dt,k=>Boolean(j?.ready&&j.body.tracker&&(k==='hand'?wanted.hands:wanted.arms)));
   pose.gestures=j?.gesture.tracker&&wanted.fingers?handHold.read(now):[null,null];
@@ -230,6 +238,7 @@ export function faceCamera({
  }
  function recenter(){
   if(!job?.ready||!wanted.face)return;
+  job.face.gate.reset();
   Object.assign(job.face,{count:0,center:freshCenter(),target:null,seen:-Infinity});
   set(job,'face','Look straight at the camera and relax your face.');
  }

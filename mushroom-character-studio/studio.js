@@ -2,7 +2,7 @@ import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=52';
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
-import {personality} from './personality.js?v=52.3motion';
+import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=34';
