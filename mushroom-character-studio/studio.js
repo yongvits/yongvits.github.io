@@ -110,7 +110,7 @@ function start(){
     byId('frame').textContent=(closeUp||shoeClose)?'Full body':'Face view';
   }
   orbit.minDistance=.4;orbit.maxDistance=17;
-  let model,rig,mixer,clip,playing=false,frame,lastTime;
+  let model,rig,mixer,clip,playing=false,frame,lastTime,playTestOpen=false;
   const pose=byId('pose'),motion=byId('motion'),play=byId('play');
   const motionRecorder=recordMotion({
     current:()=>rig,ready:live.motionReady,videoBusy:videoRecorder.busy,snapshot:()=>structuredClone(state),
@@ -127,6 +127,33 @@ function start(){
       }finally{exportRig?.skeleton.dispose();if(copy)disposeCharacter(copy)}
     }
   });
+  const playTest=byId('playTest'),playTestStatus=byId('playTestStatus');
+  playTest.onclick=async()=>{
+    if(playTestOpen)return;
+    if(videoRecorder.busy()||motionRecorder.busy()){playTestStatus.textContent='Stop recording before opening Play Test.';return}
+    playTestOpen=true;playTest.disabled=true;playTestStatus.textContent='Opening Mushroom Planet…';
+    try{
+      const {openPlanet}=await import('./planet-play.js?v=52.5planet');
+      live.stopCamera();live.stopMic();
+      openPlanet(byId('planetDialog'),{
+        SoftwareRenderer,
+        makeAvatar(){
+          const copy=character(structuredClone(state));
+          return {model:copy,rig:autoRig(copy)};
+        },
+        disposeAvatar(copy,pr){pr.skeleton.dispose();disposeCharacter(copy)},
+        onClose(){
+          playTestOpen=false;playTest.disabled=false;playTestStatus.textContent='';
+          playTest.focus({preventScroll:true});draw();
+        }
+      });
+      playTestStatus.textContent='';
+    }catch(error){
+      if(byId('planetDialog').open)byId('planetDialog').close();
+      playTestOpen=false;playTest.disabled=false;playTestStatus.textContent='Could not open Play Test. Please try again.';
+      console.error(error);
+    }
+  };
   const armClearance=byId('armClearance'),armValue=byId('armClearanceValue');
   const armSpread=byId('armSpread'),spreadValue=byId('armSpreadValue');
   const left=byId('leftArm'),right=byId('rightArm');
@@ -141,6 +168,7 @@ function start(){
   motion.add(new Option('None',''));
   Object.keys(motions).forEach(name=>motion.add(new Option(name,name)));
   function tick(now){
+    if(playTestOpen){lastTime=now;frame=requestAnimationFrame(tick);return}
     if(motionRecorder.active()&&!live.motionReady())void motionRecorder.stop();
     const elapsed=Math.max(0,Math.min(videoRecorder.active() ? .10 :1/24,(now-lastTime)/1000));lastTime=now;
     if(playing||!motion.value)mixer.update(elapsed);
