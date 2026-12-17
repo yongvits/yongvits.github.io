@@ -1,3 +1,4 @@
+import {avatarRecorder} from './video-recorder.js?v=52.1video';
 import {footwearPanel} from './footwear-panel.js?v=52';
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
 import {personality} from './personality.js?v=51.12gestures';
@@ -62,6 +63,7 @@ function start(){
   const context=layer.getContext('webgl2',{antialias:true,alpha:true});
   const renderer=context ? new T.WebGLRenderer({canvas:layer,context,alpha:true}) : new SoftwareRenderer(layer);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  const videoRecorder=avatarRecorder(canvas,()=>draw());
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.1,100);
   const lab=gallery({...roundChibi,outfit:defaults.outfit},roundChibiDefaults),portraitLights=lights();
   scene.add(portraitLights);
@@ -109,7 +111,7 @@ function start(){
   function tick(now){
     const elapsed=Math.max(0,Math.min(1/24,(now-lastTime)/1000));lastTime=now;
     if(playing||!motion.value)mixer.update(elapsed);
-    if(playing || state.Talk || live.active(now,state.live))draw();
+    if(playing || state.Talk || live.active(now,state.live) || videoRecorder.active())draw();
     frame=requestAnimationFrame(tick);
   }
   function playback(on){
@@ -179,7 +181,7 @@ function start(){
     portraitLights.rotateY((Number(angle.value)-32)*Math.PI/180);
     live.render(state,rig,!motion.value&&!editing,f=>{
       if(clip)rig.updateFace(f,mixer.existingAction(clip)?.time||0,clip.duration);
-      renderer.render(scene,labMode?portrait:camera);syncHandles();
+      renderer.render(scene,labMode?portrait:camera);videoRecorder.frame();syncHandles();
     });
     // Keep the preview shadow outside the GPU buffer and the transparent PNG.
     const floor=new T.Vector3(0,0,0).project(camera);
