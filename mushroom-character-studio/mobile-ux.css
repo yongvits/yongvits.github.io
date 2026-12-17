@@ -21,11 +21,6 @@
   #panel button[data-key]:has(img){min-width:0;width:100%;font-size:12px;line-height:1.25;padding:5px;overflow-wrap:anywhere}
   #panel button[data-key] img{width:100%;height:auto;aspect-ratio:144/104}
 }
-.motion-quick{display:flex;gap:5px;position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:76px}
-.motion-quick button{min-height:40px;padding:4px 9px;border:1px solid var(--ux-line);box-shadow:none;background:#fffdf5d9;font-size:12px}
-.studio-secondary{border-top:1px solid var(--ux-line);margin:10px 0;padding:8px 0}
-.studio-secondary summary{min-height:44px;cursor:pointer;font-weight:650;line-height:44px}
-@media(max-width:760px){.motion-quick{bottom:59px}.motion-quick button{min-height:44px}main .stage canvas{height:calc(100% - 138px)}}
 
 /* Mushroom Wardrobe: cream paper, soft sage, and warm catalog accents. */
 :root{
@@ -49,8 +44,61 @@ main aside legend{color:var(--ux-ink)}
 #panel button[data-key]:has(img)[aria-pressed=true]::after{background:#416846;color:#fff}
 #panel .hair-filters button[aria-pressed=true]{background:var(--ux-selected);border-color:#648265;color:#355b3e}
 main .stage .view{background:#fffdf2e8}
-main .stage .view button,.motion-quick button{color:var(--ux-ink)}
-main .stage .motion-quick button{border-color:#d9dfc3;border-radius:999px;background:#fffdf3e8}
 @media(prefers-reduced-motion:no-preference){
   #categories button,#subcategories button,#panel button[data-key]:has(img){transition:background-color 140ms ease,border-color 140ms ease}
 }
+
+/* Studio workspaces: the canvas stays put while the active tools change. */
+.studio-sidebar{--studio-stage-height:0px;min-width:0;position:relative}
+#studioDockAnchor{height:0;pointer-events:none}
+.studio-dock{position:sticky;top:var(--studio-stage-height);z-index:4;display:flex;align-items:center;gap:8px;background:var(--ux-paper);padding:8px 0 10px;margin:0 0 9px;border-bottom:1px solid var(--ux-line)}
+.studio-modes{display:grid;grid-template-columns:1.2fr .9fr .9fr;flex:1;min-width:0;padding:3px;gap:2px;border:1px solid #e6dac3;border-radius:14px;background:#f1ead7}
+.studio-modes button,.studio-dock #playTest{min-height:44px;box-shadow:none;font:700 clamp(12px,2.4vw,14px)/1.1 system-ui,sans-serif;white-space:nowrap}
+.studio-modes button{padding:0 4px;color:#515645;background:transparent;border:1px solid transparent;border-radius:11px}
+.studio-modes button[aria-pressed=true]{border-color:#d4ddc0;background:#fffcf2;color:#34513a}
+.studio-dock #playTest{padding:0 9px;border-radius:12px;background:#416846;color:#fffdf3;border-color:#416846}
+#playTest span{font-weight:800}
+.studio-dock :focus-visible{outline:2px solid #8d6136;outline-offset:2px}
+#playTestStatus:empty,#status:empty{display:none}
+.studio-card{border:1px solid #e5dac4;border-radius:15px;background:#fffdf4;margin:0 0 12px;padding:10px 12px;min-width:0}
+.studio-card h2,.studio-card legend{margin:0 0 9px;font:750 17px/1.25 ui-rounded,system-ui,sans-serif;color:#374d37}
+.studio-card legend{padding-inline:5px}
+.studio-card summary{cursor:pointer;min-height:40px;align-content:center;font-weight:680}
+.studio-card .actions{gap:6px;margin-block:8px}
+.studio-card .actions button{min-height:42px}
+.studio-card details+details{margin-top:8px}
+.studio-card input,.studio-card select{max-width:100%}
+.studio-card .rig select{border:1px solid #d8ccb4;background:#fffef8}
+.studio-output{border-top:1px solid #eadfc9;padding-block:9px 3px}
+.studio-output-title{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.studio-output-title h3{margin:0;font-size:15px}
+.studio-output :is(#png,#glb){min-height:42px;box-shadow:none;border-radius:12px;border:1px solid #6c8961;background:#e7efd7;color:#34513a;font-weight:700}
+.studio-output #photoStudio{margin:0}
+.studio-output summary{color:#555e46;font-size:14px}
+.studio-setup #reset{height:auto;min-height:42px}
+main .stage .view button{min-width:34px;padding-inline:7px}
+@media(max-width:760px){
+  main{--studio-mobile-stage:clamp(246px,40dvh,356px)}
+  main .studio-sidebar{--studio-stage-height:var(--studio-mobile-stage)}
+  main .stage{height:var(--studio-mobile-stage);min-height:0}
+  main .stage canvas{top:28px;height:calc(100% - 85px)}
+  main .stage .view{max-width:calc(100% - 12px);padding:3px}
+  main .stage .view button{font-size:12px;min-height:42px}
+  main aside.studio-sidebar{padding-top:0}
+}
+@media(max-width:360px){.studio-dock{gap:5px}.studio-dock #playTest{padding:0 7px}.studio-dock #playTest span{display:none}main .stage .view button{padding-inline:5px}}
+#panel .wardrobe-themes{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;gap:5px;padding:2px 2px 6px;scrollbar-width:thin}
+#panel .wardrobe-themes button{flex:none;white-space:nowrap}
+.wardrobe-fit{margin:0 0 8px;padding:0 10px;border:1px solid #e7dcc7;background:#fffdf4;border-radius:10px;min-width:0}
+.wardrobe-fit summary{min-height:38px;align-content:center;cursor:pointer;font-weight:700;font-size:14px;color:#44583f}
+.stage-tools{position:absolute;z-index:2;top:12px;right:12px;display:flex;gap:8px;align-items:start;pointer-events:none}
+.stage .stage-tools .history{position:static;order:2}
+.stage-tools button{pointer-events:auto;min-height:36px;white-space:nowrap;padding:4px 8px;border:1px solid #bfc6ae;border-radius:10px;background:#fffdf2ed;box-shadow:none;font-size:12px}
+.stage-tools .avatar-video{display:flex;flex-wrap:wrap;gap:4px}
+.stage-tools #avatarVideoStatus:not(:empty){flex-basis:100%;font-size:11px}
+.stage-tools #recordAvatar[aria-pressed=true]{background:#934645;color:#fff}
+@media(max-width:760px){
+  .stage-tools{top:40px;left:10px;right:10px;justify-content:space-between}
+  .stage-tools .avatar-video{max-width:56%}
+}
+@media(max-width:359px){.stage-tools button{font-size:11px;padding-inline:5px}}

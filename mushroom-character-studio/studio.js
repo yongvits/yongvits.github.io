@@ -56,10 +56,7 @@ let state={...defaults,...roundChibi};
 const canvas=document.querySelector('canvas');
 function start(){
   const layer=canvas,live=personality(canvas);
-  const emotion=byId('emotion'),angle=byId('light');
-  for(const [key,label] of Object.entries(presets)){
-    const option=new Option(label,key);option.disabled=key==='Mix';emotion.add(option);
-  }
+  const angle=byId('light');
 
   const context=layer.getContext('webgl2',{antialias:true,alpha:true});
   const renderer=context ? new T.WebGLRenderer({canvas:layer,context,alpha:true}) : new SoftwareRenderer(layer);
@@ -207,15 +204,6 @@ function start(){
   pose.onchange=()=>{motion.value='';closeUp=shoeClose=false;if(custom()){toggleIK(true);return}setView(0);animate(false);};
   motion.onchange=()=>{closeUp=false;setView(orbit.getAzimuthalAngle());animate(Boolean(motion.value));};
   play.onclick=()=>playback(!playing);
-  const quickMotions=[...document.querySelectorAll('.motion-quick button')];
-  for(const btn of quickMotions)btn.onclick=()=>{
-    const wanted=btn.dataset.motion;
-    const item=[...motion.options].find(o=>o.value.toLowerCase()===wanted||o.text.toLowerCase()===wanted);
-    if(!item)return;
-    if(wanted){motion.value=item.value;motion.onchange();}
-    else {pose.value='A-pose';pose.onchange();}
-  };
-
   function rebuild(time=0){
     if(motionRecorder.active())void motionRecorder.stop();
     const next=character(state),nextRig=autoRig(next);
@@ -254,7 +242,6 @@ function start(){
     if(canvas.dataset.shadow!==shadow){canvas.style.backgroundImage=shadow;canvas.dataset.shadow=shadow}
   }
   angle.oninput=draw;
-  emotion.onchange=()=>{applyPreset(state,emotion.value);controls();shoeClose=false;closeUp=true;setView(0);draw()};
   orbit.addEventListener('change',draw);
   new ResizeObserver(()=>{
     const {width,height}=canvas.getBoundingClientRect();
@@ -271,7 +258,7 @@ function start(){
     scrollByPanel.set(active,scroller().scrollTop);printSide='print';active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();scrollToPanel(scrollByPanel.get(i)??0);
   }
   const groups=[['Face',['Face','Eyes','Brows & mouth','Nose','Skin details','Expressions','Face Draw']],
-    ['Hair',['Hair']],['Body',['Body']],['Style',['Clothing','Footwear','Accessories']]];
+    ['Hair',['Hair']],['Body',['Body']],['Outfit',['Clothing','Footwear','Accessories']]];
   const sub=document.createElement('div');sub.id='subcategories';sub.setAttribute('aria-label','Options');
   byId('categories').after(sub);byId('categories').setAttribute('aria-label','Customize character');
   const lastPanel=new Map();
@@ -280,6 +267,9 @@ function start(){
     if(groupOf(active)!==g)selectPanel(lastPanel.get(g)??panels.findIndex(([title])=>title===names[0]));
   }));
   const tabs=panels.map(([title],i)=>button(title,sub,()=>{if(active!==i)selectPanel(i)}));
+  for(const [,names] of groups)for(const title of names){
+    const i=panels.findIndex(([id])=>id===title);if(i>=0)sub.append(tabs[i]);
+  }
   const scrollByPanel=new Map();
   const scroller=()=>matchMedia('(max-width:760px)').matches?document.scrollingElement:document.querySelector('aside');
   function scrollToPanel(y){scroller().scrollTop=y;}
@@ -289,7 +279,7 @@ function start(){
     sub.hidden=groups[g][1].length===1;
     tabs.forEach((b,i)=>{b.hidden=groupOf(i)!==g;b.setAttribute('aria-pressed',i===active);});
   }
-  let printSide='print',hairFilter='all',theme='All';
+  let printSide='print',hairFilter='all',theme='All',fitOpen=false;
   function editFeature(key,value){
     if(key==='hairTip'&&!state.ombre)state.ombre=85;
     if(state.ink)delete state.ink[key];
@@ -507,8 +497,6 @@ function start(){
     }
     clearGearTiles(area);area.replaceChildren();
     if(panels[active][0]==='Accessories'){
-      const row=section(area,'View accessories');
-      for(const [title,angle] of [['Front',0],['Side',Math.PI/2],['Back',Math.PI]])button(title,row,()=>{shoeClose=false;setView(angle);draw()});
       if(state.outfit in themes.Kaiju||state.outfit in themes.Yokai){const p=document.createElement('p');p.textContent='Hats, bags and necklaces are stored while wearing Kaiju or Yokai.';area.append(p)}
     }
     if(panels[active][0]==='Face')faceTools(area);
@@ -519,7 +507,7 @@ function start(){
       legend.textContent='Blend Shapes';row.className='hair-filters';box.append(legend,row);area.append(box);
       for(const [key,label] of Object.entries(presets)){
         if(key==='Mix')continue;
-        const btn=button(label,row,()=>{applyPreset(state,key);emotion.value=key;controls();draw()});
+        const btn=button(label,row,()=>{applyPreset(state,key);controls();draw()});
         btn.setAttribute('aria-pressed',key===state.expression);
       }
       const hint=document.createElement('p');hint.textContent='Mix sliders on your current face. Base Face resets only these sliders. Talk cycles through vowels.';box.append(hint);
@@ -539,12 +527,9 @@ function start(){
     const hairKeys=['ombre','blendStart','strandDetail','hairVolume','crownHeight','hairLength'];
     const hairPanel=panels[active][0]==='Hair';
     if(hairPanel){
-      const tools=section(area,'Hair Lab 2.0');
+      const tools=section(area,'Hair shape tools');
       tools.parentElement.dataset.hairSetting='tools';
       button('Solid color',tools,()=>{state.ombre=0;controls();updateModel();record()});
-      button('Front',tools,()=>setView(0));
-      button('Side',tools,()=>setView(Math.PI/2));
-      button('Back',tools,()=>setView(Math.PI));
       button('Reset shape',tools,()=>{
         for(const key of ['hairVolume','crownHeight','hairLength'])state[key]=50;
         controls();updateModel();
@@ -607,7 +592,7 @@ function start(){
           };
         }
         if(Object.hasOwn(channels,key))input.oninput=()=>{
-          state[key]=+input.value;val.textContent=input.value;emotion.value=state.expression='Mix';
+          state[key]=+input.value;val.textContent=input.value;state.expression='Mix';
           area.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));draw();
         };
         if(key.startsWith('mole')&&state.mole==='off')input.disabled=true;
@@ -624,8 +609,12 @@ function start(){
           }
         }
         if(key==='outfit'){
+          const filters=document.createElement('div');filters.className='hair-filters wardrobe-themes';group.insertBefore(filters,row);
+          const fit=document.createElement('details');fit.className='wardrobe-fit';fit.open=fitOpen;fit.ontoggle=()=>{fitOpen=fit.open};
+          const fitTitle=document.createElement('summary');fitTitle.textContent='Fit & fabric';fit.append(fitTitle);
+          if(separates(state.outfit)||!(state.outfit in themes.Yokai||state.outfit in themes.Kaiju))group.insertBefore(fit,row);
           if(!(state.outfit in themes.Yokai||state.outfit in themes.Kaiju)){
-            const tools=section(group,'Fabric texture');group.insertBefore(tools.parentElement,row);
+            const tools=section(fit,'Fabric texture');
             const select=document.createElement('select');select.setAttribute('aria-label','Fabric texture');
             for(const [id,label] of Object.entries(fabrics))select.add(new Option(label,id));
             select.value=state.fabric||'auto';
@@ -637,9 +626,8 @@ function start(){
               const radius=3.4*Math.max(1,.99/camera.aspect);
               camera.position.set(radius*Math.sin(a),orbit.target.y,radius*Math.cos(a));orbit.update();draw()
             };
-            button('Front detail',tools,()=>focus(0));
-            button('Back detail',tools,()=>focus(Math.PI));
-            button('Full body',tools,()=>setView(0));
+            button('Zoom on front',tools,()=>focus(0));
+            button('Zoom on back',tools,()=>focus(Math.PI));
             const type=select.value==='auto'?collection[state.outfit]?.[4]||({campus:'knit',vest:'knit',plaid:'tartan',pullover:'knit',knit:'knit',scarf:'knit'})[state.outfit]:select.value;
             if(['stripe','knit','gingham','tartan'].includes(type)){
               const size=document.createElement('label');size.className='range';size.textContent='Pattern size';
@@ -650,7 +638,6 @@ function start(){
               size.append(value,slider);tools.parentElement.append(size);
             }
           }
-          const filters=document.createElement('div');filters.className='hair-filters';group.insertBefore(filters,group.children[1]);
           if(state.outfit in themes.Custom&&(theme==='Custom'||theme==='All')){
             printEditor(group,state,button,()=>{record();controls();rebuild(mixer.existingAction(clip)?.time??0)},()=>{
               model.getObjectByName('Torso').material.map.repaint();draw();
@@ -660,8 +647,7 @@ function start(){
             });
           }
           if(separates(state.outfit)){
-            const mix=section(group,'Mix & Match')
-            group.insertBefore(mix.parentElement,filters)
+            const mix=section(fit,'Mix & Match')
             mix.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px'
             const choose=(title,key,items,tint,base)=>{
               const box=document.createElement('div'),label=document.createElement('label'),sel=document.createElement('select')
@@ -697,7 +683,7 @@ function start(){
             }
           }else{
             const hint=document.createElement('p');hint.textContent='One-piece outfit · Your layers return when you select a separate top.'
-            group.insertBefore(hint,filters)
+            if(fit.parentNode)fit.append(hint)
           }
           for(const title of ['All',...Object.keys(themes)]){
             const filter=button(title,filters,()=>{theme=title;controls();});
@@ -782,16 +768,16 @@ function start(){
       const keys=Object.keys(field.values||{});
       state[field.key]=field.kind==='range'?Math.round(Math.random()*(['handSize','footSize','volume'].includes(field.key)?70:100)):keys[Math.floor(Math.random()*keys.length)];
     }
-    emotion.selectedIndex=0;state.expression='Custom';closeUp=false;setView(.12);refresh();byId('status').textContent='Character randomized.';
+    state.expression='Custom';closeUp=false;setView(.12);refresh();byId('status').textContent='Character randomized.';
   };
-  byId('front').onclick=()=>setView(0);byId('side').onclick=()=>setView(Math.PI/2);
+  byId('front').onclick=()=>setView(0);byId('side').onclick=()=>setView(Math.PI/2);byId('back').onclick=()=>setView(Math.PI);
   function zoom(factor){
     const v=camera.position.clone().sub(orbit.target);
     v.setLength(T.MathUtils.clamp(v.length()*factor,orbit.minDistance,orbit.maxDistance));
     camera.position.copy(orbit.target).add(v);orbit.update();
   }
   byId('zoomIn').onclick=()=>zoom(.85);byId('zoomOut').onclick=()=>zoom(1.18);
-  byId('reset').onclick=()=>{live.clear();emotion.selectedIndex=0;angle.value=32;left.value=right.value=0;byId('leftArmValue').textContent=byId('rightArmValue').textContent='0°';armClearance.value=12;armValue.textContent='12°';armSpread.value=0;spreadValue.textContent='0°';theme='All';state={...defaults,...roundChibi};pose.value='A-pose';motion.value='';playback(false);closeUp=false;setView(.13);refresh();byId('status').textContent='Defaults restored.';};
+  byId('reset').onclick=()=>{live.clear();angle.value=32;left.value=right.value=0;byId('leftArmValue').textContent=byId('rightArmValue').textContent='0°';armClearance.value=12;armValue.textContent='12°';armSpread.value=0;spreadValue.textContent='0°';theme='All';state={...defaults,...roundChibi};pose.value='A-pose';motion.value='';playback(false);closeUp=false;setView(.13);refresh();byId('status').textContent='Defaults restored.';};
   function download(blob,name){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
@@ -921,7 +907,7 @@ function start(){
   };
   function loadText(text,name){
       const data=readProject(text);
-      titleField.value=String(JSON.parse(text).title||'').slice(0,40);openGallery(false);live.clear();state=data.state;emotion.value=state.expression;angle.value=data.light;
+      titleField.value=String(JSON.parse(text).title||'').slice(0,40);openGallery(false);live.clear();state=data.state;angle.value=data.light;
       pose.value=data.pose;motion.value=data.motion;
       for(const el of [armClearance,armSpread,left,right]){
         el.value=data.rig[el.id];byId(el.id+'Value').textContent=el.value+'°';
@@ -931,6 +917,29 @@ function start(){
       byId('backupActions').hidden=true;notice.textContent='Loaded '+name;record();
   };
   const photo=byId('photoStudio'),guide=byId('photoGuide');
+  const workspaceTabs=[...document.querySelectorAll('[data-studio-mode]')];
+  let workspace='studioCustomize';
+  function alignStudioDock(){
+    const anchor=byId('studioDockAnchor'),stage=document.querySelector('main .stage');
+    const inset=matchMedia('(max-width:760px)').matches?stage.getBoundingClientRect().height:0;
+    const y=anchor.getBoundingClientRect().top;
+    if(y<inset-1)window.scrollBy(0,y-inset);
+  }
+  for(const tab of workspaceTabs)tab.onclick=()=>{
+    const next=tab.dataset.studioMode;
+    if(next===workspace){alignStudioDock();return}
+    if(workspace==='studioCustomize'){void motionRecorder.stop();live.stopMic();live.stopCamera()}
+    if(workspace==='studioMotion'&&editing)toggleIK(false);
+    if(next!=='studioProject'&&photo.open){photo.open=false;updatePhoto()}
+    workspace=next;
+    for(const button of workspaceTabs){
+      const selected=button.dataset.studioMode===workspace;
+      button.setAttribute('aria-pressed',selected);
+      byId(button.dataset.studioMode).hidden=!selected;
+    }
+    alignStudioDock();
+  };
+
   const ratio=byId('photoRatio'),background=byId('photoBg');
   function photoCrop(width,height){
     const w=Math.min(width,height*Number(ratio.value));
@@ -951,9 +960,6 @@ function start(){
   }
   photo.ontoggle=ratio.onchange=background.onchange=updatePhoto;
   new ResizeObserver(updatePhoto).observe(canvas);
-  byId('photoFull').onclick=()=>{closeUp=shoeClose=false;setView(orbit.getAzimuthalAngle())};
-  byId('photoFace').onclick=()=>{closeUp=true;shoeClose=false;setView(orbit.getAzimuthalAngle())};
-  byId('photoFreeze').onclick=()=>{playback(false);draw()};
   byId('png').onclick=()=>{
     const status=byId('status');
     try{
@@ -1084,7 +1090,7 @@ function start(){
     if(state.backPrint)state.backPrint.data=item.rear;
     if(oldOutfit!==state.outfit&&theme!=='All'&&!(state.outfit in themes[theme]))theme='All';
     pose.value=data.pose;motion.value=data.motion;playing=item.playing;angle.value=data.light;
-    titleField.value=item.title;emotion.value=state.expression;applyRig(data.rig);
+    titleField.value=item.title;applyRig(data.rig);
     undo=previous=null;cursor+=delta;
     controls();rebuild();historyUI();
     if(feature){
