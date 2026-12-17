@@ -1,4 +1,4 @@
-import {avatarRecorder} from './video-recorder.js?v=52.1video';
+import {avatarRecorder} from './video-recorder.js?v=52.2smooth';
 import {footwearPanel} from './footwear-panel.js?v=52';
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
 import {personality} from './personality.js?v=51.12gestures';
@@ -62,8 +62,24 @@ function start(){
 
   const context=layer.getContext('webgl2',{antialias:true,alpha:true});
   const renderer=context ? new T.WebGLRenderer({canvas:layer,context,alpha:true}) : new SoftwareRenderer(layer);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  const videoRecorder=avatarRecorder(canvas,()=>draw());
+  const displayRatio=Math.min(devicePixelRatio,2);
+  let capturing=false,lastRatio=null;
+  function fitRenderBuffer(width,height){
+    const cap=context?720:540;
+    const scale=capturing?Math.min(context?displayRatio:1,cap/Math.max(width,height)):context?displayRatio:1;
+    if(context){
+      if(lastRatio!==scale){renderer.setPixelRatio(scale);lastRatio=scale}
+      renderer.setSize(width,height,false);
+    }else renderer.setSize(width*scale,height*scale,false);
+  }
+  function captureResolution(on){
+    if(capturing===on)return;
+    capturing=on;
+    const {width,height}=canvas.getBoundingClientRect();
+    if(width&&height)fitRenderBuffer(width,height);
+    if(!on)draw();
+  }
+  const videoRecorder=avatarRecorder(canvas,()=>draw(),captureResolution);
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.1,100);
   const lab=gallery({...roundChibi,outfit:defaults.outfit},roundChibiDefaults),portraitLights=lights();
   scene.add(portraitLights);
@@ -109,9 +125,9 @@ function start(){
   motion.add(new Option('None',''));
   Object.keys(motions).forEach(name=>motion.add(new Option(name,name)));
   function tick(now){
-    const elapsed=Math.max(0,Math.min(1/24,(now-lastTime)/1000));lastTime=now;
+    const elapsed=Math.max(0,Math.min(videoRecorder.active() ? .10 :1/24,(now-lastTime)/1000));lastTime=now;
     if(playing||!motion.value)mixer.update(elapsed);
-    if(playing || state.Talk || live.active(now,state.live) || videoRecorder.active())draw();
+    if(playing || state.Talk || live.active(now,state.live) || videoRecorder.due(now))draw(true,now);
     frame=requestAnimationFrame(tick);
   }
   function playback(on){
@@ -161,7 +177,7 @@ function start(){
     model=next;rig=nextRig;scene.add(model);mixer=new T.AnimationMixer(model);
     animate(playing,time);
   }
-  function draw(showGround=true){
+  function draw(showGround=true,captureTime=performance.now()){
     if(!model)return;
     const a=Number(angle.value)*Math.PI/180;
 
@@ -181,7 +197,7 @@ function start(){
     portraitLights.rotateY((Number(angle.value)-32)*Math.PI/180);
     live.render(state,rig,!motion.value&&!editing,f=>{
       if(clip)rig.updateFace(f,mixer.existingAction(clip)?.time||0,clip.duration);
-      renderer.render(scene,labMode?portrait:camera);videoRecorder.frame();syncHandles();
+      renderer.render(scene,labMode?portrait:camera);videoRecorder.frame(captureTime);syncHandles();
     });
     // Keep the preview shadow outside the GPU buffer and the transparent PNG.
     const floor=new T.Vector3(0,0,0).project(camera);
@@ -195,7 +211,7 @@ function start(){
   orbit.addEventListener('change',draw);
   new ResizeObserver(()=>{
     const {width,height}=canvas.getBoundingClientRect();
-    if(!width||!height)return;renderer.setSize(width,height,false);camera.aspect=width/Math.max(height,1);
+    if(!width||!height)return;fitRenderBuffer(width,height);camera.aspect=width/Math.max(height,1);
     camera.updateProjectionMatrix();setView(orbit.getAzimuthalAngle());draw();
   }).observe(canvas);
   let active=panels.findIndex(panel=>panel[2].some(f=>f.key==='outfit'));
