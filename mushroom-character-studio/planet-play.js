@@ -139,6 +139,10 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   clips.Hop.tracks=clips.Hop.tracks.filter(t=>t.name!=='Hips.position');
   const keys=new Set(),pointers=new Map(),events=new AbortController();
   const {signal}=events;
+  // Some touch browsers still fire a context menu or selection gesture on a long press.
+  // Consume those only in Play Test; keep clicks and keyboard activation intact.
+  for(const type of ['contextmenu','selectstart'])
+    dialog.addEventListener(type,e=>e.preventDefault(),{signal});
   let sprint=false,raf=0,last=0,lastDraw=-Infinity,previous=null,action=null,closed=false;
   const shadow=new T.Mesh(new T.CircleGeometry(.22,16),new T.MeshBasicMaterial({color:'#335340',transparent:true,opacity:.25,depthWrite:false}));
   scene.add(shadow);
@@ -211,15 +215,16 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   },{signal});
   for(const button of dialog.querySelectorAll('[data-direction]')){
     button.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
       e.preventDefault();canvas.focus({preventScroll:true});
       pointers.set(e.pointerId,button.dataset.direction);button.setPointerCapture(e.pointerId);
     },{signal});
     for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,e=>pointers.delete(e.pointerId),{signal});
   }
-  runButton.addEventListener('click',()=>{sprint=!sprint;runButton.setAttribute('aria-pressed',String(sprint));canvas.focus()},{signal});
-  jumpButton.addEventListener('click',()=>{motion.jump();canvas.focus()},{signal});
-  resetButton.addEventListener('click',()=>{clear();motion.reset();draw(1,true);canvas.focus()},{signal});
-  zoomButton?.addEventListener('click',()=>{overview=!overview;zoomButton.setAttribute('aria-pressed',String(overview));canvas.focus()},{signal});
+  runButton.addEventListener('click',()=>{sprint=!sprint;runButton.setAttribute('aria-pressed',String(sprint));canvas.focus({preventScroll:true})},{signal});
+  jumpButton.addEventListener('click',()=>{motion.jump();canvas.focus({preventScroll:true})},{signal});
+  resetButton.addEventListener('click',()=>{clear();motion.reset();draw(1,true);canvas.focus({preventScroll:true})},{signal});
+  zoomButton?.addEventListener('click',()=>{overview=!overview;zoomButton.setAttribute('aria-pressed',String(overview));canvas.focus({preventScroll:true})},{signal});
   finish.addEventListener('click',()=>dialog.close(),{signal});
   dialog.addEventListener('close',()=>{
     if(closed)return;closed=true;events.abort();resize.disconnect();cancelAnimationFrame(raf);
@@ -230,5 +235,5 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   },{signal});
   const resize=new ResizeObserver(sizeCanvas);resize.observe(canvas);
   dialog.showModal();sizeCanvas();pose('Idle');mixer.update(0);draw(1,true);
-  canvas.focus();raf=requestAnimationFrame(tick);
+  canvas.focus({preventScroll:true});raf=requestAnimationFrame(tick);
 }
