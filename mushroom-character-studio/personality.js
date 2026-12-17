@@ -107,7 +107,7 @@ export function personality(canvas){
  canvas.addEventListener('pointerdown',e=>{pointers.add(e.pointerId);look(e)});
  canvas.addEventListener('pointermove',look);
  for(const event of ['pointerleave','pointerup','pointercancel'])canvas.addEventListener(event,e=>{pointers.delete(e.pointerId);target=0});
- function panel(area,s,change,showBody=()=>{}){
+ function panel(area,s,change,showBody=()=>{},recorder){
   frameBody=showBody;
   const o=settings(s.live);
   const box=document.createElement('fieldset');area.append(box);
@@ -142,6 +142,7 @@ export function personality(canvas){
   eyes.value=cameraOptions.eyes;eyes.onchange=()=>{cameraOptions.eyes=eyes.value;syncCamera()};
   el('p','When Mouth is on, the camera controls opening and closing; the mic can add vowel detail. Hands / wrists tracks wrist motion. Finger gestures supports open palm, fist, peace sign and thumbs up. Video stays on this device.',cam);
   cam.append(cameraButton,centerButton,cameraStatus,bodyStatus,gestureStatus);cameraButtons();
+  if(recorder)cam.append(recorder);
   const preview=el('select','',el('label','Preview hand pose ',cam));demoSelect=preview;
   preview.add(new Option('Off',''));
   for(const [value,name] of Object.entries(gestureNames))preview.add(new Option(name,value));
@@ -149,7 +150,7 @@ export function personality(canvas){
   const b=el('fieldset','',area);el('legend','Lip sync · Live vowels (beta)',b);
   el('p','Try saying ah, eh, ee, oh, oo into the microphone. Shapes are estimated from sound. Nothing is recorded or uploaded.',b);
   b.append(micButton,micStatus);
-  el('p','Or play a local audio file. Live mouth motion is not included in GLB exports.',b);
+  el('p','Or play a local audio file. Record Motion can save mouth movement while camera tracking is active; it never saves sound.',b);
   b.append(file,audio,status);const reset=el('button','Remove audio',b);reset.type='button';reset.onclick=()=>{clearFile();change(false)}
 
  }
@@ -210,8 +211,10 @@ export function personality(canvas){
    if(blend){head.rotateY(face.yaw*blend);head.rotateX(face.pitch*blend);head.rotateZ(face.roll*blend)}
    restoreBody=demo?applyUpperBody(rig,demoGestureBody,{arms:true,hands:true}):applyUpperBody(rig,face.body,cameraOptions);
    restoreHands=drawGestureHands(rig,demo?[null,demo]:cameraOptions.fingers?face.gestures:null,dt);
-   paint(f)
+   const tracked=!demo&&((faceSelected()&&face.mix>.55)||face.body.some(p=>
+     (cameraOptions.arms&&Math.max(p.upper.weight,p.fore.weight)>.55)||(cameraOptions.hands&&p.hand.weight>.55)));
+   paint(f,tracked)
   }finally{restoreHands?.();restoreBody?.();head.quaternion.copy(q);spine.quaternion.copy(r);spine.position.y=y}
  }
- return {panel,render,clear,stopMic,stopCamera,active:(ms,o=base)=>micPaint||Boolean(demo)&&ms<demoUntil||camera.active()||mic.active()||!audio.paused||level>.001||o.breath||o.idle||o.track&&Math.abs(gaze-target)>.001||o.blink&&ms/1000>=next-.16}
+ return {panel,render,clear,stopMic,stopCamera,motionReady:()=>cameraPhase==='on'&&(faceSelected()||cameraOptions.arms||cameraOptions.hands),active:(ms,o=base)=>micPaint||Boolean(demo)&&ms<demoUntil||camera.active()||mic.active()||!audio.paused||level>.001||o.breath||o.idle||o.track&&Math.abs(gaze-target)>.001||o.blink&&ms/1000>=next-.16}
 }

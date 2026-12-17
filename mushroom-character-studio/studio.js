@@ -1,7 +1,8 @@
-import {avatarRecorder} from './video-recorder.js?v=52.2smooth';
+import {recordMotion} from './motion-recorder.js?v=52.3motion';
+import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=52';
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
-import {personality} from './personality.js?v=51.12gestures';
+import {personality} from './personality.js?v=52.3motion';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
 import {hasLengths} from './sculpture.js?v=34';
@@ -79,7 +80,7 @@ function start(){
     if(width&&height)fitRenderBuffer(width,height);
     if(!on)draw();
   }
-  const videoRecorder=avatarRecorder(canvas,()=>draw(),captureResolution);
+  const videoRecorder=avatarRecorder(canvas,()=>draw(),captureResolution,()=>!motionRecorder.busy());
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(32,1,.1,100);
   const lab=gallery({...roundChibi,outfit:defaults.outfit},roundChibiDefaults),portraitLights=lights();
   scene.add(portraitLights);
@@ -111,6 +112,21 @@ function start(){
   orbit.minDistance=.4;orbit.maxDistance=17;
   let model,rig,mixer,clip,playing=false,frame,lastTime;
   const pose=byId('pose'),motion=byId('motion'),play=byId('play');
+  const motionRecorder=recordMotion({
+    current:()=>rig,ready:live.motionReady,videoBusy:videoRecorder.busy,snapshot:()=>structuredClone(state),
+    async exportTake(take,snapshot){
+      let copy,exportRig;
+      try{
+        copy=character(snapshot);exportRig=autoRig(copy);
+        const animation=take.clip(exportRig);
+        copy.updateMatrixWorld(true);
+        const data=await new GLTFExporter().parseAsync(copy,{binary:true,animations:[animation],trs:true});
+        const h=new DataView(data);
+        if(h.getUint32(0,true)!==0x46546c67||h.getUint32(8,true)!==data.byteLength)throw Error('Incomplete GLB');
+        return data;
+      }finally{exportRig?.skeleton.dispose();if(copy)disposeCharacter(copy)}
+    }
+  });
   const armClearance=byId('armClearance'),armValue=byId('armClearanceValue');
   const armSpread=byId('armSpread'),spreadValue=byId('armSpreadValue');
   const left=byId('leftArm'),right=byId('rightArm');
@@ -125,9 +141,10 @@ function start(){
   motion.add(new Option('None',''));
   Object.keys(motions).forEach(name=>motion.add(new Option(name,name)));
   function tick(now){
+    if(motionRecorder.active()&&!live.motionReady())void motionRecorder.stop();
     const elapsed=Math.max(0,Math.min(videoRecorder.active() ? .10 :1/24,(now-lastTime)/1000));lastTime=now;
     if(playing||!motion.value)mixer.update(elapsed);
-    if(playing || state.Talk || live.active(now,state.live) || videoRecorder.due(now))draw(true,now);
+    if(playing || state.Talk || live.active(now,state.live) || videoRecorder.due(now) || motionRecorder.active())draw(true,now);
     frame=requestAnimationFrame(tick);
   }
   function playback(on){
@@ -172,6 +189,7 @@ function start(){
   };
 
   function rebuild(time=0){
+    if(motionRecorder.active())void motionRecorder.stop();
     const next=character(state),nextRig=autoRig(next);
     if(model){mixer.stopAllAction();rig.skeleton.dispose();scene.remove(model);disposeCharacter(model);}
     model=next;rig=nextRig;scene.add(model);mixer=new T.AnimationMixer(model);
@@ -195,8 +213,9 @@ function start(){
 
     portraitLights.quaternion.copy(camera.quaternion);
     portraitLights.rotateY((Number(angle.value)-32)*Math.PI/180);
-    live.render(state,rig,!motion.value&&!editing,f=>{
+    live.render(state,rig,!motion.value&&!editing,(f,tracked)=>{
       if(clip)rig.updateFace(f,mixer.existingAction(clip)?.time||0,clip.duration);
+      motionRecorder.frame(rig,tracked);
       renderer.render(scene,labMode?portrait:camera);videoRecorder.frame(captureTime);syncHandles();
     });
     // Keep the preview shadow outside the GPU buffer and the transparent PNG.
@@ -220,7 +239,7 @@ function start(){
     parent.append(b);return b;
   }
   function selectPanel(i){
-    if(panels[i][0]!=='Expressions'){live.stopMic();live.stopCamera()}
+    if(panels[i][0]!=='Expressions'){void motionRecorder.stop();live.stopMic();live.stopCamera()}
     scrollByPanel.set(active,scroller().scrollTop);printSide='print';active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();scrollToPanel(scrollByPanel.get(i)??0);
   }
   const groups=[['Face',['Face','Eyes','Brows & mouth','Nose','Skin details','Expressions','Face Draw']],
@@ -467,7 +486,7 @@ function start(){
     if(panels[active][0]==='Face')faceTools(area);
     else {mode='';undo=null}
     if(panels[active][0]==='Expressions'){
-      live.panel(area,state,(save=true)=>{draw();if(save)record()},()=>{if(closeUp||shoeClose){closeUp=shoeClose=false;setView(orbit.getAzimuthalAngle());draw()}});
+      live.panel(area,state,(save=true)=>{draw();if(save)record()},()=>{if(closeUp||shoeClose){closeUp=shoeClose=false;setView(orbit.getAzimuthalAngle());draw()}},motionRecorder.view);
       const box=document.createElement('fieldset'),legend=document.createElement('legend'),row=document.createElement('div');
       legend.textContent='Blend Shapes';row.className='hair-filters';box.append(legend,row);area.append(box);
       for(const [key,label] of Object.entries(presets)){

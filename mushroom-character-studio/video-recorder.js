@@ -17,7 +17,7 @@ export function frameClock(rate=fps){
   }};
 }
 
-export function avatarRecorder(source,draw,setCaptureResolution=()=>{}){
+export function avatarRecorder(source,draw,setCaptureResolution=()=>{},canStart=()=>true){
   const get=id=>document.getElementById(id);
   const start=get('recordAvatar'),review=get('reviewAvatar'),status=get('avatarVideoStatus');
   const dialog=get('avatarVideoDialog'),preview=get('avatarVideoPreview');
@@ -28,7 +28,7 @@ export function avatarRecorder(source,draw,setCaptureResolution=()=>{}){
   const supported=typeof MediaRecorder==='function'&&typeof output.captureStream==='function';
   if(!supported){
     start.onclick=()=>{status.textContent='Video recording is unavailable in this browser.'};
-    return {active:()=>false,due:()=>false,frame:()=>{}};
+    return {active:()=>false,busy:()=>false,due:()=>false,frame:()=>{}};
   }
   const stopTracks=t=>t.stream?.getTracks().forEach(track=>track.stop());
   function open(){
@@ -89,6 +89,7 @@ export function avatarRecorder(source,draw,setCaptureResolution=()=>{}){
   }
   start.onclick=()=>{
     if(take){stop();return}
+    if(!canStart()){status.textContent='Stop recording motion first.';return}
     if(!source.width||!source.height){status.textContent='Wait for the character to load.';return}
     const t={clock:frameClock(),stopping:false};
     take=t;
@@ -134,5 +135,5 @@ export function avatarRecorder(source,draw,setCaptureResolution=()=>{}){
   };
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
   const active=()=>Boolean(take?.started&&!take.stopping);
-  return {active,due:now=>active()&&take.clock.due(now),frame};
+  return {active,busy:()=>Boolean(take),due:now=>active()&&take.clock.due(now),frame};
 }
