@@ -186,6 +186,58 @@ function makeWorld(scene){
   const sun=new T.DirectionalLight('#fff3d1',2.25);sun.position.set(4,8,5);scene.add(sun);
 }
 
+// Move in the same screen-relative basis even after a full camera orbit.
+export function viewMove(x,z,yaw){
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  return [x*c-z*s,z*c+x*s];
+}
+export function planetCameraControls(canvas,signal){
+  const points=new Map(),current={yaw:0,tilt:0,zoom:0};
+  let yaw=0,tilt=0,zoom=0;
+  const zoomBy=delta=>{zoom=clamp(zoom+delta,Math.log(.64),Math.log(1.8))};
+  const distance=()=>{const [a,b]=points.values();return Math.max(8,Math.hypot(a.x-b.x,a.y-b.y))};
+  function release(e){if(points.delete(e.pointerId)&&!points.size)canvas.classList.remove('is-orbiting')}
+  function clear(){points.clear();canvas.classList.remove('is-orbiting')}
+  canvas.addEventListener('pointerdown',e=>{
+    if((e.pointerType==='mouse'&&e.button!==0)||points.size>=2)return;
+    e.preventDefault();points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    canvas.setPointerCapture(e.pointerId);canvas.classList.add('is-orbiting');
+    if(e.pointerType==='mouse')canvas.focus({preventScroll:true});
+  },{signal});
+  canvas.addEventListener('pointermove',e=>{
+    const p=points.get(e.pointerId);
+    if(!p)return;
+    e.preventDefault();
+    const span=points.size===2?distance():0;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    p.x=e.clientX;p.y=e.clientY;
+    if(span)zoomBy(Math.log(distance()/span));
+    else{
+      const sensitivity=3.3/Math.max(300,Math.min(canvas.clientHeight,canvas.clientWidth));
+      yaw-=dx*sensitivity;
+      tilt=clamp(tilt+dy*sensitivity,-.23,.70);
+    }
+  },{signal});
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])
+    canvas.addEventListener(type,release,{signal});
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const px=e.deltaY*(e.deltaMode===1?19:e.deltaMode===2?canvas.clientHeight:1);
+    zoomBy(-clamp(px,-400,400)*(e.ctrlKey?.008:.0018));
+  },{signal,passive:false});
+  return {
+    clear,
+    reset(){clear();yaw=tilt=zoom=current.yaw=current.tilt=current.zoom=0},
+    step(dt){
+      const a=1-Math.exp(-22*dt);
+      current.yaw+=(yaw-current.yaw)*a;
+      current.tilt+=(tilt-current.tilt)*a;
+      current.zoom+=(zoom-current.zoom)*a;
+      return current;
+    }
+  };
+}
+
 export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClose}){
   const canvas=dialog.querySelector('canvas'),status=dialog.querySelector('[data-play-status]');
   const runButton=dialog.querySelector('[data-play-run]'),jumpButton=dialog.querySelector('[data-play-jump]');
@@ -206,6 +258,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   clips.Jump=gameJumpClip(model,rig,clips.Idle);
   const keys=new Set(),pointers=new Map(),events=new AbortController();
   const {signal}=events;
+  const view=planetCameraControls(canvas,signal);let orbit=view.step(0),planetMix=0,lift=0;
   // Some touch browsers still fire a context menu or selection gesture on a long press.
   // Consume those only in Play Test; keep clicks and keyboard activation intact.
   for(const type of ['contextmenu','selectstart'])
@@ -213,7 +266,8 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   let sprint=false,raf=0,last=0,lastDraw=-Infinity,previous=null,action=null,closed=false;
   const shadow=new T.Mesh(new T.CircleGeometry(.22,16),new T.MeshBasicMaterial({color:'#335340',transparent:true,opacity:.25,depthWrite:false}));
   scene.add(shadow);
-  const shadowUp=new T.Vector3(0,0,1),cameraAim=new T.Vector3();
+  const shadowUp=new T.Vector3(0,0,1),viewUp=new T.Vector3(),viewNorth=new T.Vector3(),heading=new T.Vector3(),farCamera=new T.Vector3();
+  const followTilt=Math.atan2(2.08,4.45),followDistance=Math.hypot(2.08,4.45),overviewTilt=Math.asin(.78);
   function pose(name){
     if(previous===name)return;
     const next=mixer.clipAction(clips[name]);
@@ -237,17 +291,25 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     shadow.quaternion.setFromUnitVectors(shadowUp,p.up);
     shadow.material.opacity=.26/(1+2.5*p.height);
     shadow.scale.setScalar(1+p.height*.43);
-    desired.copy(p.up).multiplyScalar(radius+2.65+p.height*.28).addScaledVector(p.north,-4.1);
-    target.copy(p.up).multiplyScalar(radius+.57+p.height*.23).addScaledVector(p.north,.35);
-    if(overview){
+    const blend=snap?1:1-Math.exp(-9*dt);
+    viewUp.lerp(p.up,blend).normalize();
+    viewNorth.lerp(p.north,blend).addScaledVector(viewUp,-viewNorth.dot(viewUp)).normalize();
+    lift+=(p.height-lift)*blend;
+    planetMix+=((overview?1:0)-planetMix)*blend;
+    heading.copy(viewNorth).applyAxisAngle(viewUp,orbit.yaw);
+    const zoom=Math.exp(orbit.zoom),tilt=clamp(followTilt+orbit.tilt,.21,1.24),distance=followDistance/zoom;
+    target.copy(viewUp).multiplyScalar(radius+.57+lift*.23).addScaledVector(heading,.35);
+    desired.copy(target).addScaledVector(viewUp,Math.sin(tilt)*distance+lift*.05)
+      .addScaledVector(heading,-Math.cos(tilt)*distance);
+    if(planetMix>.0001){
       const halfVertical=T.MathUtils.degToRad(camera.fov*.50);
       const half=Math.min(halfVertical,Math.atan(Math.tan(halfVertical)*camera.aspect));
-      desired.copy(p.up).multiplyScalar(.78).addScaledVector(p.north,-.626).normalize().multiplyScalar((radius+1.4)/Math.sin(half)*1.06);
-      target.set(0,0,0);
+      const angle=clamp(overviewTilt+orbit.tilt,.28,1.38);
+      const distance=clamp((radius+1.4)/Math.sin(half)*1.06/zoom,radius+1,86);
+      farCamera.copy(viewUp).multiplyScalar(Math.sin(angle)*distance).addScaledVector(heading,-Math.cos(angle)*distance);
+      desired.lerp(farCamera,planetMix);target.multiplyScalar(1-planetMix);
     }
-    const blend=snap?1:1-Math.exp(-9*dt);
-    camera.position.lerp(desired,blend);cameraAim.lerp(target,blend);
-    camera.up.copy(p.up);camera.lookAt(cameraAim);
+    camera.position.copy(desired);camera.up.copy(viewUp);camera.lookAt(target);
     renderer.angle=24;renderer.render(scene,camera);
   }
   function tick(t){
@@ -257,7 +319,9 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     const x=Number(held('keyd','arrowright','right'))-Number(held('keya','arrowleft','left'));
     const z=Number(held('keyw','arrowup','up'))-Number(held('keys','arrowdown','down'));
     const running=sprint||held('shiftleft','shiftright');
-    const p=motion.step(x,z,running,dt);
+    orbit=view.step(dt);
+    const [vx,vz]=viewMove(x,z,orbit.yaw);
+    const p=motion.step(vx,vz,running,dt);
     const state=p.jumpTime>=0?'Jump':x||z?running?'Run':'Walk':'Idle';
     pose(state);
     if(state==='Jump')action.time=Math.max(0,p.jumpTime-dt);
@@ -276,7 +340,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     e.preventDefault();if(k==='space'&&!e.repeat)motion.jump();else keys.add(k);
   },{signal});
   window.addEventListener('keyup',e=>keys.delete(e.code.toLowerCase()),{signal});
-  function clear(){keys.clear();pointers.clear()}
+  function clear(){keys.clear();pointers.clear();view.clear()}
   window.addEventListener('blur',clear,{signal});
   document.addEventListener('visibilitychange',()=>{
     clear();cancelAnimationFrame(raf);last=0;
@@ -309,7 +373,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   }
   gameAction(runButton,()=>{sprint=!sprint;runButton.setAttribute('aria-pressed',String(sprint))});
   gameAction(jumpButton,()=>motion.jump());
-  resetButton.addEventListener('click',()=>{clear();motion.reset();draw(1,true);canvas.focus({preventScroll:true})},{signal});
+  resetButton.addEventListener('click',()=>{clear();motion.reset();view.reset();draw(1,true);canvas.focus({preventScroll:true})},{signal});
   zoomButton?.addEventListener('click',()=>{overview=!overview;zoomButton.setAttribute('aria-pressed',String(overview));canvas.focus({preventScroll:true})},{signal});
   finish.addEventListener('click',()=>dialog.close(),{signal});
   dialog.addEventListener('close',()=>{
