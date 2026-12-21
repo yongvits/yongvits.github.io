@@ -35,12 +35,21 @@ export function faceScale(id) {
   return cuts[id].slice(1, 3);
 }
 
-export function crossSection(id, y, jaw) {
+export function crossSection(id, y, jaw, sculpt) {
   const [, , , widestPoint, fullness] = cuts[id];
   const peak = widestPoint + (50 - jaw) * .0017;
   const denominator = 1 - peak * y;
   const height = (y - peak) / denominator;
   // This is the ratio of the reshaped width to the sphere width, simplified
   // so it stays finite at the crown and chin. One curve spans the whole head.
-  return Math.sqrt(1 - peak * peak) / denominator * (1 + fullness * height * height);
+  // Compact smooth bands in head-local coordinates. Keep the crown fixed.
+  const band=(key,center,radius,strength)=>{
+    const amount=((sculpt?.[key]??50)-50)/50;
+    const t=Math.max(0,1-((y-center)/radius)**2);
+    return amount*strength*t*t;
+  };
+  const width=1+band('forehead',.56,.43,.075)+band('templeWidth',.24,.56,.09)
+               +band('cheekWidth',-.34,.46,.135)
+               +band('chinWidth',-.87,.42,.19);
+  return width*Math.sqrt(1 - peak * peak) / denominator * (1 + fullness * height * height);
 }

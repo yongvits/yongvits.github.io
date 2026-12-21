@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {crossSection} from './faces.js?v=31';
+import {crossSection} from './faces.js?v=53.0';
 
 // The head is an ellipse in each horizontal slice. Fit both axes and add
 // clearance so the cap triangles stay outside the curved skin between vertices.
@@ -8,7 +8,7 @@ export function hairClearance(state, x, y, z, gap) {
   if(Math.abs(height)>=1)return 1;
 
   const slice=Math.sqrt(1-height*height);
-  const width=(.79+gap)*crossSection(state.face,height,state.jaw)*slice;
+  const width=(.79+gap)*crossSection(state.face,height,state.jaw,state)*slice;
   const depth=(.70+gap)*slice;
   const radius=Math.hypot(x/width,z/depth);
   return radius>1e-6?Math.max(1,1/radius):1;
@@ -55,7 +55,7 @@ export function closeHairline(mesh,state){
       const [x,y,z]=positions.slice(i,i+3);
       const height=y-1.43;
       const slice=Math.sqrt(Math.max(0,1-height*height));
-      const width=.79*crossSection(state.face,height,state.jaw)*slice;
+      const width=.79*crossSection(state.face,height,state.jaw,state)*slice;
       const depth=.70*slice;
       const distance=Math.hypot(x/width,z/depth);
       const scale=inset?Math.min(.96,.95/distance):.984;

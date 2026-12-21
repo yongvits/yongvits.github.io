@@ -1,4 +1,4 @@
-import {crossSection} from './faces.js?v=31';
+import {crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
 // Solidify the locks in head coordinates, then extract one smooth outer surface.
@@ -6,7 +6,7 @@ import * as T from 'three';
 const cache=new Map();
 // A fused cap extends down to the nape even on a buzz cut. Only styles
 // with loose lengths should enter the secondary hair rig.
-const looseLengths=new Set([
+const looseLengths=new Set(['shag53','idol53','twin53','hime53',
 
  'ribbonWave','thaiPlait','clayTwins','clayPony','clayBraids','clayWaves','clayLocs','clayLob',
  'straightLob','lowPony','longSide','halfUp','bangsLong','lowBraid','pony',
@@ -25,7 +25,7 @@ function styleHair(parts,s){
  const smooth=T.MathUtils.smoothstep;
  function shape(p){
    const h=p.y-1.43;
-   const width=.79*crossSection(s.face,T.MathUtils.clamp(h,-1,1),s.jaw);
+   const width=.79*crossSection(s.face,T.MathUtils.clamp(h,-1,1),s.jaw,s);
    const r=Math.hypot(p.x/width,p.z/.70,h);
    const free=smooth(r,1.018,1.22);
    const top=smooth(p.y,1.86,2.53);
@@ -35,7 +35,7 @@ function styleHair(parts,s){
    // Clamp inward edits to the original clearance near the surface.
    const t=p.y-1.43,limit=Math.min(r,1.025);
    if(Math.abs(t)<limit){
-     const w=.79*crossSection(s.face,t,s.jaw);
+     const w=.79*crossSection(s.face,t,s.jaw,s);
      const scale=Math.sqrt(limit*limit-t*t)/Math.max(1e-6,Math.hypot(p.x/w,p.z/.70));
      if(scale>1){p.x*=scale;p.z*=scale}
    }
@@ -53,7 +53,7 @@ function styleHair(parts,s){
 export function sculpt(head,first,state,material){
  const pieces=head.children.slice(first).filter(m=>m.material===material);
  if(!pieces.length)return;
- const key=[state.hair,state.face,state.jaw].join('/');
+ const key=[state.hair,state.face,state.jaw,state.forehead,state.templeWidth,state.cheekWidth,state.chinWidth].join('/');
  if(!cache.has(key)){
    const geometry=fuse(pieces);
    if(cache.size>=5)cache.delete(cache.keys().next().value);

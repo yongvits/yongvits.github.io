@@ -1,3 +1,5 @@
+import {musicPanel} from './music.js?v=53.0';
+import {mixName} from './choreo.js?v=53.0';
 import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
@@ -6,8 +8,8 @@ import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
-import {hasLengths} from './sculpture.js?v=34';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=51.5body';
+import {hasLengths} from './sculpture.js?v=53.0';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=53.0';
 import {fabrics,collection} from './fabric.js?v=32';
 import baseLooks from './looks.js?v=31';
 import closet from './closet.js?v=32';
@@ -18,20 +20,20 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=52.16';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=52.16';
-import {editor} from './ink.js?v=studio20';
+import {readProject} from './project.js?v=53.0';
+import {editor} from './ink.js?v=53.0';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=52.16';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=53.0';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=51.10face';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=53.0';
 const byId=id=>document.getElementById(id);
-import {dimensions,vertical,bodyHeightScale} from './shaping.js';
-import {hairGroups} from './hairstyles.js?v=34';
-import {panels} from './options.js?v=50';
+import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
+import {hairGroups} from './hairstyles.js?v=53.0';
+import {panels} from './options.js?v=53.0';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -193,19 +195,36 @@ function start(){
   seek.oninput=()=>{if(playing)playback(false);jumpDance(+seek.value)};
   jump.onchange=()=>jumpDance(+jump.value*16);
   byId('neonPlay').onclick=()=>{motion.value=danceName;motion.onchange();record()};
+  const choose53=name=>{motion.value=name;motion.onchange();record()};
+  const music=musicPanel(byId,()=>state,()=>{
+    const was=playing&&motion.value===mixName;
+    motion.value=mixName;closeUp=shoeClose=false;setView(0);animate(was);record();
+  },choose53,()=>playback(false),p=>{
+    if(motion.value!==mixName){motion.value=mixName;animate(false)}
+    const a=mixer.existingAction(clip);a.time=p*clip.duration;
+    music.locate(a.time);music.mark(a.time,clip.duration);mixer.update(0);draw()
+  });
+  byId('pause53').onclick=()=>{if(motion.value===mixName)playback(!playing);else choose53(mixName)};
   let lastDanceTime=performance.now();
   function tick(now){
-    if(playTestOpen){lastTime=now;frame=requestAnimationFrame(tick);return}
+    if(playTestOpen){lastDanceTime=lastTime=now;frame=requestAnimationFrame(tick);return}
     if(motionRecorder.active()&&!live.motionReady())void motionRecorder.stop();
     const elapsed=Math.max(0,Math.min(videoRecorder.active() ? .10 :1/24,(now-lastTime)/1000));lastTime=now;
-    if(playing||!motion.value)mixer.update(motion.value===danceName?Math.min(.15,Math.max(0,(now-lastDanceTime)/1000)):elapsed);
+    const songTime=music.clock();
+    if(playing&&songTime!==null&&motion.value===mixName){
+      mixer.existingAction(clip).time=songTime%clip.duration;mixer.update(0)
+    }else if(playing||!motion.value)mixer.update((motion.value===danceName||motion.value===mixName)?Math.min(.15,Math.max(0,(now-lastDanceTime)/1000)):elapsed);
     lastDanceTime=now;
+    if(playing&&motion.value===mixName)music.mark(mixer.existingAction(clip).time,clip.duration);
     if(playing&&motion.value===danceName)syncDance();
     if(playing || state.Talk || live.active(now,state.live) || videoRecorder.due(now) || motionRecorder.active())draw(true,now);
     frame=requestAnimationFrame(tick);
   }
   function playback(on){
     cancelAnimationFrame(frame);playing=on;play.disabled=!motion.value;
+    music.play(on);
+    byId('pause53').textContent=on&&motion.value===mixName?'Pause':'Resume';
+    byId('pause53').disabled=motion.value!==mixName;
     play.textContent=on?'Pause':'Play';
     {lastDanceTime=lastTime=performance.now();frame=requestAnimationFrame(tick);}
   }
@@ -220,6 +239,7 @@ function start(){
   }
   byId('gaitReset').onclick=()=>{state.tempo=state.stride=100;retime()};
   function animate(on, time=0,fraction=0){
+    music.render(motion.value);
     const dancing=motion.value===danceName;
     byId('dancePanel').hidden=!dancing;
     byId('neonPlay').textContent=dancing?'↻ Restart Neon Steps':'▶ Neon Steps · 80s pop';
@@ -230,18 +250,18 @@ function start(){
     mixer.stopAllAction();mixer.uncacheRoot(model);
     const name=motion.value||pose.value;
     left.disabled=right.disabled=armClearance.disabled=armSpread.disabled=name==='A-pose'||name==='T-pose'||name==='Custom IK';
-    clip=rig.clip(name,{...rigSettings(),targets:state.targets,bakeFace:false});
+    clip=rig.clip(name,{...rigSettings(),mix:state.mix,targets:state.targets,bakeFace:false});
     const action=mixer.clipAction(clip);
     action.play();
     action.time=fraction?fraction*clip.strideTime:time;
-    mixer.update(0);playback(on);syncDance();draw();
+    if(!time||music.clock()===null)music.locate(action.time);music.mark(action.time,clip.duration);mixer.update(0);playback(on);syncDance();draw();
   }
   pose.onchange=()=>{motion.value='';closeUp=shoeClose=false;if(custom()){toggleIK(true);return}setView(0);animate(false);};
   motion.onchange=()=>{closeUp=false;setView(orbit.getAzimuthalAngle());animate(Boolean(motion.value));};
   play.onclick=()=>playback(!playing);
-  function rebuild(time=0){
+  function rebuild(time=0,shapeState=state){
     if(motionRecorder.active())void motionRecorder.stop();
-    const next=character(state),nextRig=autoRig(next);
+    const next=character(shapeState),nextRig=autoRig(next);
     if(model){mixer.stopAllAction();rig.skeleton.dispose();scene.remove(model);disposeCharacter(model);}
     model=next;rig=nextRig;scene.add(model);mixer=new T.AnimationMixer(model);
     animate(playing,time);
@@ -545,6 +565,43 @@ function start(){
     shoePanel.sync(state.footwear,state.shoeColor);
     updateGrove(area);
   }
+  const sculptKeys=['forehead','templeWidth','cheekWidth','chinWidth'];
+  function sculptTools(area){
+    const row=section(area,'Face Sculpt');
+    const box=row.parentElement;
+    box.id='sculptBox';
+    const neutral={forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50};
+    const profiles={'Soft':[60,46,83,64],'V-line':[67,63,35,9],'Boxy':[58,72,66,94],'Reset':[50,50,50,50]};
+    for(const [name,values] of Object.entries(profiles)){
+      const b=button(name,row,()=>{
+        sculptKeys.forEach((key,i)=>state[key]=values[i]);
+        controls();updateModel();record();
+      });
+      b.setAttribute('aria-pressed',sculptKeys.every((key,i)=>state[key]===values[i]));
+    }
+    const compare=button('Hold to compare',box,null);
+    compare.className='sculpt-compare';
+    let showing=false;
+    function preview(){
+      if(showing)return;
+      showing=true;compare.textContent='Original shape';
+      rebuild(mixer.existingAction(clip)?.time??0,{...state,...neutral});
+      window.addEventListener('blur',restore);
+    }
+    function restore(){
+      if(!showing)return;
+      showing=false;compare.textContent='Hold to compare';
+      window.removeEventListener('blur',restore);updateModel();
+    }
+    compare.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      compare.setPointerCapture(e.pointerId);preview();
+    };
+    compare.onpointerup=compare.onlostpointercapture=compare.onpointercancel=compare.onblur=restore;
+    compare.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();preview()}};
+    compare.onkeyup=restore;
+    compare.oncontextmenu=e=>e.preventDefault();
+  }
   function controls(){
     syncNav();
     lab.clear();
@@ -557,7 +614,7 @@ function start(){
     if(panels[active][0]==='Accessories'){
       if(state.outfit in themes.Kaiju||state.outfit in themes.Yokai){const p=document.createElement('p');p.textContent='Hats, bags and necklaces are stored while wearing Kaiju or Yokai.';area.append(p)}
     }
-    if(panels[active][0]==='Face')faceTools(area);
+    if(panels[active][0]==='Face'){sculptTools(area);faceTools(area)}
     else {mode='';undo=null}
     if(panels[active][0]==='Expressions'){
       live.panel(area,state,(save=true)=>{draw();if(save)record()},()=>{if(closeUp||shoeClose){closeUp=shoeClose=false;setView(orbit.getAzimuthalAngle());draw()}},motionRecorder.view);
@@ -583,8 +640,32 @@ function start(){
       clear.disabled=state.freckles==='off'&&state.mole==='off'&&skinBlush(state)==='off';
     }
     const hairKeys=['ombre','blendStart','strandDetail','hairVolume','crownHeight','hairLength'];
+    if(panels[active][0]==='Clothing'){
+      const rail=section(area,'Tokyo · 1980–99');rail.className='tokyo53';
+      for(const [name,outfit,shirt,bottom,pants,fabric,outer,coat] of [
+        ['Ginza · 1982','salary','#26384a','full','#344358','plain','off','#26384a'],
+        ['Kobe · 1985','secretary','#f0b7a9','midi','#563b51','cotton','off','#563b51'],
+        ['City Jazz · 1988','pullover','#fae2be','full','#603040','knit','vest','#285256'],
+        ['Shibuya · 1992','varsity','#812e44','pleat','#28364d','cotton','off','#28364d'],
+        ['Koenji · 1995','denim','#487194','seven','#e4c795','denim','off','#487194'],
+        ['Harajuku · 1998','tee','#e9efc9','flare','#64456d','stripe','jacket','#dd7053']
+      ]){
+        const b=button(name,rail,()=>{
+          Object.assign(state,{outfit,shirt,bottom,pants,bottomColor:pants,fabric,outer,outerColor:coat,trouserCut:'auto'});
+          delete state.sleeveColor;delete state.accentColor;
+          theme='All';controls();updateModel();record()
+        });
+        b.style.setProperty('--top53',shirt);b.style.setProperty('--lower53',pants);
+        b.setAttribute('aria-pressed',state.outfit===outfit&&state.bottom===bottom&&state.shirt===shirt)
+      }
+    }
     const hairPanel=panels[active][0]==='Hair';
     if(hairPanel){
+      const dye=section(area,'Gradient pairs');
+      for(const [n,root,tip] of [['Dusk','#32263f','#b893ec'],['Apricot','#763529','#ffbf7d'],['Ocean','#153457','#56e2ca'],['Rose','#57283b','#f298a9']]){
+        const b=button(n,dye,()=>{Object.assign(state,{hairColor:root,hairTip:tip,ombre:95,blendStart:44});controls();updateModel();record()});
+        b.style.background='linear-gradient(125deg,'+root+','+tip+')';b.style.color='white';b.style.textShadow='0 1px 4px #000';
+      }
       const tools=section(area,'Hair shape tools');
       tools.parentElement.dataset.hairSetting='tools';
       button('Solid color',tools,()=>{state.ombre=0;controls();updateModel();record()});
@@ -642,6 +723,18 @@ function start(){
             area.querySelectorAll('button:not([data-key])').forEach(b=>b.setAttribute('aria-pressed','false'))
             if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()})
           }else rebuild();};
+        if(sculptKeys.includes(key)){
+          const box=area.querySelector('#sculptBox');
+          box.insertBefore(row,box.lastElementChild);
+          const show=()=>val.textContent=(+input.value>50?'+':'')+(+input.value-50);
+          show();
+          input.oninput=()=>{
+            state[key]=+input.value;show();
+            box.querySelectorAll('[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'));
+            if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
+          };
+          input.onchange=record;
+        }
         if(hairKeys.includes(key)){
           row.dataset.hairSetting=key;
           input.oninput=()=>{
@@ -661,7 +754,7 @@ function start(){
         if(key==='hair'){
           const filters=document.createElement('div');filters.className='hair-filters';
           group.insertBefore(filters,row);
-          const collections={all:'All',studio34:'New cuts',fringe:'Fringes',lab:'Hair Lab',thai:'Thai',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'};
+          const collections={all:'All',revival:'Tokyo 53',studio34:'New cuts',fringe:'Fringes',lab:'Hair Lab',thai:'Thai',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'};
           filters.classList.add('desktop-hair-filters');
           for(const [id,title] of Object.entries(collections)){
             const filter=button(title,filters,()=>{hairFilter=id;controls();});
@@ -763,7 +856,7 @@ function start(){
           picker.onchange=()=>{editFeature(key,picker.value);controls();rebuild(mixer.time)};
           row.append(picker);
         }
-        const visible=key==='hair'?(hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.studio34,...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
+        const visible=key==='hair'?(hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.revival,...hairGroups.studio34,...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
         for(const [value,name] of Object.entries(visible)){
           if(key==='outfit'&&theme!=='All'&&!(value in themes[theme]))continue;
           const b=button(kind==='color'?'':key==='hair'?cuts[value]||name:name,row,()=>{
@@ -1085,7 +1178,7 @@ function start(){
       exportRig=autoRig(copy);
       const names=new Set([selected]);
       for(const [name,checkbox] of exportClips)if(checkbox.checked)names.add(name);
-      const options={...rigSettings(),targets:snapshot.targets};
+      const options={...rigSettings(),mix:snapshot.mix,targets:snapshot.targets};
       const animations=Array.from(names,name=>exportRig.clip(name,options));
       const data=await new GLTFExporter().parseAsync(copy,{binary:true,animations,trs:true});
       const header=new DataView(data);
@@ -1238,7 +1331,9 @@ function start(){
     if(storePoses([p,...remaining])){poseName.value='';poseMsg.textContent='Saved '+name}
   };
   setView(.13);refresh();record();
-  if(new URLSearchParams(location.search).get('dance')==='1'){
+  if(new URLSearchParams(location.search).has('mix')){
+    document.querySelector('[data-studio-mode="studioMotion"]').click();choose53(mixName);
+  }else if(new URLSearchParams(location.search).get('dance')==='1'){
     document.querySelector('[data-studio-mode="studioMotion"]').click();
     byId('neonPlay').click();
   }

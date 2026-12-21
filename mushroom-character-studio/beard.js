@@ -1,6 +1,6 @@
 export const styles={off:'None',stache:'Moustache',handle:'Handlebar',pencil:'Pencil',walrus:'Walrus',horseshoe:'Horseshoe',chevron:'Chevron',curl:'Imperial',patch:'Soul patch',goatee:'Goatee',combo:'Van Dyke',strap:'Chin strap',boxed:'Boxed beard',full:'Full beard',duck:'Ducktail',chops:'Sideburns',anchor:'Anchor',short:'Short beard'};
 import * as T from 'three';
-import {crossSection} from './faces.js?v=31';
+import {crossSection} from './faces.js?v=53.0';
 export function beard(parent,state,mat,depth){
  const id=state.facialHair, mouth=1.06+(state.mouthY-50)*.0018;
  const vertices=[],indices=[];
@@ -25,12 +25,12 @@ export function beard(parent,state,mat,depth){
    const low=base+(id==='duck'?.19*t*(1-t):0)+(edge-base-.055)*t**3.35;
    const y=low+v*(high-low),radius=Math.sqrt(1-(y-1.43)**2);
    const thick=.009+Math.sin(Math.PI*v)*(.018+(id==='duck'?.095*(1-t)**2:0));
-   return [(.79*crossSection(state.face,y-1.43,state.jaw)*radius+thick)*Math.sin(angle),y-thick*(1-v),(.70*radius+thick)*Math.cos(angle)];
+   return [(.79*crossSection(state.face,y-1.43,state.jaw,state)*radius+thick)*Math.sin(angle),y-thick*(1-v),(.70*radius+thick)*Math.cos(angle)];
   });
  }
  if(id==='chops')for(const sign of [-1,1])patch(18,28,(u,v)=>{
   const a=sign*1.24+(u-.5)*(.24+.08*v),y=.98+.45*v+.055*(2*u-1)**2,r=Math.sqrt(1-(y-1.43)**2);
-  return [(.79*crossSection(state.face,y-1.43,state.jaw)*r+.012)*Math.sin(a),y,(.70*r+.012)*Math.cos(a)];
+  return [(.79*crossSection(state.face,y-1.43,state.jaw,state)*r+.012)*Math.sin(a),y,(.70*r+.012)*Math.cos(a)];
  });
  if(!['patch','goatee','strap','chops','short'].includes(id)){
   const wide={walrus:.26,pencil:.196,handle:.29,curl:.29,horseshoe:.237}[id]||.225;

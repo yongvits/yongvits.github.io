@@ -1,5 +1,5 @@
 import {pathEditor} from './paths.js';
-import {crossSection} from './faces.js?v=31';
+import {crossSection} from './faces.js?v=53.0';
 import {smooth,outline,region} from './paint.js';
 import {SphereGeometry,Mesh,BufferGeometry,Float32BufferAttribute} from "three";
 export function editor(area,state,update){
@@ -64,7 +64,7 @@ export function editor(area,state,update){
    const h=y=>210-(y-1.43)*280;
    for(const sign of [-1,1]){
     const y=1.48+(state.eyeY-50)*.0022;
-    const x=360+sign*360*Math.asin((.29+(state.spacing-50)*.00155)/(.79*crossSection(state.face,y-1.43,state.jaw)*Math.sqrt(1-(y-1.43)**2)))/1.26;
+    const x=360+sign*360*Math.asin((.29+(state.spacing-50)*.00155)/(.79*crossSection(state.face,y-1.43,state.jaw,state)*Math.sqrt(1-(y-1.43)**2)))/1.26;
     ctx.beginPath();ctx.ellipse(x,h(y),53,32,0,0,Math.PI*2);ctx.stroke();
    }
    const lip=h(1.06+(state.mouthY-50)*.0018);
@@ -127,7 +127,7 @@ export function inkMesh(state,key,side,parent,depth,stroke,material,eyeTop=0){
   const project=([u,v])=>{
    if(texture){
     const y=1.43+(210-v)/280;
-    const x=.79*crossSection(state.face,y-1.43,state.jaw)*Math.sqrt(1-(y-1.43)**2)*Math.sin((u-360)*1.26/360);
+    const x=.79*crossSection(state.face,y-1.43,state.jaw,state)*Math.sqrt(1-(y-1.43)**2)*Math.sin((u-360)*1.26/360);
     return [x,y,depth(x,y)+(spans?.004:.006)+i*.00008];
    }
    const dx=(u-360)*scale,dy=(210-v)*scale;

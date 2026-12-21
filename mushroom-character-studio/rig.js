@@ -1,3 +1,4 @@
+import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.0';
 import {danceName,danceFrame} from './dance.js';
 import {faceWeights,setFace} from './blend.js?v=52.16';
 import {ground} from './ground.js?v=52.15';
@@ -7,7 +8,7 @@ export {sportMotions};
 import * as T from 'three';
 import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=step5';
 export const poses=['A-pose','Custom IK','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
-export const motions={Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,[danceName]:64,...gestureTimes,...sportMotions};
+export const motions={Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,[mixName]:32,...Object.fromEntries(Object.keys(routines).map(k=>[k,4])),[danceName]:64,...gestureTimes,...sportMotions};
 
 // Normalized targets in shoulder / hip space keep poses portable across builds.
 function solveIK(base,mid,end,target,side,leg){
@@ -179,6 +180,7 @@ export function autoRig(root){
   for(const leg of legs){
     leg.knee=joint('KneeSupport_'+leg.shin.name.slice(-1),leg.thigh,positions[bones.indexOf(leg.shin)]);
   }
+  const bagBone=parts.some(m=>m.userData.bagPart)?joint('BagSwing',spine,neck.clone().lerp(hipPos,.19)):spine;
   const hemBone=joint('HemFront',hips,hipPos);
   root.updateMatrixWorld(true);
   const skeleton=new T.Skeleton(bones);
@@ -189,7 +191,7 @@ export function autoRig(root){
     const linked=!bindings.has(mesh)&&mesh.userData.joint&&bones.find(b=>b.name===mesh.userData.joint);
     const boot=mesh.userData.ankleBlend;
     const strapArm=arms.find(arm=>arm.side===mesh.userData.bagShoulder)?.arm;
-    const [a,b]=boot?[bones.find(x=>x.name===boot.foot),bones.find(x=>x.name===boot.shin)]:linked?[linked,linked]:bindings.get(mesh)||(mesh.userData.bagPart?[spine,strapArm||spine]:[hips,spine]);
+    const [a,b]=boot?[bones.find(x=>x.name===boot.foot),bones.find(x=>x.name===boot.shin)]:linked?[linked,linked]:bindings.get(mesh)||(mesh.userData.bagPart?[bagBone,strapArm||bagBone]:[hips,spine]);
     const ia=bones.indexOf(a),ib=bones.indexOf(b),p=g.attributes.position;
     const support=legs.find(l=>l.thigh===a&&l.shin===b);
     const shaft=support && parts.find(m=>m.userData.ankleBlend?.shin===b.name);
@@ -317,12 +319,13 @@ export function autoRig(root){
   }
   const faceMeshes=head.children.filter(m=>m.morphTargetInfluences?.length);
   const updateFace=(s,time,duration)=>setFace(faceMeshes,faceWeights(s,time,duration));
-  function clip(name,{tempo=100,stride=100,targets={},armClearance=12,armSpread=0,leftArm=0,rightArm=0,bakeFace=true}={}){
+  function clip(name,{mix,tempo=100,stride=100,targets={},armClearance=12,armSpread=0,leftArm=0,rightArm=0,bakeFace=true}={}){
     const gait=gaits[name]&&{...gaits[name],reach:gaits[name].reach*stride/100};
     const sport=Object.hasOwn(sportMotions,name);
     const legLength=legs[0].shin.position.length()+legs[0].foot.position.length();
+    const settings53=cleanMix(mix),list=sequence(name,settings53),drives=[];
     const longDance=name===danceName;
-    const duration=longDance?6400/tempo:gait?gait.time*100/tempo:motions[name]||1,steps=longDance?2048:motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
+    const duration=list?list.length*480/settings53.bpm:longDance?6400/tempo:gait?gait.time*100/tempo:motions[name]||1,steps=list?list.length*144:longDance?2048:motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
     const corrections=new Map(arms.map(({arm})=>[arm,[]]));
     const times=[],rotations=bones.map(()=>[]),offsets=[];
     let correction=0;
@@ -355,8 +358,11 @@ export function autoRig(root){
       if(name==='Wave')skull.rotation.z=-.08+.035*s;
       if(name==='Dance'){spine.rotation.z=.18*s;hips.position.x=.11*s;hips.position.y+=.055*s*s;skull.rotation.y=.25*c;}
       bodyGesture(name,phase,hips,spine,skull,legs);
-      const sportFeet=longDance?danceFrame(phase,arms,hips,spine,skull,legLength,stride):sport?sportFrame(name,phase,arms,hips,spine,skull,legLength):null;
+      const move=list?perform(list,phase,arms,hips,spine,skull,legLength,stride):null;
+      const sportFeet=move?move.feet:longDance?danceFrame(phase,arms,hips,spine,skull,legLength,stride):sport?sportFrame(name,phase,arms,hips,spine,skull,legLength):null;
       ground(legs,hips,hipPos,gait,name,phase,sportFeet);
+      if(move?.yaw)hips.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),move.yaw));
+      if(move||longDance)drives.push((hips.position.x-hipPos.x)/legLength+.52*spine.rotation.z+.27*spine.rotation.y+.06*(move?.yaw||0));
       if(name==='Custom IK'){
         for(const {side,arm,elbow,palm} of arms)solveIK(arm,elbow,palm,targets[palm.name],side,false);
         for(const {side,thigh,shin,foot} of legs)solveIK(thigh,shin,foot,targets[foot.name],side,true);
@@ -379,7 +385,7 @@ export function autoRig(root){
           const sway=Math.sin((longDance?phase*32:phase)-delay)*power;
           const bounce=Math.sin(phase*(longDance?128:gaits[name]?2:1)-delay-.5)*power;
           if(type==='tail')bone.rotation.set(.19*bounce*scale,.36*sway*scale,.14*sway*scale);
-          if(type==='hair')bone.rotation.set(.082*bounce,0,.062*sway+side*.023*bounce);
+          if(type==='hair'&&!list&&!longDance)bone.rotation.set(.082*bounce,0,.062*sway+side*.023*bounce);
           if(type==='ear')bone.rotation.set(.058*bounce,0,side*.095*bounce);
           if(type==='tongue')bone.rotation.set(-.045+.061*bounce,0,.135*sway);
         }
@@ -424,6 +430,20 @@ export function autoRig(root){
         turn.setFromAxisAngle(zAxis,side*angle*Math.PI/180);
         q.fromArray(keys,4*i).premultiply(turn).toArray(keys,4*i);
       }
+    }
+    if(drives.length&&settings53.spring){
+      const gain=settings53.spring/100;
+      const lag=(bone,rate,angle)=>{
+        const response=follow(drives,duration/steps,rate),values=rotations[bones.indexOf(bone)];
+        const rot=new T.Quaternion(),delta=new T.Quaternion();
+        for(let i=0;i<=steps;i++){
+          delta.setFromAxisAngle(zAxis,response[i]*gain*angle);
+          rot.fromArray(values,4*i).multiply(delta).toArray(values,4*i);
+        }
+      };
+      lag(hemBone,19,.55);
+      if(bagBone!==spine)lag(bagBone,15,.58);
+      for(const part of secondary)if(part.type==='hair')lag(part.bone,part.delay>.5?11:17,part.delay>.5?.85:.45);
     }
     const tracks=bones.map((b,i)=>new T.QuaternionKeyframeTrack(b.name+'.quaternion',times,rotations[i]));
     tracks.push(new T.VectorKeyframeTrack('Hips.position',times,offsets));

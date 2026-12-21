@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {capLock} from './hair-fit.js?v=studio-tiles-1';
-import {chibiHair} from './chibi-hair.js';
+import {capLock} from './hair-fit.js?v=53.0';
+import {chibiHair} from './chibi-hair.js?v=53.0';
 
 export const fringe={
  fanKnot:'Fan topknot',commaPair:'Comma fringe',openCurtain:'Wide curtains',
@@ -9,7 +9,9 @@ export const fringe={
  splitBowl:'Split bowl',heartPart:'Heart part'
 };
 export const studio34={commaLuxe:'Silk curtains',petalBob:'Petal flip',orbitBuns:'Orbit buns',jetCrop:'Jet crop',cloudPerm:'Cloud perm',ribbonWave:'Ribbon waves'};
+export const revival={cityQuiff:'City quiff',filmCut:'Film crop',shag53:'Studio shag',idol53:'Idol bob',twin53:'Twin ropes',hime53:'Hime wave'};
 export const hairGroups={
+  revival,
   studio34,
   fringe,
   thai:{thaiJuk:'Chuk topknot',thaiKlae:'Klae twin tufts',thaiMahat:'Mahat Thai',thaiDok:'Dok Krathum',thaiBun:'Jasmine bun',thaiHigh:'High chignon',thaiBob:'School bob',thaiPlait:'School braids'},
@@ -39,6 +41,34 @@ export function addHaircut(head,key,mat,sphere){
       }
     }
     capLock(g);const m=new T.Mesh(g,mat);m.name='Hair lock';head.add(m);
+  }
+  if(Object.hasOwn(revival,key)){
+    if(key==='cityQuiff'){
+      swept(.12,.26,.50);
+      for(const d of [-1,1])blob('Side taper',.70*d,1.92,.01,.15,.31,.31,-d*.16);
+      lock([[-.51,2.24,.35],[-.32,2.44,.48],[.17,2.50,.43],[.56,2.34,.29]],.178,.45);
+    }else if(key==='filmCut'){
+      for(let j=-3;j<=3;j++){
+        const x=j*.17;
+        lock([[x*.6,2.29,.25],[x,2.20,.49],[x-.12,1.94+.12*Math.abs(x),.63-.43*x*x],[x-.11,1.85+.13*Math.sin(j),.69-.48*x*x]],.129,.18);
+      }
+    }else if(key==='shag53'){
+      lengthCut(.86,.07,true);curtains(1.61);
+      for(const d of [-1,1])for(let j=0;j<3;j++)lock([[d*.53,2.15,.13],[d*.78,1.86,.20-j*.16],[d*.83,1.54,.12-j*.17],[d*.99,1.36-j*.09,-.13-j*.18]],.16,.09);
+    }else if(key==='idol53'){
+      drape(.99,.2,.025,.03);bang(1.76,-.5);
+      for(const d of [-1,1])blob('Rolled bob',d*.714,1.30,.02,.208,.35,.37,d*.20);
+    }else if(key==='twin53'){
+      curtains(1.79);
+      for(const d of [-1,1]){
+        blob('Twist base',d*.74,1.84,-.23,.24,.26,.24);
+        for(let j=0;j<7;j++)blob('Tail section',d*(.85+.067*Math.sin(.98*j)),1.64-j*.166,-.27+.081*Math.cos(.98*j),.20-j*.012,.195,.173-j*.009,d*.2);
+      }
+    }else{
+      drape(.46,0,.047,-.035);bang(1.83);
+      for(const d of [-1,1])lock([[d*.45,2.14,.27],[d*.695,1.81,.37],[d*.73,1.38,.36],[d*.73,1.1,.35]],.122,.87);
+    }
+    return
   }
   if(Object.hasOwn(studio34,key)){
     const twin=key==='orbitBuns',bob=key==='petalBob',long=key==='ribbonWave',punk=key==='jetCrop',curl=key==='cloudPerm'

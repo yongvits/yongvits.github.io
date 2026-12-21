@@ -9,9 +9,10 @@ export const profiles={
 };
 export function dimensions(s){
   const base=profiles[s.build];
+  const mass=((s.bodyMass??50)-50)/50;
   return {
-    hip:base[0]*(.78+s.hips*.0044),waist:base[1]*(.74+s.waist*.0052),
-    shoulder:base[2]*(.78+s.shoulders*.0044),depth:base[3]*(.70+s.depth*.006),
+    hip:(1+.13*mass)*base[0]*(.78+s.hips*.0044),waist:(1+.24*mass)*base[1]*(.74+s.waist*.0052),
+    shoulder:base[2]*(.78+s.shoulders*.0044),depth:(1+.14*mass)*base[3]*(.70+s.depth*.006),
     legs:(.67+s.legs*.0066)*(s.build==='tiny'?.72:1),
     torso:(.82+s.torso*.0036)*(s.build==='tiny'?.81:1)
   };

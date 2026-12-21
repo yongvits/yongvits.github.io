@@ -1,25 +1,25 @@
 import {headwear,carry} from './accessories.js?v=47';
-import {sculpt} from './sculpture.js?v=34';
+import {sculpt} from './sculpture.js?v=53.0';
 import {makeFootwear,cuffY} from './footwear.js?v=50';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=51.10face';
 import {dressSpirit} from './yokai.js?v=studio20';
 import {suit} from './kaiju.js?v=studio20';
-import {inkMesh} from './ink.js?v=32';
-import {beard} from './beard.js?v=32';
+import {inkMesh} from './ink.js?v=53.0';
+import {beard} from './beard.js?v=53.0';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
 import {collection,sleeves,costumeWeave} from './fabric.js?v=32';
 import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
-import {faceScale,crossSection} from './faces.js?v=32';
+import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
 import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=32';
-import {addHaircut,fringe} from './hairstyles.js?v=34';
-import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=32';
-import {chibiHair,addChibiHair} from './chibi-hair.js?v=32';
+import {addHaircut,fringe} from './hairstyles.js?v=53.0';
+import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
+import {chibiHair,addChibiHair} from './chibi-hair.js?v=53.0';
 import {drawGlasses} from './glasses.js';
-import {dimensions,vertical,bodyHeightScale} from './shaping.js';
-export const defaults = {hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
+export const defaults = {hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72,side:T.DoubleSide});
@@ -45,7 +45,7 @@ function scalp(parent,mat,state) {
     const end=Object.hasOwn(fringe,state.hair)?1.57-(state.hair==="heartPart"||state.hair==="commaPair"||state.hair==="wingPart"?.933:.77)*Math.cos(az):cropped?.96-.22*Math.cos(az):1.72-0.64*Math.cos(az)+0.11*Math.sin(2*az);
     const a=Math.acos(clamp(y,-1,1))*end/theta;
     const height=1.46+1.02*Math.cos(a),faceY=clamp(height-1.43,-1,1);
-    const faceRadius=.79*Math.sqrt(1-faceY*faceY)*crossSection(state.face,faceY,state.jaw);
+    const faceRadius=.79*Math.sqrt(1-faceY*faceY)*crossSection(state.face,faceY,state.jaw,state);
     const radius=Math.max(.83*Math.sin(a),faceRadius+.019*Math.sin(a));
     p.setXYZ(i,radius*Math.sin(az),height,.73*Math.sin(a)*Math.cos(az)-.04);
   }
@@ -212,7 +212,7 @@ export function character(state) {
     const suffix=side>0?'.L':'.R';
     const angle=40*Math.PI/180;
     const baseLength=(y(1.316)-y(.68))*body.scale.y;
-    const worldLength=baseLength*(state.outfit in themes.Yokai ? .6+state.armLength*.008 : 1);
+    const worldLength=baseLength*(state.outfit in themes.Yokai ? .6+state.armLength*.008 : .8+.004*(state.armReach??50));
     const end=start.clone().add(new T.Vector3(side*Math.sin(angle)*worldLength/body.scale.x,-Math.cos(angle)*worldLength/body.scale.y,.012));
     const axis=end.clone().sub(start),len=worldLength,f=clamp(baseLength/.929,.84,1.17),r=(loose?.114:tailored?.101:.082)*f;
     const arm=turned('Arm'+suffix,sleeveMat,[[0,0],[r*.71,.015*len],[r,.075*len],[r,.33*len],
@@ -281,7 +281,7 @@ export function character(state) {
   const p=head.geometry.attributes.position;
   for(let i=0;i<p.count;i++){
     const x=p.getX(i), y=p.getY(i);
-    p.setX(i,x*crossSection(state.face,y,state.jaw));
+    p.setX(i,x*crossSection(state.face,y,state.jaw,state));
     if(p.getZ(i)>0)p.setZ(i,p.getZ(i)+relief(p.getX(i)*.79,1.43+y)/.70);
   }
   head.geometry.computeVertexNormals();
@@ -401,7 +401,7 @@ export function character(state) {
     fitFeatures(patches);
     for(let j=0;j<freckleCount;j++){
       const y=Math.min(1.247,eyeBox.min.y-.044)+.015*Math.sin(j*2)-.037*Math.floor(j/4);
-      const width=.79*crossSection(state.face,y-1.43,state.jaw)*Math.sqrt(1-(y-1.43)**2);
+      const width=.79*crossSection(state.face,y-1.43,state.jaw,state)*Math.sqrt(1-(y-1.43)**2);
       const x=side*Math.min(width*.78,.315+(j%4)*.044);
       drawSpot(skull,'Freckle',freckleInk,faceDepth,x,y,.013,.011);
     }
@@ -426,7 +426,7 @@ export function character(state) {
   }else drawNose(skull,state,faceDepth,material(new T.Color(state.skin).multiplyScalar(.32)));
   fitFeatures(skull.children.slice(noseStart));
   function faceDepth(x,y){
-    const sx=.79*crossSection(state.face,y-1.43,state.jaw);
+    const sx=.79*crossSection(state.face,y-1.43,state.jaw,state);
     return .70*Math.sqrt(Math.max(.01,1-(x/sx)**2-(y-1.43)**2))+relief(x,y);
   }
   const firstLip=skull.children.length;
@@ -471,7 +471,7 @@ export function character(state) {
     drawSpot(skull,'Beauty mark',dark,faceDepth,x,y,r,r);
   }
   if(state.frames!=='off'){
-    const halfWidth=(y,z)=>.79*crossSection(state.face,y-1.43,state.jaw)*
+    const halfWidth=(y,z)=>.79*crossSection(state.face,y-1.43,state.jaw,state)*
       Math.sqrt(Math.max(0,1-(y-1.43)**2-(z/.70)**2));
     drawGlasses(skull,state,faceDepth,halfWidth,material(state.frameColor),stroke,eyeBounds);
   }

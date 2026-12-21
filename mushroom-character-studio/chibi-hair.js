@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {capLock} from './hair-fit.js?v=studio-tiles-1';
-import {crossSection} from './faces.js?v=31';
+import {capLock} from './hair-fit.js?v=53.0';
+import {crossSection} from './faces.js?v=53.0';
 
 export const chibiHair = {
   clayBob:'Sculpted bob', pixieTufts:'Tousled pixie', clayTwins:'High twin tails',
@@ -36,7 +36,7 @@ export function addChibiHair(head, state, material, sphere) {
     const flare=(1-taper)*T.MathUtils.smoothstep(1.85-y,0,.73);
     const texture=.014*Math.cos(azimuth*15)+.007*Math.sin(azimuth*27);
     const radial=Math.sin(a)*(1+texture)+flare*.30;
-    const shape=crossSection(state.face,Math.min(1,y-1.43),state.jaw);
+    const shape=crossSection(state.face,Math.min(1,y-1.43),state.jaw,state);
     p.setXYZ(i,side*radial*Math.max(width,.79*shape+.045),y,front*radial*.766-.027);
   }
   geometry.computeVertexNormals();

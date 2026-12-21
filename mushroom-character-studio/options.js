@@ -1,11 +1,11 @@
 import {footwear} from './footwear.js?v=50';
 import {lashNames} from './lashes.js';
-import {styles} from './beard.js?v=paint3';
+import {styles} from './beard.js?v=53.0';
 import {labels,colors} from './wardrobe.js?v=32';
-import {faceNames} from './faces.js?v=32';
+import {faceNames} from './faces.js?v=53.0';
 import {eyeNames,noseNames} from './features.js?v=32';
 import {controls} from './blend.js';
-import {hairNames} from './hairstyles.js?v=34';
+import {hairNames} from './hairstyles.js?v=53.0';
 import {browNames} from './brows.js';
 import {glassesNames} from './glasses.js';
 const pick=(key,label,values)=>({kind:'pick',key,label,values});
@@ -14,6 +14,10 @@ const palette=(key,label,values)=>({kind:'color',key,label,values});
 export const panels=[
  ['Face Draw','✎',[]],
  ['Face','◉',[
+ range('forehead','Forehead'),
+ range('templeWidth','Temples'),
+ range('cheekWidth','Cheeks'),
+ range('chinWidth','Chin'),
  pick('face','Face shape',faceNames),
  range('jaw','Jaw width'),
  palette('skin','Skin tone',{'#f4c7a8':'Light','#df9d77':'Peach','#bc805d':'Honey','#8a583e':'Tan','#593a32':'Deep'})]],
@@ -44,6 +48,7 @@ export const panels=[
  ['Nose','◇',[pick('noseType','Nose shape',noseNames),range('nose','Nose size'),range('noseY','Nose height')]],
  ['Accessories','◎',[pick('hat','Headwear',{none:'None',cap:'Ball cap',cordCap:'Corduroy cap',plaidCap:'Plaid cap',pilot:'Pilot hood',trailHood:'Trail hood',festivalCrown:'Festival crown',bucket:'Bucket',beanie:'Beanie',lowCap:'Low-profile cap',beret:'Beret',wideBucket:'Wide brim',bow:'Ribbon bow'}),range('hatSize','Hat size'),range('hatLift','Height'),range('hatShift','Left / right'),range('hatTilt','Tilt'),palette('hatTint','Hat color',colors),pick('bag','Bags',{none:'None',sling:'Crossbody',pack:'Backpack',boxPack:'Box backpack',chest:'Chest sling',flat:'Flat satchel',cub:'Cub pack',blossom:'Blossom'}),palette('bagTint','Bag color',colors),pick('chain','Necklace',{none:'None',coin:'Medallion',pearl:'Pearls'}),pick('earStyle','Earrings',{none:'None',pearl:'Pearl',ring:'Hoop',sparkle:'Star drop',flower:'Daisy',double:'Double drop',bar:'Pendant'}),palette('earTint','Jewelry color',colors),pick('frames','Glasses',glassesNames),palette('frameColor','Frame color',{'#312d39':'Black','#995b42':'Copper','#b59956':'Gold','#617b98':'Blue'}),pick('facialHair','Facial hair',styles),palette('beardColor','Facial hair color',colors)]],
  ['Body','♙',[
+ range('bodyMass','Body fullness'),range('armReach','Arm length'),
  pick('build','Body shape',{classic:'Classic',slim:'Slim',round:'Round',pear:'Wide hips',athletic:'Broad shoulders',hourglass:'Hourglass',square:'Straight build',tiny:'Petite'}),
  range('handSize','Hand size'),range('footSize','Foot size'),range('volume','Limb volume'),
  range('height','Body height'),range('width','Overall width'),range('headSize','Head size'),
