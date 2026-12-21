@@ -1,4 +1,5 @@
-import {faceWeights,setFace} from './blend.js?v=51.10face';
+import {danceName,danceFrame} from './dance.js';
+import {faceWeights,setFace} from './blend.js?v=52.16';
 import {ground} from './ground.js?v=52.15';
 import {gaits,gaitFrame} from './gait.js?v=52.15';
 import {sportMotions,sportFrame} from './sport.js?v=52.15';
@@ -6,7 +7,7 @@ export {sportMotions};
 import * as T from 'three';
 import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=step5';
 export const poses=['A-pose','Custom IK','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
-export const motions={Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,...gestureTimes,...sportMotions};
+export const motions={Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,[danceName]:64,...gestureTimes,...sportMotions};
 
 // Normalized targets in shoulder / hip space keep poses portable across builds.
 function solveIK(base,mid,end,target,side,leg){
@@ -320,7 +321,8 @@ export function autoRig(root){
     const gait=gaits[name]&&{...gaits[name],reach:gaits[name].reach*stride/100};
     const sport=Object.hasOwn(sportMotions,name);
     const legLength=legs[0].shin.position.length()+legs[0].foot.position.length();
-    const duration=gait?gait.time*100/tempo:motions[name]||1,steps=motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
+    const longDance=name===danceName;
+    const duration=longDance?6400/tempo:gait?gait.time*100/tempo:motions[name]||1,steps=longDance?2048:motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
     const corrections=new Map(arms.map(({arm})=>[arm,[]]));
     const times=[],rotations=bones.map(()=>[]),offsets=[];
     let correction=0;
@@ -353,7 +355,7 @@ export function autoRig(root){
       if(name==='Wave')skull.rotation.z=-.08+.035*s;
       if(name==='Dance'){spine.rotation.z=.18*s;hips.position.x=.11*s;hips.position.y+=.055*s*s;skull.rotation.y=.25*c;}
       bodyGesture(name,phase,hips,spine,skull,legs);
-      const sportFeet=sport?sportFrame(name,phase,arms,hips,spine,skull,legLength):null;
+      const sportFeet=longDance?danceFrame(phase,arms,hips,spine,skull,legLength,stride):sport?sportFrame(name,phase,arms,hips,spine,skull,legLength):null;
       ground(legs,hips,hipPos,gait,name,phase,sportFeet);
       if(name==='Custom IK'){
         for(const {side,arm,elbow,palm} of arms)solveIK(arm,elbow,palm,targets[palm.name],side,false);
@@ -374,8 +376,8 @@ export function autoRig(root){
       if(motions[name]){
         const power=name==='Idle'?.24:/run|hop|dance/i.test(name)?1:gaits[name]?.72:.52;
         for(const {bone,type,delay=0,side=0,scale} of secondary){
-          const sway=Math.sin(phase-delay)*power;
-          const bounce=Math.sin(phase*(gaits[name]?2:1)-delay-.5)*power;
+          const sway=Math.sin((longDance?phase*32:phase)-delay)*power;
+          const bounce=Math.sin(phase*(longDance?128:gaits[name]?2:1)-delay-.5)*power;
           if(type==='tail')bone.rotation.set(.19*bounce*scale,.36*sway*scale,.14*sway*scale);
           if(type==='hair')bone.rotation.set(.082*bounce,0,.062*sway+side*.023*bounce);
           if(type==='ear')bone.rotation.set(.058*bounce,0,side*.095*bounce);
@@ -383,7 +385,7 @@ export function autoRig(root){
         }
       }
       for(const {sign,hinge,tip} of wings){
-        const moving=!!motions[name],beat=phase*(gaits[name]?2:1);
+        const moving=!!motions[name],beat=phase*(longDance?64:gaits[name]?2:1);
         const amp=gaits[name]?.145:name==='Hop'?.24:name==='Idle'?.045:.095;
         hinge.rotation.y=sign*(.40+(moving?amp*Math.sin(beat):0));
         hinge.rotation.z=sign*(moving?.085*Math.cos(beat):.04);

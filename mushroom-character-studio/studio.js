@@ -1,3 +1,4 @@
+import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=52.12mobile';
@@ -15,13 +16,13 @@ import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=thai4';
 import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
-import {presets,controls as channels,applyPreset} from './blend.js?v=51.10face';
+import {presets,controls as channels,applyPreset} from './blend.js?v=52.16';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=52.15';
+import {readProject} from './project.js?v=52.16';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=52.15';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=52.16';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
@@ -171,18 +172,42 @@ function start(){
     else motion.add(option);
   }
   motion.append(sportOptions);
+  const seek=byId('danceSeek'),jump=byId('danceJump');
+  sections.forEach((s,i)=>jump.add(new Option((i+1)+' · '+s,i)));
+  const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+  function syncDance(){
+    if(motion.value!==danceName||!clip)return;
+    const t=mixer.existingAction(clip)?.time||0;
+    const beat=t*128/clip.duration,i=Math.min(7,Math.floor(beat/16));
+    seek.value=beat;jump.value=i;
+    const label='Part '+(i+1)+' / 8 · '+Math.round(7680/clip.duration)+' BPM';
+    const stamp=clock(t)+' / '+clock(clip.duration);
+    if(byId('dancePart').textContent!==label)byId('dancePart').textContent=label;
+    if(byId('danceTime').textContent!==stamp)byId('danceTime').textContent=stamp;
+  }
+  function jumpDance(beat){
+    if(motion.value!==danceName)return;
+    mixer.existingAction(clip).time=beat*clip.duration/128;
+    mixer.update(0);syncDance();draw();
+  }
+  seek.oninput=()=>{if(playing)playback(false);jumpDance(+seek.value)};
+  jump.onchange=()=>jumpDance(+jump.value*16);
+  byId('neonPlay').onclick=()=>{motion.value=danceName;motion.onchange();record()};
+  let lastDanceTime=performance.now();
   function tick(now){
     if(playTestOpen){lastTime=now;frame=requestAnimationFrame(tick);return}
     if(motionRecorder.active()&&!live.motionReady())void motionRecorder.stop();
     const elapsed=Math.max(0,Math.min(videoRecorder.active() ? .10 :1/24,(now-lastTime)/1000));lastTime=now;
-    if(playing||!motion.value)mixer.update(elapsed);
+    if(playing||!motion.value)mixer.update(motion.value===danceName?Math.min(.15,Math.max(0,(now-lastDanceTime)/1000)):elapsed);
+    lastDanceTime=now;
+    if(playing&&motion.value===danceName)syncDance();
     if(playing || state.Talk || live.active(now,state.live) || videoRecorder.due(now) || motionRecorder.active())draw(true,now);
     frame=requestAnimationFrame(tick);
   }
   function playback(on){
     cancelAnimationFrame(frame);playing=on;play.disabled=!motion.value;
     play.textContent=on?'Pause':'Play';
-    {lastTime=performance.now();frame=requestAnimationFrame(tick);}
+    {lastDanceTime=lastTime=performance.now();frame=requestAnimationFrame(tick);}
   }
   function retime(){
     const fraction=((mixer.existingAction(clip)?.time||0)/clip.strideTime)%1;
@@ -195,7 +220,10 @@ function start(){
   }
   byId('gaitReset').onclick=()=>{state.tempo=state.stride=100;retime()};
   function animate(on, time=0,fraction=0){
-    byId('gaitTools').hidden=!gaits[motion.value];
+    const dancing=motion.value===danceName;
+    byId('dancePanel').hidden=!dancing;
+    byId('neonPlay').textContent=dancing?'↻ Restart Neon Steps':'▶ Neon Steps · 80s pop';
+    byId('gaitTools').hidden=!dancing&&!gaits[motion.value];
     for(const key of ['tempo','stride']){
       const el=byId(key);el.value=state[key]??100;el.oninput()
     }
@@ -206,7 +234,7 @@ function start(){
     const action=mixer.clipAction(clip);
     action.play();
     action.time=fraction?fraction*clip.strideTime:time;
-    mixer.update(0);playback(on);draw();
+    mixer.update(0);playback(on);syncDance();draw();
   }
   pose.onchange=()=>{motion.value='';closeUp=shoeClose=false;if(custom()){toggleIK(true);return}setView(0);animate(false);};
   motion.onchange=()=>{closeUp=false;setView(orbit.getAzimuthalAngle());animate(Boolean(motion.value));};
@@ -1210,6 +1238,10 @@ function start(){
     if(storePoses([p,...remaining])){poseName.value='';poseMsg.textContent='Saved '+name}
   };
   setView(.13);refresh();record();
+  if(new URLSearchParams(location.search).get('dance')==='1'){
+    document.querySelector('[data-studio-mode="studioMotion"]').click();
+    byId('neonPlay').click();
+  }
 }
 try{start();}catch(error){
   byId('status').textContent='Unable to open the 3D view. Please try a browser with WebGL 2 support.';

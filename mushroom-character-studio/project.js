@@ -5,7 +5,7 @@ import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
 import {panels} from './options.js?v=50';
 import {defaults} from './character33.js?v=50';
-import {poses,motions} from './rig.js?v=52.15';
+import {poses,motions} from './rig.js?v=52.16';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;

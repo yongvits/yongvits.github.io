@@ -12,7 +12,8 @@ export function faceWeights(s,t,duration){
  const w={};for(const k in controls)w[k]=(s[k]||0)/100;
  for(const k of cameraKeys)w[k]=s.livePreview?(s[k]||0)/100:0;
  for(const k of ['CameraBlinkMinus','CameraBlinkPlus'])if(s.livePreview&&Number.isFinite(s[k]))w[k]=s[k]/100;
- const blink=s.livePreview?0:Math.min(1,Math.max(0,(.103-Math.abs(t-duration*.54))/.08));
+ const period=(duration||1)/Math.max(1,duration>12?Math.round(duration/3.7):1);
+ const blink=s.livePreview?0:Math.min(1,Math.max(0,(.103-Math.abs(t%period-period*.54))/.08));
  w.Blink+=blink*(1-w.Blink);
  const gaze=(w.LookLeft-w.LookRight)*(w.CameraBlinkMinus===undefined?1-w.Blink:1);
  w.LookLeft=Math.max(0,gaze);w.LookRight=Math.max(0,-gaze);
