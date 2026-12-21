@@ -1,6 +1,6 @@
 import {faceWeights,setFace} from './blend.js?v=51.10face';
-import {ground} from './ground.js?v=38';
-import {gaits,gaitFrame} from './gait.js?v=38';
+import {ground} from './ground.js?v=52.14';
+import {gaits,gaitFrame} from './gait.js?v=52.14';
 import * as T from 'three';
 import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=step5';
 export const poses=['A-pose','Custom IK','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
@@ -449,3 +449,4 @@ export function autoRig(root){
   }
   return {clip,skeleton,updateFace};
 }
+

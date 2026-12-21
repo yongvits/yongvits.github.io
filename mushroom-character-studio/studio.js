@@ -17,11 +17,11 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=51.10face';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=50';
+import {readProject} from './project.js?v=52.14';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
-import {gaits} from './gait.js?v=38';
-import {autoRig,poses,motions} from './rig.js?v=51.10face';
+import {gaits} from './gait.js?v=52.14';
+import {autoRig,poses,motions} from './rig.js?v=52.14';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
@@ -1208,4 +1208,5 @@ try{start();}catch(error){
   byId('status').textContent='Unable to open the 3D view. Please try a browser with WebGL 2 support.';
   document.querySelectorAll('button').forEach(b=>b.disabled=true);console.error(error);
 }
+
 

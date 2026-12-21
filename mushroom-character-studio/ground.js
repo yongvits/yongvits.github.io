@@ -1,5 +1,21 @@
-import {Vector3 as V,Quaternion} from 'three';
+import {MathUtils,Vector3 as V,Quaternion} from 'three';
 const down=new V(0,-1,0);
+// Average nearby support samples in slope space to round the switch
+// between heel and toe. The convex support envelope stays above the sole.
+function soleSupport(sole,pitch,smooth){
+ const cosine=Math.cos(pitch),slope=Math.tan(pitch);
+ let center=-Infinity,heel=-Infinity,toe=-Infinity;
+ const radius=.036;
+ for(const point of sole){
+  const height=point.z*slope-point.y;
+  center=Math.max(center,height);
+  if(smooth){
+   heel=Math.max(heel,height-point.z*radius);
+   toe=Math.max(toe,height+point.z*radius);
+  }
+ }
+ return cosine*(smooth?(2*center+heel+toe)*.25:center);
+}
 // Solve in root space. Both leg chains share the same pelvis height.
 export function ground(legs,hips,rest,g,name,t){
  const s=Math.sin(t),c=Math.cos(t);
@@ -31,11 +47,14 @@ export function ground(legs,hips,rest,g,name,t){
   const end=rest.clone().add(thigh.position).add(shin.position).add(foot.position);
   if(g){
    const rear=side*s,air=side*c;
-   const roll=Math.min(1,Math.max(0,(air+.83)/.83));
+   const roll=MathUtils.smoothstep(air,-.95,.14);
    const push=g.flight?.56+.54*g.lift:.20+.86*g.lift;
    const landing=g.flight?.14:.12+.36*g.reach;
-   pitch= ease(roll)*(-rear*(rear<0?push:landing)+Math.max(0,air)*(g.flight?.38:.11));
-   if(g.flight) pitch=ease(roll)*(.11+.34*(1-rear)*push+.08*air);
+   // Blend toe-off into heel strike across the reversal of the swing.
+   const leverage=MathUtils.lerp(push,landing,MathUtils.smoothstep(rear,-.34,.34));
+   const lift=MathUtils.smoothstep(air,-.08,.30);
+   pitch=roll*(-rear*leverage+lift*.11);
+   if(g.flight) pitch=roll*(.11+.34*(1-rear)*push+.08*air);
    const swing=Math.max(0,air);
    // Bring the heel up earlier, then open the knee before heel strike.
    const recovery=swing*swing*(1-(g.flight?.34:.19)*rear);
@@ -52,12 +71,10 @@ export function ground(legs,hips,rest,g,name,t){
   if(name==='Hop')pitch=.95*lift;
   if(name==='Side step'&&side===[1,-1,-1,1][step])pitch=.12*Math.sin(Math.PI*u)**2;
   pitches.push(pitch);
-  if(pitch){
-   let support=0;
-   const sin=Math.sin(pitch),cos=Math.cos(pitch);
-   for(const point of sole)support=Math.max(support,point.z*sin-point.y*cos);
+  if((g||pitch)&&sole.length){
+   const height=soleSupport(sole,pitch,Boolean(g));
    const restY=rest.y+thigh.position.y+shin.position.y+foot.position.y;
-   end.y+=support-restY;
+   end.y+=(g?height:Math.max(0,height))-restY;
   }
   const offset=thigh.position.clone().applyQuaternion(hips.quaternion);
   const delta=end.clone().sub(offset).sub(hips.position);
@@ -66,8 +83,8 @@ export function ground(legs,hips,rest,g,name,t){
   return end;
  });
  if(g){
-  const bound=softMin(limits[0],limits[1],(g.flight?.145:.024)*length0);
-  hips.position.y=softMin(hips.position.y,bound,(g.flight?.145:.035)*length0);
+  const bound=softMin(limits[0],limits[1],(g.flight?.145:.042)*length0);
+  hips.position.y=softMin(hips.position.y,bound,(g.flight?.145:.060)*length0);
  }else hips.position.y=Math.min(hips.position.y,...limits);
  legs.forEach(({thigh,shin,foot},i)=>{
   const origin=hips.position.clone().add(thigh.position.clone().applyQuaternion(hips.quaternion)),axis=targets[i].clone().sub(origin);
@@ -83,3 +100,4 @@ export function ground(legs,hips,rest,g,name,t){
   foot.quaternion.copy(lower).invert().multiply(new Quaternion().setFromAxisAngle(new V(1,0,0),pitches[i]));
  });
 }
+

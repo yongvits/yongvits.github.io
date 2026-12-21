@@ -15,7 +15,7 @@ export const gaits={
 const zAxis=new T.Vector3(0,0,1),xAxis=new T.Vector3(1,0,0);
 export function gaitFrame(root,g,phase,hips,spine,head){
   const sin=Math.sin(phase),cos=Math.cos(phase);
-  const legLength=2*root.getObjectByName('Shin_L').position.length();
+  const legLength=root.getObjectByName('Shin_L').position.length()+root.getObjectByName('Foot_L').position.length();
 
   // Keep the pelvis within reach for the entire stride, including toe-off.
   const height=g.flight
@@ -30,7 +30,8 @@ export function gaitFrame(root,g,phase,hips,spine,head){
   hips.rotation.z=hike;
   const pitch=g.lean+(.012+.028*g.lift)*Math.cos(2*phase-.45);
   const twist=-g.swing*.13*Math.sin(phase-.19);
-  const shoulderRoll=g.roll*.58*Math.cos(phase-.23);
+  // Let shoulder and forearm follow the pelvis with a slight phase lag.
+  const shoulderRoll=g.roll*.58*Math.cos(phase-.32);
   spine.rotation.set(pitch,twist-yaw,shoulderRoll-hike);
   head.rotation.set(-pitch*.82,-twist*.76,-shoulderRoll*.8);
   for(const side of ['L','R']){
@@ -40,10 +41,11 @@ export function gaitFrame(root,g,phase,hips,spine,head){
     const rest=Math.atan2(Math.abs(elbow.position.x),-elbow.position.y);
     const spread=(g.flight ? .53 : .44)+.045*k*cos;
     const undoRest=new T.Quaternion().setFromAxisAngle(zAxis,-k*rest);
-    const pump=g.swing*k*Math.sin(phase-.10)+g.bend*.36-g.lean;
+    const pump=g.swing*k*Math.sin(phase-.16)+g.bend*.36-g.lean;
     arm.quaternion.setFromAxisAngle(xAxis,pump)
       .multiply(new T.Quaternion().setFromAxisAngle(zAxis,k*spread)).multiply(undoRest);
     elbow.quaternion.setFromAxisAngle(zAxis,k*rest)
-      .multiply(new T.Quaternion().setFromAxisAngle(xAxis,-g.bend*(1-.12*k*sin))).multiply(undoRest);
+      .multiply(new T.Quaternion().setFromAxisAngle(xAxis,-g.bend*(1-.15*k*Math.sin(phase-.42)))).multiply(undoRest);
   }
 }
+
