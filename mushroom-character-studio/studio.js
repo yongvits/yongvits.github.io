@@ -17,11 +17,11 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=51.10face';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=52.14';
+import {readProject} from './project.js?v=52.15';
 import {editor} from './ink.js?v=studio20';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
-import {gaits} from './gait.js?v=52.14';
-import {autoRig,poses,motions} from './rig.js?v=52.14';
+import {gaits} from './gait.js?v=52.15';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=52.15';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
@@ -163,7 +163,14 @@ function start(){
   };
   poses.forEach(name=>pose.add(new Option(name,name)));
   motion.add(new Option('None',''));
-  Object.keys(motions).forEach(name=>motion.add(new Option(name,name)));
+  const sportOptions=document.createElement('optgroup');
+  sportOptions.label='Sports';
+  for(const name of Object.keys(motions)){
+    const option=new Option(name,name);
+    if(Object.hasOwn(sportMotions,name))sportOptions.append(option);
+    else motion.add(option);
+  }
+  motion.append(sportOptions);
   function tick(now){
     if(playTestOpen){lastTime=now;frame=requestAnimationFrame(tick);return}
     if(motionRecorder.active()&&!live.motionReady())void motionRecorder.stop();

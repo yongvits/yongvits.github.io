@@ -1,10 +1,12 @@
 import {faceWeights,setFace} from './blend.js?v=51.10face';
-import {ground} from './ground.js?v=52.14';
-import {gaits,gaitFrame} from './gait.js?v=52.14';
+import {ground} from './ground.js?v=52.15';
+import {gaits,gaitFrame} from './gait.js?v=52.15';
+import {sportMotions,sportFrame} from './sport.js?v=52.15';
+export {sportMotions};
 import * as T from 'three';
 import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=step5';
 export const poses=['A-pose','Custom IK','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
-export const motions={Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,...gestureTimes};
+export const motions={Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,...gestureTimes,...sportMotions};
 
 // Normalized targets in shoulder / hip space keep poses portable across builds.
 function solveIK(base,mid,end,target,side,leg){
@@ -316,6 +318,8 @@ export function autoRig(root){
   const updateFace=(s,time,duration)=>setFace(faceMeshes,faceWeights(s,time,duration));
   function clip(name,{tempo=100,stride=100,targets={},armClearance=12,armSpread=0,leftArm=0,rightArm=0,bakeFace=true}={}){
     const gait=gaits[name]&&{...gaits[name],reach:gaits[name].reach*stride/100};
+    const sport=Object.hasOwn(sportMotions,name);
+    const legLength=legs[0].shin.position.length()+legs[0].foot.position.length();
     const duration=gait?gait.time*100/tempo:motions[name]||1,steps=motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
     const corrections=new Map(arms.map(({arm})=>[arm,[]]));
     const times=[],rotations=bones.map(()=>[]),offsets=[];
@@ -349,7 +353,8 @@ export function autoRig(root){
       if(name==='Wave')skull.rotation.z=-.08+.035*s;
       if(name==='Dance'){spine.rotation.z=.18*s;hips.position.x=.11*s;hips.position.y+=.055*s*s;skull.rotation.y=.25*c;}
       bodyGesture(name,phase,hips,spine,skull,legs);
-      ground(legs,hips,hipPos,gait,name,phase);
+      const sportFeet=sport?sportFrame(name,phase,arms,hips,spine,skull,legLength):null;
+      ground(legs,hips,hipPos,gait,name,phase,sportFeet);
       if(name==='Custom IK'){
         for(const {side,arm,elbow,palm} of arms)solveIK(arm,elbow,palm,targets[palm.name],side,false);
         for(const {side,thigh,shin,foot} of legs)solveIK(thigh,shin,foot,targets[foot.name],side,true);

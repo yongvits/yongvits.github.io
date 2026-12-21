@@ -13,6 +13,15 @@ export const gaits={
   'Run · Skip':{time:.84,reach:.44,lift:.56,flight:.19,swing:.83,bend:.75,lean:.075,roll:.076}
 };
 const zAxis=new T.Vector3(0,0,1),xAxis=new T.Vector3(1,0,0);
+// Rotate the diagonal bind axis into the sagittal plane before bending.
+export function setArmSwing(arm,elbow,side,spread,pump,bend){
+  const rest=Math.atan2(Math.abs(elbow.position.x),-elbow.position.y);
+  const undoRest=new T.Quaternion().setFromAxisAngle(zAxis,-side*rest);
+  arm.quaternion.setFromAxisAngle(xAxis,pump)
+    .multiply(new T.Quaternion().setFromAxisAngle(zAxis,side*spread)).multiply(undoRest);
+  elbow.quaternion.setFromAxisAngle(zAxis,side*rest)
+    .multiply(new T.Quaternion().setFromAxisAngle(xAxis,-bend)).multiply(undoRest);
+}
 export function gaitFrame(root,g,phase,hips,spine,head){
   const sin=Math.sin(phase),cos=Math.cos(phase);
   const legLength=root.getObjectByName('Shin_L').position.length()+root.getObjectByName('Foot_L').position.length();
@@ -37,15 +46,9 @@ export function gaitFrame(root,g,phase,hips,spine,head){
   for(const side of ['L','R']){
     const k=side==='L'?1:-1;
     const arm=root.getObjectByName('UpperArm_'+side),elbow=root.getObjectByName('Forearm_'+side);
-    // Rotate the diagonal bind axis into the sagittal plane before bending.
-    const rest=Math.atan2(Math.abs(elbow.position.x),-elbow.position.y);
     const spread=(g.flight ? .53 : .44)+.045*k*cos;
-    const undoRest=new T.Quaternion().setFromAxisAngle(zAxis,-k*rest);
     const pump=g.swing*k*Math.sin(phase-.16)+g.bend*.36-g.lean;
-    arm.quaternion.setFromAxisAngle(xAxis,pump)
-      .multiply(new T.Quaternion().setFromAxisAngle(zAxis,k*spread)).multiply(undoRest);
-    elbow.quaternion.setFromAxisAngle(zAxis,k*rest)
-      .multiply(new T.Quaternion().setFromAxisAngle(xAxis,-g.bend*(1-.15*k*Math.sin(phase-.42)))).multiply(undoRest);
+    setArmSwing(arm,elbow,k,spread,pump,g.bend*(1-.15*k*Math.sin(phase-.42)));
   }
 }
 

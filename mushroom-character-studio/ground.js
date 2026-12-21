@@ -17,7 +17,7 @@ function soleSupport(sole,pitch,smooth){
  return cosine*(smooth?(2*center+heel+toe)*.25:center);
 }
 // Solve in root space. Both leg chains share the same pelvis height.
-export function ground(legs,hips,rest,g,name,t){
+export function ground(legs,hips,rest,g,name,t,sportFeet){
  const s=Math.sin(t),c=Math.cos(t);
  const length0=legs[0].shin.position.length()+legs[0].foot.position.length();
  const cycle=t/(2*Math.PI)%1;
@@ -70,11 +70,12 @@ export function ground(legs,hips,rest,g,name,t){
   }
   if(name==='Hop')pitch=.95*lift;
   if(name==='Side step'&&side===[1,-1,-1,1][step])pitch=.12*Math.sin(Math.PI*u)**2;
+  if(sportFeet)pitch=sportFeet(side,end);
   pitches.push(pitch);
-  if((g||pitch)&&sole.length){
-   const height=soleSupport(sole,pitch,Boolean(g));
+  if((g||pitch||sportFeet)&&sole.length){
+   const height=soleSupport(sole,pitch,Boolean(g||sportFeet));
    const restY=rest.y+thigh.position.y+shin.position.y+foot.position.y;
-   end.y+=(g?height:Math.max(0,height))-restY;
+   end.y+=(g||sportFeet?height:Math.max(0,height))-restY;
   }
   const offset=thigh.position.clone().applyQuaternion(hips.quaternion);
   const delta=end.clone().sub(offset).sub(hips.position);
@@ -85,6 +86,9 @@ export function ground(legs,hips,rest,g,name,t){
  if(g){
   const bound=softMin(limits[0],limits[1],(g.flight?.145:.042)*length0);
   hips.position.y=softMin(hips.position.y,bound,(g.flight?.145:.060)*length0);
+ }else if(sportFeet){
+  const margin=.025*length0;
+  hips.position.y=softMin(hips.position.y,softMin(limits[0],limits[1],margin),margin);
  }else hips.position.y=Math.min(hips.position.y,...limits);
  legs.forEach(({thigh,shin,foot},i)=>{
   const origin=hips.position.clone().add(thigh.position.clone().applyQuaternion(hips.quaternion)),axis=targets[i].clone().sub(origin);
