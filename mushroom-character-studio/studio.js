@@ -1,3 +1,4 @@
+import previews53 from './preview53.js?v=53.1';
 import {musicPanel} from './music.js?v=53.0';
 import {mixName} from './choreo.js?v=53.0';
 import {danceName,sections} from './dance.js';
@@ -196,6 +197,50 @@ function start(){
   jump.onchange=()=>jumpDance(+jump.value*16);
   byId('neonPlay').onclick=()=>{motion.value=danceName;motion.onchange();record()};
   const choose53=name=>{motion.value=name;motion.onchange();record()};
+  const names53=Object.keys(motions);
+  const groups53={
+    Dance:[danceName,...names53.filter(n=>n.startsWith('Dance')&&n!==mixName&&n!==danceName)],
+    Move:names53.filter(n=>/^(Idle|Walk|Run|Zombie|Hop|Side step)/.test(n)),
+    Sports:Object.keys(sportMotions),
+    Poses:poses,
+    Mix:[mixName]
+  };
+  groups53.Acts=names53.filter(n=>!Object.values(groups53).flat().includes(n));
+  let group53='Dance',selected53='';
+  const grid53=byId('clips53'),tabs53=byId('genres53');
+  function browse53(group){
+    group53=group;
+    for(const tab of tabs53.children)tab.setAttribute('aria-pressed',tab.textContent===group);
+    byId('mix53').hidden=group!=='Mix';
+    grid53.hidden=group==='Mix';grid53.replaceChildren();
+    if(grid53.hidden)return;
+    for(const name of groups53[group]){
+      const tile=button(name==='Dance'?'Freestyle':name.split(' · ').pop(),grid53,()=>{
+        if(group==='Poses'){
+          pose.value=name;pose.onchange();record();
+          if(name==='Custom IK')byId('editPose').closest('details').open=true;
+        }else choose53(name);
+        requestAnimationFrame(alignStudioDock);
+      });
+      const img=new Image(180,130);img.alt='';img.src=previews53[name];tile.prepend(img);
+      tile.dataset.clip=name;tile.setAttribute('aria-pressed',name===selected53);
+    }
+  }
+  for(const group of ['Dance','Move','Acts','Sports','Poses','Mix'])
+    button(group,tabs53,()=>browse53(group));
+  function sync53(){
+    const name=motion.value||pose.value;
+    const category=Object.keys(groups53).find(k=>groups53[k].includes(name));
+    byId('current53').textContent=name==='Dance'?'Freestyle':name.split(' · ').pop();
+    byId('kind53').textContent=motion.value?'Motion · '+category:'Still pose';
+    byId('restart53').disabled=!motion.value;
+    byId('adjust53').hidden=motion.value!==danceName&&!gaits[motion.value];
+    if(selected53&&selected53!==name&&category&&group53!==category)browse53(category);
+    selected53=name;
+    for(const tile of grid53.children)tile.setAttribute('aria-pressed',tile.dataset.clip===name);
+  }
+  byId('restart53').onclick=()=>{if(motion.value)choose53(motion.value)};
+  browse53(group53);
   const music=musicPanel(byId,()=>state,()=>{
     const was=playing&&motion.value===mixName;
     motion.value=mixName;closeUp=shoeClose=false;setView(0);animate(was);record();
@@ -239,7 +284,7 @@ function start(){
   }
   byId('gaitReset').onclick=()=>{state.tempo=state.stride=100;retime()};
   function animate(on, time=0,fraction=0){
-    music.render(motion.value);
+    sync53();music.render(motion.value);
     const dancing=motion.value===danceName;
     byId('dancePanel').hidden=!dancing;
     byId('neonPlay').textContent=dancing?'↻ Restart Neon Steps':'▶ Neon Steps · 80s pop';
@@ -641,7 +686,7 @@ function start(){
     }
     const hairKeys=['ombre','blendStart','strandDetail','hairVolume','crownHeight','hairLength'];
     if(panels[active][0]==='Clothing'){
-      const rail=section(area,'Tokyo · 1980–99');rail.className='tokyo53';
+      const rail=section(area,'Tokyo · 1980–99');rail.className='choices tile-grid';
       for(const [name,outfit,shirt,bottom,pants,fabric,outer,coat] of [
         ['Ginza · 1982','salary','#26384a','full','#344358','plain','off','#26384a'],
         ['Kobe · 1985','secretary','#f0b7a9','midi','#563b51','cotton','off','#563b51'],
@@ -655,7 +700,8 @@ function start(){
           delete state.sleeveColor;delete state.accentColor;
           theme='All';controls();updateModel();record()
         });
-        b.style.setProperty('--top53',shirt);b.style.setProperty('--lower53',pants);
+        const img=new Image(144,104);img.alt='';img.src=previews53[outfit];b.prepend(img);
+        b.dataset.key='tokyo';b.dataset.value=outfit;
         b.setAttribute('aria-pressed',state.outfit===outfit&&state.bottom===bottom&&state.shirt===shirt)
       }
     }
@@ -1323,7 +1369,7 @@ function start(){
   }catch{poseMsg.textContent='Could not read saved poses.'}
   renderPoses();
   byId('savePose').onclick=()=>{
-    if(motion.value){poseMsg.textContent='Select None under Motion or use Edit pose · IK to save a still pose.';return}
+    if(motion.value){poseMsg.textContent='Choose a pose under Poses or use Edit pose · IK to save a still pose.';return}
     const name=poseName.value.trim()||pose.value+' '+(library.length+1);
     const p={name,pose:pose.value,rig:rigSettings(),targets:custom()?structuredClone(state.targets||{}):{}};
     const remaining=library.filter(entry=>entry.name!==name);
@@ -1336,6 +1382,8 @@ function start(){
   }else if(new URLSearchParams(location.search).get('dance')==='1'){
     document.querySelector('[data-studio-mode="studioMotion"]').click();
     byId('neonPlay').click();
+  }else if(new URLSearchParams(location.search).has('motion')){
+    document.querySelector('[data-studio-mode="studioMotion"]').click();
   }
 }
 try{start();}catch(error){
