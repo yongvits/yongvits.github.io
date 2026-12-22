@@ -2,13 +2,13 @@ import {library} from './hair-studio.js?v=56.0';
 import {cleanMix} from './choreo.js?v=53.2';
 import {settings} from './personality.js?v=37';
 import {fabrics} from './fabric.js?v=32';
-import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v=56.1';
+import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v=56.2';
 import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=54.0';
 import {presets,applyPreset,reactions} from './blend.js?v=55.0';
 import {panels} from './options.js?v=54.0';
-import {defaults} from './character33.js?v=56.1';
-import {poses,motions} from './rig.js?v=56.0';
+import {defaults} from './character33.js?v=56.2';
+import {poses,motions} from './rig.js?v=56.2';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -61,6 +61,7 @@ export function readProject(text){
    check(typeof data==='string'&&data.length<=786432&&atob(data).length===w*h*4);
    check(range(size,10,100)&&range(x,0,100)&&range(y,0,100));
    clean[key]={w,h,data,size,x,y};
+   if(range(state[key].angle,-180,180))clean[key].angle=state[key].angle;
  }
  clean.ink={};
  for(const key of ['eyeShape','eyeOther','brows','noseType','mouth','texture']){

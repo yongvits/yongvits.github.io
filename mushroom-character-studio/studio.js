@@ -1,5 +1,5 @@
 import {teeCard} from './studio-logo.js?v=56.1';
-import {listen} from './pick56.js?v=56.0';
+import {listen} from './pick56.js?v=56.2';
 import {library as library55,looks55,preset55,loose} from './hair-studio.js?v=56.0';
 import hairCards from './hair-cards55.js?v=55.0';
 import {eyeNames,gardenEyes,meadowEyes} from './features.js?v=54.0';
@@ -15,7 +15,7 @@ import {footwearPanel} from './footwear-panel.js?v=52.12mobile';
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
-import bodyCards from './cards33.js';
+import bodyCards from './cards33.js?v=56.2';
 import {hasLengths} from './sculpture.js?v=55.0';
 import {gallery,lights,cuts,shades} from './lab-view.js?v=53.0';
 import {fabrics,collection} from './fabric.js?v=32';
@@ -23,21 +23,21 @@ import baseLooks from './looks.js?v=31';
 import closet from './closet.js?v=32';
 const looks={...baseLooks,...closet,fieldTee:teeCard};
 import previews from './previews-v23.js';
-import {printEditor} from './print-editor.js?v=56.1';
+import {printEditor} from './print-editor.js?v=56.2';
 import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=56.1';
+import {readProject} from './project.js?v=56.2';
 import {editor} from './ink.js?v=53.0';
-import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.1';
+import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=56.0';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=56.2';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=56.1';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=56.2';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=53.0';
@@ -97,11 +97,12 @@ function start(){
   orbit.screenSpacePanning=true;
   orbit.touches={ONE:T.TOUCH.ROTATE,TWO:T.TOUCH.DOLLY_PAN};
   orbit.minPolarAngle=.22;orbit.maxPolarAngle=Math.PI*.78;
-  let closeUp=false,shoeClose=false,workspace='studioCustomize';
+  let printClose=false,closeUp=false,shoeClose=false,workspace='studioCustomize';
   const hairView=()=>closeUp&&panels[active][0]==='Hair';
   const portrait=new T.OrthographicCamera(-1,1,1,-1,.01,100);
   let framing=1;
   function setView(angle){
+    printClose=false;
     const narrow=Math.max(1, .72/camera.aspect);
     const bodyHeight=bodyHeightScale(state),headScale=headSize(state);
     const top=vertical(1.45,dimensions(state))*bodyHeight+2.13*headScale;
@@ -363,9 +364,17 @@ function start(){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=onClick;
     parent.append(b);return b;
   }
-  function selectPanel(i){
+  function focusPrint(side){
+    const a=side==='backPrint'?Math.PI:0;
+    closeUp=shoeClose=false;setView(a);
+    orbit.target.y=vertical(1.065,dimensions(state))*bodyHeightScale(state);
+    const radius=3.1*Math.max(1,.99/camera.aspect);
+    camera.position.set(0,orbit.target.y,radius*Math.cos(a));orbit.update();draw();
+    printClose=true;byId('frame').textContent='Full body';
+  }
+  function selectPanel(i,side='print'){
     if(panels[i][0]!=='Expressions'){void motionRecorder.stop();live.stopMic();live.stopCamera()}
-    scrollByPanel.set(active,scroller().scrollTop);printSide='print';active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();if(phoneLayout.matches)alignStudioDock();else scrollToPanel(scrollByPanel.get(i)??0);
+    scrollByPanel.set(active,scroller().scrollTop);printSide=side;active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();if(phoneLayout.matches)alignStudioDock();else scrollToPanel(scrollByPanel.get(i)??0);
   }
   const phoneLayout=matchMedia('(max-width:760px)');
   const tabletLayout=matchMedia('(min-width:761px) and (orientation:landscape) and (any-pointer:coarse)');
@@ -786,10 +795,12 @@ function start(){
       return showFootwear(area);
     }
     clearGearTiles(area);area.replaceChildren();
-    if(panels[active][0]==='Clothing'&&state.outfit==='fieldTee'){
+    if(panels[active][0]==='Clothing'&&(state.outfit==='fieldTee'||state.outfit in themes.Custom)){
       printEditor(area,state,button,()=>{record();controls();updateModel()},()=>{
-        model.getObjectByName('Torso').material.map.repaint();draw();
-      },'teeArt',null,record);
+        model.getObjectByName('Torso').material.map.repaint(state);draw();
+      },state.outfit==='fieldTee'?'teeArt':printSide,side=>{
+        printSide=side;controls();focusPrint(side);
+      },record);
     }
     if(panels[active][0]==='Accessories'){
       if(state.outfit in themes.Kaiju||state.outfit in themes.Yokai){const p=document.createElement('p');p.textContent='Hats, bags and necklaces are stored while wearing Kaiju or Yokai.';area.append(p)}
@@ -983,14 +994,6 @@ function start(){
               size.append(value,slider);tools.parentElement.append(size);
             }
           }
-          if(state.outfit in themes.Custom&&(theme==='Custom'||theme==='All')){
-            printEditor(group,state,button,()=>{record();controls();rebuild(mixer.existingAction(clip)?.time??0)},()=>{
-              model.getObjectByName('Torso').material.map.repaint();draw();
-            },printSide,side=>{
-              printSide=side;closeUp=shoeClose=false;setView(side==='print'?0:Math.PI);
-              controls();draw();
-            });
-          }
           if(separates(state.outfit)){
             const mix=section(fit,'Mix & Match')
             mix.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:10px'
@@ -1093,7 +1096,11 @@ function start(){
               gearTile(img,key,value,state);
             }else if(key==='eyeShape'&&eyeCards[value])img.src=eyeCards[value];
             else if(key==='face')lab.faceTile(img,value);
-            else if(key==='build')lab.bodyTile(img,value);
+            else if(key==='build'){
+              img.width=180;img.height=130;
+              img.style.cssText='aspect-ratio:18/13;object-fit:contain;background:#f1eadc;height:auto;border-radius:12px';
+              img.src=bodyCards['build-'+value];
+            }
             else if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=gearTiles[key+'-'+value]||looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom?previews[value]:key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
             
             b.prepend(img);
@@ -1107,6 +1114,7 @@ function start(){
   }
   function refresh(){previous=null;editing=false;toolsIK.hidden=true;editPose.textContent='Edit pose · IK';editPose.setAttribute('aria-pressed','false');mode="";undo=null;controls();rebuild();}
   byId('frame').onclick=()=>{
+    if(printClose){setView(orbit.getAzimuthalAngle());return}
     if(panels[active][0]==='Footwear'&&workspace==='studioCustomize'){
       shoeClose=!shoeClose;closeUp=false;setView(shoeClose?.95:orbit.getAzimuthalAngle());return;
     }
@@ -1535,7 +1543,9 @@ function start(){
     if(name==='Footwear'||name==='Face')key='';
     if(name==='Clothing')theme='All';
     if(workspace!=='studioCustomize')workspaceTabs.find(b=>b.dataset.studioMode==='studioCustomize').click();
-    selectPanel(panels.findIndex(([label])=>label===name));
+    const artwork=['teeArt','print','backPrint'].includes(key);
+    selectPanel(panels.findIndex(([label])=>label===name),key==='backPrint'?'backPrint':'print');
+    if(artwork)focusPrint(key);
     const area=byId('panel'),target=area.querySelector('[data-field="'+key+'"]')||area;
     for(let p=target.parentElement;p&&p!==document.body;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
     const align=()=>{
@@ -1544,7 +1554,7 @@ function start(){
       sc.scrollTop+=target.getBoundingClientRect().top-top-workspaceDock.offsetHeight-editDock.offsetHeight-8;
     };
     align();requestAnimationFrame(align);
-    if(key==='teeArt')byId('teeUpload56')?.click();
+
   });
   setView(.13);refresh();record();
   if(new URLSearchParams(location.search).has('ik')){workspaceTabs.find(b=>b.dataset.studioMode==='studioMotion').click();toggleIK(true)}else if(new URLSearchParams(location.search).has('mouth')){

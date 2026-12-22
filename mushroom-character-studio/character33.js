@@ -11,7 +11,7 @@ import {inkMesh} from './ink.js?v=53.0';
 import {beard} from './beard.js?v=53.0';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
 import {collection,sleeves,costumeWeave} from './fabric.js?v=32';
-import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.1';
+import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 

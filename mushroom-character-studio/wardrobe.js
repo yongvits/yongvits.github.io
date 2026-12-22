@@ -264,7 +264,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
  const W=1024,H=512,lo=rings[0][1],hi=rings.at(-1)[1],tau=2*Math.PI;
  const raw=new Uint8Array(W*H*4),pixels=new Uint32Array(raw.buffer);
  const pack=c=>{const n=parseInt(c.slice(1),16);return 0xff000000|((n&255)<<16)|(n&65280)|(n>>>16)};
- function paint(){
+ function paint(prints=s){
  pixels.fill(pack(s.shirt));
  textile(raw,W,H,{...s,accentColor:accent},lo,hi);
  const row=h=>Math.round((h-lo)/(hi-lo)*H);
@@ -278,18 +278,20 @@ export function tailoring(body,s,rings,y,depth,turned,material){
    }
  }
  if(id in themes.Custom||id==='fieldTee')for(const side of id==='fieldTee'?['teeArt']:['print','backPrint']){
-   const artwork=s[side]??(side==='teeArt'?badge:null);
+   const artwork=prints[side]??(side==='teeArt'?badge:null);
    if(!artwork)continue;
    const {w,h,data,size,x,y:offset}=artwork;
    const src=atob(data);
    // Same viewer-relative coordinates on each side. Wrap across the back seam.
    const half=body.scale.x*rings[5][0],height=body.scale.y*(y(hi)-y(lo));
-   const scale=Math.min(half*1.72/w,height*.74/h)*size/100;
-   const pw=w*scale,ph=h*scale;
+   const angle=(artwork.angle||0)*Math.PI/180,c=Math.cos(angle),sn=Math.sin(angle);
+   const bw=Math.abs(c)*w+Math.abs(sn)*h,bh=Math.abs(sn)*w+Math.abs(c)*h;
+   const scale=Math.min(Math.min(half*1.72/w,height*.74/h)*size/100,half*1.72/bw,height*.74/bh);
+   const pw=bw*scale,ph=bh*scale;
    const cx=(x-50)/50*(half*.89-pw/2),cy=height*.496+(50-offset)/50*(height*.38-ph/2);
    for(let j=0;j<H;j++){
-     const v=Math.floor(h*(.5+(cy-(j+.5)/H*height)/ph));
-     if(v<0||v>=h)continue;
+     const dy=cy-(j+.5)/H*height;
+     if(Math.abs(dy)>ph/2)continue;
      const level=lo+(j+.5)/H*(hi-lo);
      const k=rings.findIndex(r=>r[1]>=level);
      if(k<1)continue;
@@ -297,8 +299,10 @@ export function tailoring(body,s,rings,y,depth,turned,material){
      const radius=body.scale.x*T.MathUtils.lerp(r0,r1,(level-l)/(u-l));
      for(let i=W/4;i<3*W/4;i++){
        const px=radius*Math.sin(((i+.5)/W-.5)*tau);
-       const a=Math.floor(w*(.5+(px-cx)/pw));
-       if(a<0||a>=w)continue;
+       const dx=px-cx;
+       const a=Math.floor(w/2+(c*dx+sn*dy)/scale);
+       const v=Math.floor(h/2+(c*dy-sn*dx)/scale);
+       if(a<0||a>=w||v<0||v>=h)continue;
        const from=(v*w+a)*4,to=(j*W+(side!=='backPrint'?i:(i+W/2)%W))*4,alpha=src.charCodeAt(from+3)/255;
        for(let c=0;c<3;c++)raw[to+c]=Math.round(raw[to+c]*(1-alpha)+src.charCodeAt(from+c)*alpha);
      }
@@ -325,6 +329,6 @@ export function tailoring(body,s,rings,y,depth,turned,material){
  map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
  map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;
  torso.material=material('#ffffff');torso.material.map=map;
- if(id in themes.Custom||id==='fieldTee')map.repaint=()=>{paint();map.needsUpdate=true};
+ if(id in themes.Custom||id==='fieldTee')map.repaint=prints=>{paint(prints);map.needsUpdate=true};
  torso.material.addEventListener('dispose',()=>map.dispose());
 }

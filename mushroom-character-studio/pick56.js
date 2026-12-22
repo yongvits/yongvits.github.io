@@ -5,8 +5,10 @@ export function partAt({object:m,face,uv},s){
  if(split)return split[face.a%split.length];
  if(editKey)return editKey;
  const n=m.name;
- if(n==='Torso'&&s.outfit==='fieldTee'&&uv&&Math.abs(uv.x-.5)<(s.teeArt ? .22 : .096)&&Math.abs(uv.y-.51)<(s.teeArt ? .40 : .29))return 'teeArt';
-
+ if(n==='Torso'){
+   if(s.outfit==='fieldTee')return 'teeArt';
+   if(['printTee','printLong'].includes(s.outfit))return uv&&Math.abs(uv.x-.5)>.25?'backPrint':'print';
+ }
  if(/Freckle/i.test(n))return 'freckles';
  if(/Mole|Beauty mark/i.test(n))return 'mole';
  if(/Blush|Rosy|cheek/i.test(n))return 'blush';

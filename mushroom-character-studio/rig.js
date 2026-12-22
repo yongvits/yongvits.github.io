@@ -197,6 +197,10 @@ export function autoRig(root){
     const [a,b]=boot?[bones.find(x=>x.name===boot.foot),bones.find(x=>x.name===boot.shin)]:linked?[linked,linked]:bindings.get(mesh)||(mesh.userData.bagPart?[bagBone,strapArm||bagBone]:[hips,spine]);
     const ia=bones.indexOf(a),ib=bones.indexOf(b),p=g.attributes.position;
     const bend=bends.find(h=>h.upper===a&&h.lower===b);
+    // Pin the concealed waist to the pelvis and fade into the upper leg.
+    const limb=legs.find(l=>l.thigh===a&&l.shin===b);
+    const pelvis=bones.indexOf(hips);
+    const ankle=limb?bones.indexOf(limb.foot):-1;
     const indices=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4);
     const vector=positions[ib].clone().sub(positions[ia]),point=new T.Vector3();
     for(let i=0;i<p.count;i++){
@@ -233,6 +237,18 @@ export function autoRig(root){
         continue;
       }
       const t=ia===ib?0:point.fromBufferAttribute(p,i).sub(positions[ia]).dot(vector)/vector.lengthSq();
+      if(limb&&t<.43){
+        const follow=T.MathUtils.smoothstep(t,-.235,.43);
+        indices[i*4]=pelvis;indices[i*4+1]=ia;
+        weights[i*4]=1-follow;weights[i*4+1]=follow;
+        continue;
+      }
+      if(limb&&t>1.68&&mesh.name==='Trouser leg'){
+        const follow=T.MathUtils.smoothstep(t,1.68,2);
+        indices[i*4]=ib;indices[i*4+1]=ankle;
+        weights[i*4]=1-follow;weights[i*4+1]=follow;
+        continue;
+      }
       if(bend){bend.bind(t,i,indices,weights);continue}
       const w=boot?T.MathUtils.smoothstep(p.getY(i)-positions[ia].y,.079*boot.scale,.172*boot.scale):tongue&&a===hips&&b===spine?T.MathUtils.smoothstep(p.getY(i),mouthY+.038,neck.y-.18):T.MathUtils.smoothstep(t,-.10,1.50);
       indices[i*4]=ia;indices[i*4+1]=ib;weights[i*4]=1-w;weights[i*4+1]=w;
