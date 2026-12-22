@@ -1,5 +1,5 @@
 import {ends,percent} from './limbs57.js?v=57.0';
-import {teeCard} from './studio-logo.js?v=56.1';
+import wardrobeCards from './outfits58.js?v=58.0';
 import {listen} from './pick56.js?v=56.2';
 import {library as library55,looks55,preset55,loose} from './hair-studio.js?v=56.0';
 import hairCards from './hair-cards55.js?v=55.0';
@@ -12,24 +12,24 @@ import {mixName} from './choreo.js?v=53.2';
 import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
-import {footwearPanel} from './footwear-panel.js?v=52.12mobile';
+import {footwearPanel} from './footwear-panel.js?v=58.0';
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
-import bodyCards from './cards33.js?v=57.0';
+import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=55.0';
 import {gallery,lights,cuts,shades} from './lab-view.js?v=53.0';
 import {fabrics,collection} from './fabric.js?v=32';
 import baseLooks from './looks.js?v=31';
-import closet from './closet.js?v=32';
-const looks={...baseLooks,...closet,fieldTee:teeCard};
+
+const looks=baseLooks;
 import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=56.2';
 import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=57.0';
+import {readProject} from './project.js?v=58.0';
 import {editor} from './ink.js?v=53.0';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {gaits} from './gait.js?v=52.15';
@@ -38,7 +38,7 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=57.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=58.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=53.0';
@@ -849,7 +849,7 @@ function start(){
           delete state.sleeveColor;delete state.accentColor;
           theme='All';controls();updateModel();record()
         });
-        const img=new Image(144,104);img.alt='';img.src=previews53[outfit];b.prepend(img);
+        const img=new Image(144,104);img.alt='';img.src=wardrobeCards['tokyo-'+outfit];b.prepend(img);
         b.dataset.key='tokyo';b.dataset.value=outfit;
         b.setAttribute('aria-pressed',state.outfit===outfit&&state.bottom===bottom&&state.shirt===shirt)
       }
@@ -889,7 +889,7 @@ function start(){
         state.labBody=!state.labBody;controls();updateModel();record()
       })
       if(monster){toggle.hidden=true;bar.textContent='Kaiju uses its own limb controls in Clothing.'}
-      const link=document.createElement('a');link.href='./body-lab.html?v=57.0';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
+      const link=document.createElement('a');link.href='./body-lab.html?v=58.0';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
     }
     for(const {kind,key,label,values} of panels[active][2]){
       if(key==='hair'&&hairTab!=='classic')continue;
@@ -1110,6 +1110,7 @@ function start(){
               img.style.cssText='aspect-ratio:18/13;object-fit:contain;background:#f1eadc;height:auto;border-radius:12px';
               img.src=bodyCards['build-'+value];
             }
+            else if(key==='outfit')img.src=wardrobeCards[value];
             else if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=gearTiles[key+'-'+value]||looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom?previews[value]:key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
             
             b.prepend(img);

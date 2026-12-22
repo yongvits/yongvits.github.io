@@ -1,3 +1,4 @@
+import cards58 from './outfits58.js?v=58.0';
 import {shoeCardOrder} from './shoe-card-order.js';
 const cardIndex=new Map(shoeCardOrder.map((id,index)=>[id,index]));
 
@@ -39,7 +40,8 @@ export function footwearPanel(host,{names,groups,groupFor,colors,button,onSelect
   thumb.className='shoe-card-image';
   thumb.setAttribute('aria-hidden','true');
   const index=cardIndex.get(id);
-  if(index!==undefined)thumb.style.backgroundPosition=(index%6)*20+'% '+Math.floor(index/6)*(100/3)+'%';
+  if(id==='classic')thumb.style.background='center / contain no-repeat url('+cards58.classic+') #edf1e9';
+  else if(index!==undefined)thumb.style.backgroundPosition=(index%6)*20+'% '+Math.floor(index/6)*(100/3)+'%';
   const label=document.createElement('span');
   label.className='shoe-card-label';label.textContent=name;
   card.append(thumb,label);cards.set(id,card);

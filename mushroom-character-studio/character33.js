@@ -1,3 +1,4 @@
+import {originalFoot} from './foot58.js?v=58.0';
 import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
 import {refineArm} from './bend56.js?v=56.0';
 import {lipStroke} from './lips55.js?v=55.0';
@@ -239,7 +240,10 @@ export function character(state) {
       }
     }
     const shoeStart=body.children.length;
-    if(!makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius))sphere(body,'Shoe',state.shoeColor?material(state.shoeColor):sports||loose?material('#f3e6d2'):shoe,side*hipCentre,sole/sy,.032/sz,Math.min(.102*footScale/sx,hipCentre*.98),sole/sy,.139*footScale/sz);
+    if(!makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)){
+      const mat=state.shoeColor?material(state.shoeColor):sports||loose?material('#f3e6d2'):shoe;
+      originalFoot(body,mat,side*hipCentre,footScale*(sizing?feet/100:1),simple?legEnd:legRadius*.8);
+    }
     const start=new T.Vector3(side*shoulder*.86,y(1.316),0);
     mark(body,shoeStart,'footwear');
     const suffix=side>0?'.L':'.R';
@@ -617,13 +621,9 @@ export function disposeCharacter(root){
 }
 
 function shapeLimbs(b,state){
- const hands=75+state.handSize,feet=75+state.footSize
+ const hands=75+state.handSize
  for(const a of [...b.children]){
  const side=Math.sign(a.position.x)
- if(a.name==='Shoe'&&state.footwear==='classic'){
-  const ratio=feet/88
-  a.scale.multiplyScalar(ratio);a.scale.x=Math.min(a.scale.x,.98*Math.abs(a.position.x));a.position.y=a.scale.y;a.position.z+=.022*ratio
- }
  if(a.name.startsWith('Hand.')){
   a.scale.multiplyScalar(hands*.012)
   const thumb=new T.Mesh(new T.SphereGeometry(1,18,12),a.material)
