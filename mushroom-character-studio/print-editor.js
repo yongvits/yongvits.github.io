@@ -24,7 +24,7 @@ export function printEditor(parent,state,button,refresh,preview,side,turn,commit
  const actions=box.querySelector('div'),hint=box.querySelector('small');
  const sides=document.createElement('div');sides.className='hair-filters';
  box.dataset.field=side;
- if(tee)box.querySelector("legend").textContent="Mushroom tee · Artwork";
+ if(tee)box.querySelector("legend").textContent="Mushroom Studio · Tee artwork";
  else box.insertBefore(sides,actions);
  for(const [key,title] of [['print','Front print'],['backPrint','Back print']]){
    const b=button(title,sides,()=>turn(key));
@@ -44,7 +44,7 @@ export function printEditor(parent,state,button,refresh,preview,side,turn,commit
  };
  if(!state[side])return;
  button('Center',actions,()=>{state[side].x=state[side].y=50;refresh()});
- button(tee?'Restore mushroom':'Remove',actions,()=>{delete state[side];refresh()});
+ button(tee?'Restore studio logo':'Remove',actions,()=>{delete state[side];refresh()});
  for(const [key,title,min] of [['size','Print size',10],['x','Left / right',0],['y','Up / down',0]]){
    const label=document.createElement('label'),value=document.createElement('span'),input=document.createElement('input');
    label.className='range';input.type='range';input.min=min;input.max=100;

@@ -1,3 +1,4 @@
+import {badge} from './studio-logo.js?v=56.1';
 import * as T from 'three';
 export const colors={'#28364d':'Midnight','#454852':'Graphite','#e9dfc7':'Ivory','#903d44':'Wine','#365b50':'Pine','#c89138':'Mustard','#54759a':'Denim','#846546':'Chestnut','#839070':'Olive','#e4af9a':'Peach','#477e88':'Teal','#b2b9c0':'Silver','#5f78be':'Indigo','#55938b':'Mint','#d37670':'Coral','#c1a253':'Ochre','#89679e':'Purple','#525363':'Charcoal','#926d56':'Brown','#738472':'Green','#a77988':'Pink'};
 const [navy,grey,cream,red,green,gold,blue,brown,olive,pink,teal,silver]=Object.keys(colors);
@@ -90,13 +91,6 @@ export function tailoring(body,s,rings,y,depth,turned,material){
    const trim=material(accent);
    const collar=turned('Rib collar',trim,[[.115,1.38],[.203,1.376],[.193,1.402],[.151,1.422],[.117,1.422]].map(([r,h])=>[r,y(h)]),.85*depth);
    if(id==='fieldTee'){
-     if(!s.teeArt){
-     dot(ink,0,1.012,.246,.114,1);
-     dot(white,0,1.014,.208,.101,2);
-     panel('#ad3d2f',1.059,1.249,t=>-.485*Math.sqrt(1-t*t),t=>.485*Math.sqrt(1-t*t),3);
-     for(const x of [-.24,0,.24])dot(white,x,1.152-(x===0?-.037:0),.058,.018,4);
-     for(const x of [-.064,.064])dot(ink,x,.999,.018,.013,4);
-     }
      full(accent,.724,.018);
    }else if(id==='marina'){
      panel(white,1.107,1.398,-.125,.125,3);
@@ -284,8 +278,9 @@ export function tailoring(body,s,rings,y,depth,turned,material){
    }
  }
  if(id in themes.Custom||id==='fieldTee')for(const side of id==='fieldTee'?['teeArt']:['print','backPrint']){
-   if(!s[side])continue;
-   const {w,h,data,size,x,y:offset}=s[side];
+   const artwork=s[side]??(side==='teeArt'?badge:null);
+   if(!artwork)continue;
+   const {w,h,data,size,x,y:offset}=artwork;
    const src=atob(data);
    // Same viewer-relative coordinates on each side. Wrap across the back seam.
    const half=body.scale.x*rings[5][0],height=body.scale.y*(y(hi)-y(lo));
