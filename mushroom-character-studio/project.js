@@ -1,14 +1,14 @@
-import {library} from './hair-studio.js?v=55.0';
+import {library} from './hair-studio.js?v=56.0';
 import {cleanMix} from './choreo.js?v=53.2';
 import {settings} from './personality.js?v=37';
 import {fabrics} from './fabric.js?v=32';
-import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v=35';
+import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v=56.0';
 import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=54.0';
 import {presets,applyPreset,reactions} from './blend.js?v=55.0';
 import {panels} from './options.js?v=54.0';
-import {defaults} from './character33.js?v=55.0';
-import {poses,motions} from './rig.js?v=55.0';
+import {defaults} from './character33.js?v=56.0';
+import {poses,motions} from './rig.js?v=56.0';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -54,7 +54,7 @@ export function readProject(text){
  if(['off','flush','oval','marks'].includes(state.blushOverride))clean.blushOverride=state.blushOverride;
  if(Object.hasOwn(presets,state.expression))clean.expression=state.expression;
  else applyPreset(clean,({Happy:'Smile',Laugh:'Smile',Shock:'O',Sleepy:'Blink'})[state.expression]||'Custom');
- for(const key of ['print','backPrint']){
+ for(const key of ['print','backPrint','teeArt']){
    if(!state[key])continue;
    const {w,h,data,size,x,y}=state[key];
    check(Number.isInteger(w)&&Number.isInteger(h)&&range(w,1,384)&&range(h,1,384));

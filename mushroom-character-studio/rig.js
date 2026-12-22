@@ -1,3 +1,4 @@
+import {makeBend} from './bend56.js?v=56.0';
 import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.2';
 import {danceName,danceFrame} from './dance.js';
 import {faceWeights,setFace} from './blend.js?v=55.0';
@@ -176,10 +177,12 @@ export function autoRig(root){
     tube.dispose();
     for(const m of nodes.slice(1,-1)){parts.splice(parts.indexOf(m),1);m.geometry.dispose();}
   }
-  // Half-angle supports are siblings of the shins, leaving two-link IK intact.
-  for(const leg of legs){
-    leg.knee=joint('KneeSupport_'+leg.shin.name.slice(-1),leg.thigh,positions[bones.indexOf(leg.shin)]);
-  }
+  const bends=[
+    ...arms.map(({arm,elbow})=>makeBend(arm,elbow,.43,joint,bones,positions)),
+    ...legs.map(({thigh,shin})=>makeBend(thigh,shin,.54,joint,bones,positions))
+  ];
+  const helpers=bends.flatMap(b=>b.helpers);
+  function roundJoints(){for(const bend of bends)bend.update()}
   const bagBone=parts.some(m=>m.userData.bagPart)?joint('BagSwing',spine,neck.clone().lerp(hipPos,.19)):spine;
   const hemBone=joint('HemFront',hips,hipPos);
   root.updateMatrixWorld(true);
@@ -193,11 +196,7 @@ export function autoRig(root){
     const strapArm=arms.find(arm=>arm.side===mesh.userData.bagShoulder)?.arm;
     const [a,b]=boot?[bones.find(x=>x.name===boot.foot),bones.find(x=>x.name===boot.shin)]:linked?[linked,linked]:bindings.get(mesh)||(mesh.userData.bagPart?[bagBone,strapArm||bagBone]:[hips,spine]);
     const ia=bones.indexOf(a),ib=bones.indexOf(b),p=g.attributes.position;
-    const support=legs.find(l=>l.thigh===a&&l.shin===b);
-    const shaft=support && parts.find(m=>m.userData.ankleBlend?.shin===b.name);
-    // Stop support before the shaft so hidden trouser rings stay with the shin.
-    const cuffLimit=shaft?T.MathUtils.clamp(1-shaft.userData.ankleBlend.height/b.position.length(),.07,.34):.34;
-    const ik=support?bones.indexOf(support.knee):-1;
+    const bend=bends.find(h=>h.upper===a&&h.lower===b);
     const indices=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4);
     const vector=positions[ib].clone().sub(positions[ia]),point=new T.Vector3();
     for(let i=0;i<p.count;i++){
@@ -234,21 +233,7 @@ export function autoRig(root){
         continue;
       }
       const t=ia===ib?0:point.fromBufferAttribute(p,i).sub(positions[ia]).dot(vector)/vector.lengthSq();
-      if(support){
-        // Center the transition on the actual knee, in fractions of thigh length.
-        const f=T.MathUtils.clamp((t-1)/(t>1?cuffLimit:.34),-1,1);
-        const rear=T.MathUtils.smoothstep(-p.getZ(i),0,.065);
-        const influence=1-T.MathUtils.smoothstep(Math.abs(f),0,1);
-        // Retain volume on the kneecap and allow compression behind it.
-        const fold=influence*(.12+.30*rear);
-        const mid=influence-fold;
-        const share=T.MathUtils.smoothstep(f,-1,1);
-        indices[i*4]=ia;indices[i*4+1]=ib;indices[i*4+2]=ik;
-        weights[i*4]=(f<=0?1-influence:0)+fold*(1-share);
-        weights[i*4+1]=(f>0?1-influence:0)+fold*share;
-        weights[i*4+2]=mid;
-        continue;
-      }
+      if(bend){bend.bind(t,i,indices,weights);continue}
       const w=boot?T.MathUtils.smoothstep(p.getY(i)-positions[ia].y,.079*boot.scale,.172*boot.scale):tongue&&a===hips&&b===spine?T.MathUtils.smoothstep(p.getY(i),mouthY+.038,neck.y-.18):T.MathUtils.smoothstep(t,-.10,1.50);
       indices[i*4]=ia;indices[i*4+1]=ib;weights[i*4]=1-w;weights[i*4+1]=w;
       if(a===hips&&b===spine){
@@ -273,7 +258,9 @@ export function autoRig(root){
     }
     g.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
     g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
-    const skin=new T.SkinnedMesh(g,mesh.material);skin.name=mesh.name;skin.frustumCulled=false;
+    const skin=new T.SkinnedMesh(g,mesh.material);skin.name=mesh.name;
+    for(const key of ['editKey','split'])if(mesh.userData[key])skin.userData[key]=mesh.userData[key];
+    skin.frustumCulled=false;
     root.add(skin);skin.bind(skeleton,new T.Matrix4());
   }
   root.remove(body);
@@ -326,6 +313,7 @@ export function autoRig(root){
     const settings53=cleanMix(mix),list=sequence(name,settings53),drives=[];
     const longDance=name===danceName;
     const duration=list?list.length*480/settings53.bpm:longDance?6400/tempo:gait?gait.time*100/tempo:motions[name]||1,steps=list?list.length*144:longDance?2048:motions[name]?Math.max(120,Math.ceil(duration*90/4)*4):1;
+    const shifts=helpers.map(()=>[]);
     const corrections=new Map(arms.map(({arm})=>[arm,[]]));
     const times=[],rotations=bones.map(()=>[]),offsets=[];
     let correction=0;
@@ -367,7 +355,7 @@ export function autoRig(root){
         for(const {side,arm,elbow,palm} of arms)solveIK(arm,elbow,palm,targets[palm.name],side,false);
         for(const {side,thigh,shin,foot} of legs)solveIK(thigh,shin,foot,targets[foot.name],side,true);
       }
-      for(const {shin,knee} of legs)knee.quaternion.identity().slerp(shin.quaternion,.5);
+
       const forward=Math.hypot(...legs.map(({thigh})=>Math.max(0,-thigh.rotation.x)));
       // Softly limit the bend so it slows down as the knee reaches its peak.
       const response=gaits[name]?.flight?1.24:.78;
@@ -408,6 +396,8 @@ export function autoRig(root){
           corrections.get(limb.arm).push(keepArmsClear(limb,armClearance));
         }
       }
+      roundJoints();
+      helpers.forEach((b,j)=>shifts[j].push(...b.position.toArray()));
       bones.forEach((b,j)=>rotations[j].push(...b.quaternion.toArray()));
       offsets.push(...hips.position.toArray());
     }
@@ -446,8 +436,9 @@ export function autoRig(root){
       for(const part of secondary)if(part.type==='hair')lag(part.bone,part.delay>.5?11:17,hairGain*(part.delay>.5?.85:.45));
     }
     const tracks=bones.map((b,i)=>new T.QuaternionKeyframeTrack(b.name+'.quaternion',times,rotations[i]));
+    helpers.forEach((b,i)=>tracks.push(new T.VectorKeyframeTrack(b.name+'.position',times,shifts[i])));
     tracks.push(new T.VectorKeyframeTrack('Hips.position',times,offsets));
-    bones.forEach(b=>b.rotation.set(0,0,0));hips.position.copy(hipPos);
+    bones.forEach(b=>b.rotation.set(0,0,0));hips.position.copy(hipPos);roundJoints();
     // Repeat whole strides to avoid blinking once per foot cycle.
     const cycles=Math.max(1,Math.round(3.6/duration)),length=cycles*duration;
     for(const track of tracks){
@@ -474,6 +465,6 @@ export function autoRig(root){
     }
     const result=new T.AnimationClip(name,length,tracks);result.strideTime=duration;return result;
   }
-  return {clip,skeleton,updateFace};
+  return {clip,skeleton,updateFace,roundJoints};
 }
 

@@ -16,18 +16,21 @@ export async function importPrint(file){
  }finally{URL.revokeObjectURL(url)}
 }
 
-export function printEditor(parent,state,button,refresh,preview,side,turn){
+export function printEditor(parent,state,button,refresh,preview,side,turn,commit=()=>{}){
+ const tee=side==="teeArt";
  const box=document.createElement('fieldset');
  box.innerHTML='<legend>Shirt artwork</legend><div class="hair-filters"></div><small>PNG, JPG or WebP · Transparent PNG works best.</small>';
  parent.append(box);
  const actions=box.querySelector('div'),hint=box.querySelector('small');
  const sides=document.createElement('div');sides.className='hair-filters';
- box.insertBefore(sides,actions);
+ box.dataset.field=side;
+ if(tee)box.querySelector("legend").textContent="Mushroom tee · Artwork";
+ else box.insertBefore(sides,actions);
  for(const [key,title] of [['print','Front print'],['backPrint','Back print']]){
    const b=button(title,sides,()=>turn(key));
    b.setAttribute('aria-pressed',side===key);
  }
- const file=document.createElement('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';file.hidden=true;box.append(file);
+ const file=document.createElement('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';if(tee)file.id='teeUpload56';file.hidden=true;box.append(file);
  const choose=button(state[side]?'Replace image':'Upload image',actions,()=>file.click());
  file.onchange=async()=>{
    const source=file.files[0];if(!source)return;
@@ -41,12 +44,12 @@ export function printEditor(parent,state,button,refresh,preview,side,turn){
  };
  if(!state[side])return;
  button('Center',actions,()=>{state[side].x=state[side].y=50;refresh()});
- button('Remove',actions,()=>{delete state[side];refresh()});
+ button(tee?'Restore mushroom':'Remove',actions,()=>{delete state[side];refresh()});
  for(const [key,title,min] of [['size','Print size',10],['x','Left / right',0],['y','Up / down',0]]){
    const label=document.createElement('label'),value=document.createElement('span'),input=document.createElement('input');
    label.className='range';input.type='range';input.min=min;input.max=100;
    input.value=state[side][key];value.textContent=input.value+'%';
    input.oninput=()=>{state[side][key]=+input.value;value.textContent=input.value+'%';preview()};
-   label.append(title,value,input);box.append(label);
+   input.onchange=commit;label.append(title,value,input);box.append(label);
  }
 }

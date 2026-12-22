@@ -90,11 +90,13 @@ export function tailoring(body,s,rings,y,depth,turned,material){
    const trim=material(accent);
    const collar=turned('Rib collar',trim,[[.115,1.38],[.203,1.376],[.193,1.402],[.151,1.422],[.117,1.422]].map(([r,h])=>[r,y(h)]),.85*depth);
    if(id==='fieldTee'){
+     if(!s.teeArt){
      dot(ink,0,1.012,.246,.114,1);
      dot(white,0,1.014,.208,.101,2);
      panel('#ad3d2f',1.059,1.249,t=>-.485*Math.sqrt(1-t*t),t=>.485*Math.sqrt(1-t*t),3);
      for(const x of [-.24,0,.24])dot(white,x,1.152-(x===0?-.037:0),.058,.018,4);
      for(const x of [-.064,.064])dot(ink,x,.999,.018,.013,4);
+     }
      full(accent,.724,.018);
    }else if(id==='marina'){
      panel(white,1.107,1.398,-.125,.125,3);
@@ -281,7 +283,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
      pixels.fill(ink,j*W+a,j*W+b);
    }
  }
- if(id in themes.Custom)for(const side of ['print','backPrint']){
+ if(id in themes.Custom||id==='fieldTee')for(const side of id==='fieldTee'?['teeArt']:['print','backPrint']){
    if(!s[side])continue;
    const {w,h,data,size,x,y:offset}=s[side];
    const src=atob(data);
@@ -302,7 +304,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
        const px=radius*Math.sin(((i+.5)/W-.5)*tau);
        const a=Math.floor(w*(.5+(px-cx)/pw));
        if(a<0||a>=w)continue;
-       const from=(v*w+a)*4,to=(j*W+(side==='print'?i:(i+W/2)%W))*4,alpha=src.charCodeAt(from+3)/255;
+       const from=(v*w+a)*4,to=(j*W+(side!=='backPrint'?i:(i+W/2)%W))*4,alpha=src.charCodeAt(from+3)/255;
        for(let c=0;c<3;c++)raw[to+c]=Math.round(raw[to+c]*(1-alpha)+src.charCodeAt(from+c)*alpha);
      }
    }
@@ -328,6 +330,6 @@ export function tailoring(body,s,rings,y,depth,turned,material){
  map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
  map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;
  torso.material=material('#ffffff');torso.material.map=map;
- if(id in themes.Custom)map.repaint=()=>{paint();map.needsUpdate=true};
+ if(id in themes.Custom||id==='fieldTee')map.repaint=()=>{paint();map.needsUpdate=true};
  torso.material.addEventListener('dispose',()=>map.dispose());
 }

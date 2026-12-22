@@ -1,3 +1,4 @@
+import {refineArm} from './bend56.js?v=56.0';
 import {lipStroke} from './lips55.js?v=55.0';
 import {headwear,carry} from './accessories.js?v=47';
 import {sculpt} from './sculpture.js?v=55.0';
@@ -10,7 +11,7 @@ import {inkMesh} from './ink.js?v=53.0';
 import {beard} from './beard.js?v=53.0';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
 import {collection,sleeves,costumeWeave} from './fabric.js?v=32';
-import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
+import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.0';
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
@@ -20,6 +21,10 @@ import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=55.0';
 import {drawGlasses} from './glasses.js';
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
+  function mark(parent,start,key){
+    for(const part of parent.children.slice(start))part.traverse(m=>{if(m.isMesh)m.userData.editKey=key|| (m.userData.bagPart?'bag':'chain')});
+  }
+
 export const defaults = {pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
@@ -119,7 +124,9 @@ export function character(state) {
     if(dress)rings.splice(5,0,[.443*d.hip,.729]);
   }
   turned('Torso',cloth,rings.map(([r,h])=>[r,y(h)]),.72*d.depth);
+  const gearStart=body.children.length;
   if(!special)carry(body,state,rings,y,d.depth,material,sphere,stroke);
+  mark(body,gearStart);
   tailoring(body,state,rings,y,d.depth,turned,material);
   sphere(body,'Neck',skin,0,y(1.412),0,.126*Math.min(1,headSize(state)*2),.083*d.torso,.12*Math.min(1,headSize(state)*2));
   const sizing=state.labBody===true;
@@ -153,10 +160,12 @@ export function character(state) {
         [wide*.99,y(.68)],[wide,y(.77)],[0,y(.77)]);
     }
     const leg=turned('Trouser leg',!cut&&(shortLegs||state.skirtCut)?skin:pants,legProfile,1.06);
+    if(!cut&&(shortLegs||state.skirtCut))leg.userData.editKey='legs';
     if(visibleCut){
       const pos=leg.geometry.attributes.position,colors=[];
       // Color the skinned calf itself so socks follow the knee through every pose.
       const sockTop=state.footwear==='groveHigh'?0:Math.min(hemY,y(({ankle:.145,crew:.24,high:.34})[state.socks]||0));
+      leg.userData.split=Array.from({length:pos.count/41},(_,i)=>pos.getY(i)>=hemY?'bottom':pos.getY(i)<sockTop?'socks':'legs');
       const sock=new T.Color(state.sockColor||'#f7eddb');
       for(let i=0;i<pos.count;i++){
         const h=pos.getY(i);
@@ -210,8 +219,10 @@ export function character(state) {
         shell.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
       }
     }
+    const shoeStart=body.children.length;
     if(!makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius))sphere(body,'Shoe',state.shoeColor?material(state.shoeColor):sports||loose?material('#f3e6d2'):shoe,side*hipCentre,sole/sy,.032/sz,Math.min(.102*footScale/sx,hipCentre*.98),sole/sy,.139*footScale/sz);
     const start=new T.Vector3(side*shoulder*.86,y(1.316),0);
+    mark(body,shoeStart,'footwear');
     const suffix=side>0?'.L':'.R';
     const angle=40*Math.PI/180;
     const baseLength=(y(1.316)-y(.68))*body.scale.y;
@@ -241,6 +252,11 @@ export function character(state) {
     }
     if(!(id in themes.Yokai)){
       sleeves(arm,{...state,...(jacket?{fabric:'cotton'}:{}),accentColor:state.accentColor||catalog[id][3]},len,sleeveMat,!jacket&&(cropped||id==='printTee'),rib||jacket||id==='printLong');
+    }
+    refineArm(arm,len);
+    if(!jacket&&(cropped||id==='printTee')){
+      const p=arm.geometry.attributes.position;
+      arm.userData.split=Array.from({length:p.count/41},(_,i)=>p.getY(i)>len*.371?'armReach':'outfit');
     }
     arm.position.copy(start);arm.scale.z=1;
     arm.geometry.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.clone().multiply(body.scale).normalize())).scale(1/sx,1/sy,1/sz);
@@ -325,13 +341,16 @@ export function character(state) {
     head.geometry.setAttribute('color',new T.BufferAttribute(colors,3));
     head.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,side:T.DoubleSide});
   }
+  const textureStart=skull.children.length;
   inkMesh(state,'texture',1,skull,faceDepth,stroke,material);
+  mark(skull,textureStart,'texture');
   const eyeBounds=[];
   const freckleCount=state.freckles==='off'?0:state.freckles==='many'?8:3;
   const freckleInk=freckleCount?material(new T.Color(state.skin).lerp(new T.Color('#73452f'),.48)):null;
   for(const side of [-1,1]){
     const firstEyeMesh=skull.children.length;
     if(!inkMesh(state,'eyeShape',side,skull,faceDepth,stroke,material))drawEye(skull,{...state,eyeShape:(side>0?state.eyeL:state.eyeR)||state.eyeShape},side,faceDepth,dark,white,iris);
+    const lashStart=skull.children.length;
     addLashes(skull,skull.children.slice(firstEyeMesh),state,side,faceDepth,dark);
     const eyeBox=new T.Box3();
     for(const eye of skull.children.slice(firstEyeMesh)){
@@ -340,7 +359,7 @@ export function character(state) {
       eye.geometry.computeBoundingBox();
       eyeBox.union(eye.geometry.boundingBox);
     }
-    fitFeatures(skull.children.slice(firstEyeMesh));
+    fitFeatures(skull.children.slice(firstEyeMesh));mark(skull,firstEyeMesh,'eyeShape');mark(skull,lashStart,'lashStyle');
     eyeBounds.push(new T.Box3().setFromPoints([eyeBox.min,eyeBox.max].map(v=>new T.Vector3(v.x*fx,1.43+(v.y-1.43)*fy,v.z))));
     const blush=state.blush;
     const cheekX=side*.416,cheekY=Math.min(1.202,eyeBox.min.y-.054);
@@ -371,6 +390,7 @@ export function character(state) {
       const x=side*.32;
       stroke(skull,'Tear',material('#90cef3'),[1.44,1.36,1.27,1.16].map(h=>[x,h,faceDepth(x,h)+.018]),.023);
     }
+    const earStart=skull.children.length;
     const ear=sphere(skull,'Ear',skin,side*.775,1.37,-.03,.151,.205,.125);
     if(state.earStyle && state.earStyle!=='none'){
       const x=side*.831,y=1.237,z=.067,metal=material(state.earTint),cream=material('#fff6de');
@@ -396,6 +416,7 @@ export function character(state) {
     }
     ear.rotation.z=-side*.19;
     sphere(skull,'Inner ear',material('#b97361'),side*.827,1.37,.066,.066,.108,.032);
+    mark(skull,earStart,'earStyle');
     const firstBrow=skull.children.length;
     if(!inkMesh(state,'brows',side,skull,faceDepth,stroke,material,eyeBox.max.y))drawBrow(skull,state,side,faceDepth,state.browColor?material(state.browColor):hair,eyeBox);
     const patches=skull.children.slice(firstBrow);
@@ -422,7 +443,7 @@ export function character(state) {
     for(const part of patches){part.geometry.computeVertexNormals();part.geometry.computeBoundingBox()}
 
     browRig(patches,side,faceDepth);
-    fitFeatures(patches);
+    fitFeatures(patches);mark(skull,firstBrow,'brows');
     for(let j=0;j<freckleCount;j++){
       const y=Math.min(1.247,eyeBox.min.y-.044)+.015*Math.sin(j*2)-.037*Math.floor(j/4);
       const width=.79*crossSection(state.face,y-1.43,state.jaw,state)*Math.sqrt(1-(y-1.43)**2);
@@ -448,7 +469,7 @@ export function character(state) {
       nose.geometry.computeVertexNormals();
     }
   }else drawNose(skull,state,faceDepth,material(new T.Color(state.skin).multiplyScalar(.32)));
-  fitFeatures(skull.children.slice(noseStart));
+  fitFeatures(skull.children.slice(noseStart));mark(skull,noseStart,'noseType');
   function faceDepth(x,y){
     const sx=.79*crossSection(state.face,y-1.43,state.jaw,state);
     return .70*Math.sqrt(Math.max(.01,1-(x/sx)**2-(y-1.43)**2))+relief(x,y);
@@ -483,7 +504,7 @@ export function character(state) {
     lipLine.userData.roundLip=true;
   }
   mouthRig(skull,firstLip,faceDepth,mw,mouthY,dark);
-  fitFeatures(skull.children.slice(firstLip));
+  fitFeatures(skull.children.slice(firstLip));mark(skull,firstLip,'mouth');
   if(state.mole!=='off'){
     const [mx,my]={left:[.43,1.27],right:[-.43,1.27],lip:[.22,1.06],eye:[-.33,1.33]}[state.mole];
     const x=mx+(state.moleX-50)*.002,r=.016+state.moleSize*.00047;
@@ -498,11 +519,15 @@ export function character(state) {
   if(state.frames!=='off'){
     const halfWidth=(y,z)=>.79*crossSection(state.face,y-1.43,state.jaw,state)*
       Math.sqrt(Math.max(0,1-(y-1.43)**2-(z/.70)**2));
+    const start=skull.children.length;
     drawGlasses(skull,state,faceDepth,halfWidth,material(state.frameColor),stroke,eyeBounds);
+    mark(skull,start,'frames');
   }
   if(state.facialHair!=='off'){
     const mat=state.beardColor?material(state.beardColor):hair;
+    const start=skull.children.length;
     beard(skull,state,mat,faceDepth);
+    mark(skull,start,'facialHair');
   }
   const firstHairMesh=skull.children.length;
   if(state.hairMix||Object.hasOwn(chibiHair,state.hair)){
@@ -546,8 +571,13 @@ export function character(state) {
   }
   sculpt(skull,firstHairMesh,state.hairMix?{...state,hair:'custom55'}:state,hair);
   root.userData.hairSway=state.hairSway??50;
+  mark(skull,firstHairMesh,'hair');
+  const hatStart=skull.children.length;
   if(!(state.outfit in themes.Yokai||state.outfit in themes.Kaiju))headwear(skull,state,material,sphere,stroke);
+  mark(skull,hatStart,'hat');
+  const spiritStart=skull.children.length;
   if(state.outfit in themes.Yokai)dressSpirit(body,skull,state,d,y,turned,sphere,material,stroke);
+  mark(skull,spiritStart,'outfit');
   if(state.outfit in themes.Yokai||state.outfit in themes.Kaiju){
     for(const part of body.children)if(['Torso','Arm.L','Arm.R'].includes(part.name))
       costumeWeave(part,state,catalog[state.outfit][3]);
