@@ -1,8 +1,9 @@
+import {lipStroke} from './lips55.js?v=55.0';
 import {headwear,carry} from './accessories.js?v=47';
-import {sculpt} from './sculpture.js?v=53.0';
+import {sculpt} from './sculpture.js?v=55.0';
 import {makeFootwear,cuffY} from './footwear.js?v=50';
 import {addLashes} from './lashes.js';
-import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=54.0';
+import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=55.0';
 import {dressSpirit} from './yokai.js?v=studio20';
 import {suit} from './kaiju.js?v=studio20';
 import {inkMesh} from './ink.js?v=53.0';
@@ -16,7 +17,7 @@ import * as T from 'three';
 import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=54.0';
 import {addHaircut,fringe} from './hairstyles.js?v=53.0';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
-import {chibiHair,addChibiHair} from './chibi-hair.js?v=53.0';
+import {chibiHair,addChibiHair} from './chibi-hair.js?v=55.0';
 import {drawGlasses} from './glasses.js';
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 export const defaults = {pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
@@ -31,7 +32,9 @@ function stroke(parent,name,mat,points,radius,polygon=false) {
   const vectors=points.map(p=>new T.Vector3(...p));
   const curve=polygon?new T.CurvePath():new T.CatmullRomCurve3(vectors);
   if(polygon)for(let i=1;i<vectors.length;i++)curve.add(new T.LineCurve3(vectors[i-1],vectors[i]));
-  const mesh=new T.Mesh(new T.TubeGeometry(curve,Math.max(24,points.length-1),radius,8,false),mat);
+  const mouth=name==='Mouth'||name.startsWith('Ink_mouth_');
+  const mesh=new T.Mesh(mouth?lipStroke(curve,radius,Math.max(48,points.length-1)):
+    new T.TubeGeometry(curve,Math.max(24,points.length-1),radius,8,false),mat);
   mesh.name=name; parent.add(mesh); return mesh;
 }
 function scalp(parent,mat,state) {
@@ -476,7 +479,8 @@ export function character(state) {
       const x=(i/2-1)*mw,y=mouthY+offset;
       return [x,y,faceDepth(x,y)+.009];
     });
-    stroke(skull,'Mouth',lip,points,.015);
+    const lipLine=stroke(skull,'Mouth',lip,points,.015);
+    lipLine.userData.roundLip=true;
   }
   mouthRig(skull,firstLip,faceDepth,mw,mouthY,dark);
   fitFeatures(skull.children.slice(firstLip));
@@ -501,7 +505,7 @@ export function character(state) {
     beard(skull,state,mat,faceDepth);
   }
   const firstHairMesh=skull.children.length;
-  if(Object.hasOwn(chibiHair,state.hair)){
+  if(state.hairMix||Object.hasOwn(chibiHair,state.hair)){
     addChibiHair(skull,state,hair,sphere);
   }else if(state.hair!=='bald'){
     scalp(skull,hair,state);
@@ -540,7 +544,8 @@ export function character(state) {
     if(cap)closeHairline(part,state);
     if(part.name==='Hair lengths')thickenHairSheet(part);
   }
-  sculpt(skull,firstHairMesh,state,hair);
+  sculpt(skull,firstHairMesh,state.hairMix?{...state,hair:'custom55'}:state,hair);
+  root.userData.hairSway=state.hairSway??50;
   if(!(state.outfit in themes.Yokai||state.outfit in themes.Kaiju))headwear(skull,state,material,sphere,stroke);
   if(state.outfit in themes.Yokai)dressSpirit(body,skull,state,d,y,turned,sphere,material,stroke);
   if(state.outfit in themes.Yokai||state.outfit in themes.Kaiju){

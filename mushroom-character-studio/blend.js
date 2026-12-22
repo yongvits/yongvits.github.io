@@ -1,3 +1,4 @@
+import {lipStroke} from './lips55.js?v=55.0';
 import * as T from 'three';
 export const vowels=['A','E','I','O','U'];
 export const controls={Blink:'Close eyes',LookLeft:'Look left',LookRight:'Look right',Smile:'Smile',JawOpen:'Open mouth',Talk:'Talk',...Object.fromEntries(vowels.map(v=>[v,v]))};
@@ -90,12 +91,14 @@ export function mouthRig(head,first,depth,width,cy,dark){
  }
  let sheet;
  if(!solid){
-  const g=new T.PlaneGeometry(2,2,48,10),p=g.attributes.position;
+  const g=new T.SphereGeometry(1,48,24),p=g.attributes.position;
+  const unit=p.clone();
   for(let i=0;i<p.count;i++){
    const x=p.getX(i)*width;
-   p.setXYZ(i,x,cy,depth(x,cy)-.003);
+   const y=cy+unit.getY(i)*.002;
+   p.setXYZ(i,x,y,depth(x,y)-.007+.002*unit.getZ(i));
   }
-  sheet=new T.Mesh(g,dark);head.add(sheet);parts.push(sheet);
+  sheet=new T.Mesh(g,dark);sheet.unit=unit;head.add(sheet);parts.push(sheet);
  }
  const shapes={JawOpen:[.86,.095,.012],A:[.91,.111,.018],E:[1.12,.058,.042],I:[1.21,.029,.025],O:[.60,.092,0],U:[.43,.052,0]};
  for(const [index,m] of parts.entries()){
@@ -114,12 +117,23 @@ export function mouthRig(head,first,depth,width,cy,dark){
    return [X,Y,z+depth(X,Y)-depth(x,y)];
   });
   for(const [name,[wide,h,bend]] of Object.entries(shapes)){
+   if(m.userData.roundLip){
+     const path=Array.from({length:25},(_,j)=>{
+       const a=(j/24-.5)*Math.PI,u=Math.sin(a);
+       const X=u*span*wide,Y=cy-.24*h+bend*u*u+h*Math.cos(a);
+       return new T.Vector3(X,Y,depth(X,Y)+.011);
+     });
+     const g=lipStroke(new T.CatmullRomCurve3(path),.013);
+     const attr=g.attributes.position;attr.name=name;
+     m.geometry.morphAttributes.position.push(attr);g.dispose();
+     continue;
+   }
    morph(m,name,(x,y,z,i)=>{
     const u=T.MathUtils.clamp(x/size,-1,1),arc=Math.sqrt(1-u*u);
     const X=x/size*span*wide,mid=cy-.24*h+bend*u*u;
     if(m===sheet){
-     const Y=mid+(1-2*Math.floor(i/49)/10)*arc*h;
-     return [X,Y,depth(X,Y)+.009];
+     const Y=mid+sheet.unit.getY(i)*h;
+     return [X,Y,depth(X,Y)+.007+.012*sheet.unit.getZ(i)];
     }
     if(solid){
      const Y=mid+(y-cy)*h/height;
@@ -129,6 +143,7 @@ export function mouthRig(head,first,depth,width,cy,dark){
     return [X,Y,depth(X,Y)+z-depth(x,y)+.006];
    });
   }
+  if(m===sheet)delete m.unit;
   m.updateMorphTargets();
  }
 }

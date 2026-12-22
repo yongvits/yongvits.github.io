@@ -1,6 +1,6 @@
 import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.2';
 import {danceName,danceFrame} from './dance.js';
-import {faceWeights,setFace} from './blend.js?v=54.0';
+import {faceWeights,setFace} from './blend.js?v=55.0';
 import {ground} from './ground.js?v=52.15';
 import {gaits,gaitFrame} from './gait.js?v=52.15';
 import {sportMotions,sportFrame} from './sport.js?v=53.2';
@@ -138,7 +138,7 @@ export function autoRig(root){
     for(const m of ears){parts.push(m);bindings.set(m,[ear,ear]);}
   }
   // Blend roots into the skull, letting only the loose ends follow through.
-  const locks=new Map();
+  const locks=new Map(),hairGain=(root.userData.hairSway??50)/50;
   for(const m of head.children){
     if(!m.userData.hairPart)continue;
     const box=new T.Box3().setFromObject(m).applyMatrix4(headLocal);
@@ -385,7 +385,7 @@ export function autoRig(root){
           const sway=Math.sin((longDance?phase*32:phase)-delay)*power;
           const bounce=Math.sin(phase*(longDance?128:gaits[name]?2:1)-delay-.5)*power;
           if(type==='tail')bone.rotation.set(.19*bounce*scale,.36*sway*scale,.14*sway*scale);
-          if(type==='hair'&&!list&&!longDance)bone.rotation.set(.082*bounce,0,.062*sway+side*.023*bounce);
+          if(type==='hair'&&!list&&!longDance)bone.rotation.set(.082*bounce*hairGain,0,(.062*sway+side*.023*bounce)*hairGain);
           if(type==='ear')bone.rotation.set(.058*bounce,0,side*.095*bounce);
           if(type==='tongue')bone.rotation.set(-.045+.061*bounce,0,.135*sway);
         }
@@ -443,7 +443,7 @@ export function autoRig(root){
       };
       lag(hemBone,19,.55);
       if(bagBone!==spine)lag(bagBone,15,.58);
-      for(const part of secondary)if(part.type==='hair')lag(part.bone,part.delay>.5?11:17,part.delay>.5?.85:.45);
+      for(const part of secondary)if(part.type==='hair')lag(part.bone,part.delay>.5?11:17,hairGain*(part.delay>.5?.85:.45));
     }
     const tracks=bones.map((b,i)=>new T.QuaternionKeyframeTrack(b.name+'.quaternion',times,rotations[i]));
     tracks.push(new T.VectorKeyframeTrack('Hips.position',times,offsets));

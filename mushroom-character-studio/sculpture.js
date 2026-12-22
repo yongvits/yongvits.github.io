@@ -3,6 +3,7 @@ import * as T from 'three';
 
 // Solidify the locks in head coordinates, then extract one smooth outer surface.
 // Keep the cache in bind space: skinning transforms geometry in place.
+import {loose} from './hair-studio.js?v=55.0';
 const cache=new Map();
 // A fused cap extends down to the nape even on a buzz cut. Only styles
 // with loose lengths should enter the secondary hair rig.
@@ -20,7 +21,7 @@ export const hasLengths=id=>looseLengths.has(id);
 function styleHair(parts,s){
  const volume=((s.hairVolume??50)-50)/50;
  const lift=((s.crownHeight??50)-50)/50;
- const length=hasLengths(s.hair)?((s.hairLength??50)-50)/50:0;
+ const length=(s.hairMix?loose(s.hairMix)||s.hairMix.back==="bob":hasLengths(s.hair))?((s.hairLength??50)-50)/50:0;
  if(!volume&&!lift&&!length)return;
  const smooth=T.MathUtils.smoothstep;
  function shape(p){
@@ -53,7 +54,7 @@ function styleHair(parts,s){
 export function sculpt(head,first,state,material){
  const pieces=head.children.slice(first).filter(m=>m.material===material);
  if(!pieces.length)return;
- const key=[state.hair,state.face,state.jaw,state.forehead,state.templeWidth,state.cheekWidth,state.chinWidth].join('/');
+ const key=[state.hair,state.hairMix?.front,state.hairMix?.back,state.hairMix?.sides,state.face,state.jaw,state.forehead,state.templeWidth,state.cheekWidth,state.chinWidth].join('/');
  if(!cache.has(key)){
    const geometry=fuse(pieces);
    if(cache.size>=5)cache.delete(cache.keys().next().value);
@@ -62,7 +63,7 @@ export function sculpt(head,first,state,material){
  for(const m of pieces){head.remove(m);m.geometry.dispose();}
  const mesh=new T.Mesh(cache.get(key).clone(),material);
  mesh.name='Sculpted hair';
- if(looseLengths.has(state.hair))mesh.userData.hairPart=true;
+ if(state.hairMix?loose(state.hairMix):looseLengths.has(state.hair))mesh.userData.hairPart=true;
  head.add(mesh);
  styleHair(head.children.slice(first),state);
  mesh.userData.braid=state.hair==='sideBraid';

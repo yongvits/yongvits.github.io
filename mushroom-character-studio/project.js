@@ -1,13 +1,14 @@
+import {library} from './hair-studio.js?v=55.0';
 import {cleanMix} from './choreo.js?v=53.2';
 import {settings} from './personality.js?v=37';
 import {fabrics} from './fabric.js?v=32';
 import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v=35';
 import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=54.0';
-import {presets,applyPreset,reactions} from './blend.js?v=54.0';
+import {presets,applyPreset,reactions} from './blend.js?v=55.0';
 import {panels} from './options.js?v=54.0';
-import {defaults} from './character33.js?v=54.0';
-import {poses,motions} from './rig.js?v=54.0';
+import {defaults} from './character33.js?v=55.0';
+import {poses,motions} from './rig.js?v=55.0';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -22,6 +23,10 @@ export function readProject(text){
  if(Object.hasOwn(reactions,state.mood))clean.mood=state.mood;
  if(range(state.moodPower,0,100))clean.moodPower=state.moodPower;
  if(typeof state.naturalEyes==='boolean')clean.naturalEyes=state.naturalEyes;
+ if(state.hairMix&&Object.keys(library).every(k=>Object.hasOwn(library[k],state.hairMix[k]))){
+   clean.hairMix=Object.fromEntries(Object.keys(library).map(k=>[k,state.hairMix[k]]));
+ }
+ if(range(state.hairSway,0,100))clean.hairSway=state.hairSway;
  if(state.mix)clean.mix=cleanMix(state.mix);
  if(state.live)clean.live=settings(state.live);
  if(Object.hasOwn(bottoms,state.bottom))clean.bottom=state.bottom;

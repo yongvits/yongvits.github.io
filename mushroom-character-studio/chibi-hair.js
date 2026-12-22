@@ -1,3 +1,4 @@
+import {profile,build55} from './hair-studio.js?v=55.0';
 import * as T from 'three';
 import {capLock} from './hair-fit.js?v=53.0';
 import {crossSection} from './faces.js?v=53.0';
@@ -20,7 +21,7 @@ export function addChibiHair(head, state, material, sphere) {
     clayQuiff:[2.10,1.47,.86,.14], clayLocs:[1.96,1.24,.86,.47],
     clayShag:[1.93,.97,.88,.43], clayLob:[1.78,.66,.87,.66]
   };
-  const [fringe,hem,width,frontWidth]=profiles[key];
+  const [fringe,hem,width,frontWidth]=state.hairMix?profile(state.hairMix):profiles[key];
   const theta=Math.PI-.01;
   const geometry=new T.SphereGeometry(1,96,42,0,Math.PI*2,0,theta);
   const p=geometry.attributes.position;
@@ -35,7 +36,7 @@ export function addChibiHair(head, state, material, sphere) {
     const y=1.43+1.105*Math.cos(a);
     const flare=(1-taper)*T.MathUtils.smoothstep(1.85-y,0,.73);
     const texture=.014*Math.cos(azimuth*15)+.007*Math.sin(azimuth*27);
-    const radial=Math.sin(a)*(1+texture)+flare*.30;
+    const radial=Math.sin(a)*(1+texture)+flare*(state.hairMix?({crop:.015,pony:.025,twins:.025,bob:.15,silk:.29,wave:.18}[state.hairMix.back]):.30);
     const shape=crossSection(state.face,Math.min(1,y-1.43),state.jaw,state);
     p.setXYZ(i,side*radial*Math.max(width,.79*shape+.045),y,front*radial*.766-.027);
   }
@@ -87,10 +88,11 @@ export function addChibiHair(head, state, material, sphere) {
       const dx=i*.13;
       lock('Tail section',[[x*.88+dx,2.25,z],[x*1.27+dx,2.33,z-.21],
         [x*(twin?1.51:1)+dx,1.94,z-.33],
-        [x*(twin?1.54:1)+dx,1.51,z-.30],[x*1.6+dx+.08,1.13+Math.abs(i)*.12,z-.18]],.31);
+        [x*(twin?1.54:1)+dx,1.51,z-.30],[x*1.6+dx+.08,(state.hairMix?(twin?.71:.56):1.13)+Math.abs(i)*.12,z-.18]],.31);
     }
   }
 
+  if(state.hairMix)return build55(state.hairMix,{lock,blob,waves,tiedTail});
   switch(key){
     case 'clayBob': case 'clayLob': bangs(0,1.71); break;
     case 'pixieTufts': case 'clayShag':

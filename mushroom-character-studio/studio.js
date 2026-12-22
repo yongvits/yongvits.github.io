@@ -1,5 +1,7 @@
+import {library as library55,looks55,preset55,loose} from './hair-studio.js?v=55.0';
+import hairCards from './hair-cards55.js?v=55.0';
 import {eyeNames,gardenEyes,meadowEyes} from './features.js?v=54.0';
-import {reactions} from './blend.js?v=54.0';
+import {reactions} from './blend.js?v=55.0';
 import eyeCards from './meadow-cards.js?v=54.0';
 import previews53 from './preview53.js?v=53.2';
 import {musicPanel} from './music.js?v=53.2';
@@ -12,7 +14,7 @@ import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js';
-import {hasLengths} from './sculpture.js?v=53.0';
+import {hasLengths} from './sculpture.js?v=55.0';
 import {gallery,lights,cuts,shades} from './lab-view.js?v=53.0';
 import {fabrics,collection} from './fabric.js?v=32';
 import baseLooks from './looks.js?v=31';
@@ -22,18 +24,18 @@ import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=thai4';
 import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
-import {presets,controls as channels,applyPreset} from './blend.js?v=54.0';
+import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=54.0';
+import {readProject} from './project.js?v=55.0';
 import {editor} from './ink.js?v=53.0';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=54.0';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=55.0';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=54.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=55.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=53.0';
@@ -400,6 +402,7 @@ function start(){
   }
   let printSide='print',hairFilter='all',theme='All',fitOpen=false,hairTuningOpen=false;
   function editFeature(key,value){
+    if(key==='hair')delete state.hairMix;
     if(key==='hairTip'&&!state.ombre)state.ombre=85;
     if(key==='eyeShape'){
       if(eyeSide==='Both'){delete state.eyeL;delete state.eyeR}
@@ -573,20 +576,65 @@ function start(){
       }
     }
   }
+  let hairTab='looks';
+  function hairStudio(area){
+    const tabs=document.createElement('div');tabs.className='chips54 hair55';area.append(tabs);
+    for(const [key,title] of Object.entries({looks:'Looks',front:'Front',back:'Back',sides:'Sides',classic:'Classic'})){
+      const b=button(title,tabs,()=>{
+        hairTab=key;controls();closeUp=true;setView(key==='back'?-1.94:key==='sides'?-.78:0);draw();
+      });
+      b.setAttribute('aria-pressed',key===hairTab);
+    }
+    if(hairTab==='classic')return;
+    const note=document.createElement('small');note.className='note55';
+    const mix=state.hairMix;
+    note.textContent=mix?Object.keys(library55).map(k=>library55[k][mix[k]]).join(' · '):
+      hairTab==='looks'?'Start with a look, then change the front, back or sides.':'Pick a part to start a mix with an open fringe and a short crop.';
+    area.append(note);
+    const grid=document.createElement('div');grid.className='choices tile-grid';grid.id='hairGrid55';area.append(grid);
+    const looks=hairTab==='looks';
+    for(const [id,label] of Object.entries(looks?looks55:library55[hairTab])){
+      const choice=looks?preset55(id):{...(mix||{front:'open',back:'crop',sides:'none'}),[hairTab]:id};
+      const selected=mix&&Object.keys(library55).every(k=>choice[k]===mix[k]);
+      const b=button(looks?id:label,grid,()=>{
+        if(selected)return;
+        state.hairMix=choice;controls();updateModel();record();
+      });
+      const img=new Image(144,104);img.src=hairCards[looks?id:hairTab+id];img.alt='';b.prepend(img);
+      b.dataset.key='part55';b.dataset.value=id;b.setAttribute('aria-pressed',Boolean(selected));
+    }
+    if(mix){
+      const restore=button('Restore classic cut',area,()=>{
+        delete state.hairMix;controls();updateModel();record();
+      });
+      restore.className='restore55';
+    }
+  }
   function syncHairOptions(area){
+    const mix=state.hairMix, bald=!mix&&state.hair==='bald';
+    const canSway=mix?loose(mix):hasLengths(state.hair);
+    const canLength=canSway||mix?.back==='bob';
     const settings=[...area.querySelectorAll('[data-hair-setting]')];
     for(const row of settings){
       const key=row.dataset.hairSetting;
-      row.hidden=state.hair==='bald'||(key==='hairLength'&&!hasLengths(state.hair));
+      row.hidden=bald||(key==='hairLength'&&!canLength);
     }
-    const grid=area.querySelector('button[data-key="hair"]')?.parentElement;
+    const grid=area.querySelector('#hairGrid55')||area.querySelector('button[data-key="hair"]')?.parentElement;
     if(!grid)return;
     const tuning=document.createElement('details');
     tuning.className='hair-tuning';tuning.open=hairTuningOpen;
     tuning.ontoggle=()=>{if(tuning.isConnected)hairTuningOpen=tuning.open;};
-    tuning.hidden=state.hair==='bald';
+    tuning.hidden=bald;
     const label=document.createElement('summary');label.textContent='Hair shape & ombre';
-    tuning.append(label,...settings);
+    tuning.append(label);
+    if(canSway){
+      const row=document.createElement('label'),r=document.createElement('input'),o=document.createElement('output');
+      row.className='range';r.type='range';r.value=state.hairSway??50;r.setAttribute('aria-label','Hair sway');
+      o.textContent=r.value+'%';row.append('Hair sway',o,r);tuning.append(row);
+      r.oninput=()=>{state.hairSway=+r.value;o.textContent=r.value+'%'};
+      r.onchange=()=>{updateModel();record()};
+    }
+    tuning.append(...settings);
     grid.before(tuning);
   }
   let shoePanel;
@@ -788,6 +836,7 @@ function start(){
     }
     const hairPanel=panels[active][0]==='Hair';
     if(hairPanel){
+      hairStudio(area);
       const dye=section(area,'Gradient pairs');
       for(const [n,root,tip] of [['Dusk','#32263f','#b893ec'],['Apricot','#763529','#ffbf7d'],['Ocean','#153457','#56e2ca'],['Rose','#57283b','#f298a9']]){
         const b=button(n,dye,()=>{Object.assign(state,{hairColor:root,hairTip:tip,ombre:95,blendStart:44});controls();updateModel();record()});
@@ -797,8 +846,8 @@ function start(){
       tools.parentElement.dataset.hairSetting='tools';
       button('Solid color',tools,()=>{state.ombre=0;controls();updateModel();record()});
       button('Reset shape',tools,()=>{
-        for(const key of ['hairVolume','crownHeight','hairLength'])state[key]=50;
-        controls();updateModel();
+        for(const key of ['hairVolume','crownHeight','hairLength','hairSway'])state[key]=50;
+        controls();updateModel();record();
       });
     }
     const monster=state.outfit in themes.Kaiju;
@@ -823,6 +872,7 @@ function start(){
       const link=document.createElement('a');link.href='./body-lab.html?v=33';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
     }
     for(const {kind,key,label,values} of panels[active][2]){
+      if(key==='hair'&&hairTab!=='classic')continue;
       if(key==='hatSize'&&state.hat!=='none'){
         const fitRow=section(area,'Hat fit');
         const hood=['pilot','trailHood'].includes(state.hat);
@@ -998,7 +1048,7 @@ function start(){
             }
             const time=['hair','bag'].includes(key)?(mixer.existingAction(clip)?.time??0):0;
             const keepChoices=['hair','hat','bag'].includes(key);
-            if(keepChoices&&state[key]===value)return;
+            if(keepChoices&&state[key]===value&&!(key==='hair'&&state.hairMix))return;
             const movedLayout=key==='hair';
             const before=movedLayout?b.getBoundingClientRect().top:0;
             editFeature(key,value);
@@ -1040,7 +1090,7 @@ function start(){
             
             b.prepend(img);
           }
-          b.dataset.key=key;b.dataset.value=value;b.setAttribute('aria-pressed',(key==='eyeShape'?selectedEye():key==='blush'?skinBlush(state):state[key])===value);
+          b.dataset.key=key;b.dataset.value=value;b.setAttribute('aria-pressed',(key==='hair'&&state.hairMix?null:key==='eyeShape'?selectedEye():key==='blush'?skinBlush(state):state[key])===value);
           if(kind==='color'){b.className='swatch';b.style.background=value;b.setAttribute('aria-label',label+' '+name);b.title=name;}
         }
       }
@@ -1057,7 +1107,7 @@ function start(){
   };
   byId('shuffle').onclick=()=>{
     
-    delete state.blushOverride;delete state.ink;delete state.eyeL;delete state.eyeR;state.mood='Base';
+    delete state.hairMix;delete state.blushOverride;delete state.ink;delete state.eyeL;delete state.eyeR;state.mood='Base';
     for(const [,,fields] of panels)for(const field of fields){
       if(Object.hasOwn(channels,field.key)){state[field.key]=0;continue}
       const keys=Object.keys(field.values||{});
@@ -1461,7 +1511,11 @@ function start(){
     if(storePoses([p,...remaining])){poseName.value='';poseMsg.textContent='Saved '+name}
   };
   setView(.13);refresh();record();
-  if(new URLSearchParams(location.search).has('expressions')){
+  if(new URLSearchParams(location.search).has('mouth')){
+    selectPanel(panels.findIndex(([label])=>label==='Brows & mouth'));setView(1.21);
+  }else if(new URLSearchParams(location.search).has('hair')){
+    selectPanel(panels.findIndex(([label])=>label==='Hair'));
+  }else if(new URLSearchParams(location.search).has('expressions')){
     selectPanel(panels.findIndex(([label])=>label==='Expressions'));
   }else if(new URLSearchParams(location.search).has('eyes')){
     selectPanel(panels.findIndex(([label])=>label==='Eyes'));
