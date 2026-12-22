@@ -8,12 +8,35 @@ export function applyPreset(s,name){
  s.expression=name;
 }
 const cameraKeys=['CameraClosed','CameraBrowUpMinus','CameraBrowUpPlus','CameraBrowDownMinus','CameraBrowDownPlus'];
+export const reactions={
+ Base:{},Happy:{Smile:.92,Rosy:.45},Laugh:{Smile:.95,JawOpen:.75,Blink:.94,Rosy:.72},
+ Shy:{Smile:.42,Rosy:1,Blink:.25,LookLeft:.54},Surprise:{O:.98,Raise:.96},
+ Sulk:{Frown:.91,Lower:.83,Puff:.44},Puff:{Frown:.53,Puff:1,Lower:.4},
+ Teary:{Frown:.8,Tears:1,Raise:.55},Squint:{Blink:.88,Smile:.52,Lower:.22},
+ Blush:{Rosy:1},Delight:{Smile:.72,Raise:.76,JawOpen:.4,Rosy:.55}
+};
 export function faceWeights(s,t,duration){
  const w={};for(const k in controls)w[k]=(s[k]||0)/100;
  for(const k of cameraKeys)w[k]=s.livePreview?(s[k]||0)/100:0;
  for(const k of ['CameraBlinkMinus','CameraBlinkPlus'])if(s.livePreview&&Number.isFinite(s[k]))w[k]=s[k]/100;
+ const mix=(s.moodPower??85)/100;
+ const emotion=reactions[s.mood]||reactions.Base;
+ for(const [key,value] of Object.entries(emotion)){
+   if(key==='Raise'||key==='Lower'){
+     for(const side of ['Minus','Plus']){
+       const id='CameraBrow'+(key==='Raise'?'Up':'Down')+side;
+       w[id]=Math.max(w[id],value*mix);
+     }
+   }else w[key]=Math.max(w[key]||0,value*mix);
+ }
+ if(w.Frown)w.Smile*=1-w.Frown;
+ if(s.naturalEyes&&!s.live?.track&&!w.LookLeft&&!w.LookRight&&w.CameraBlinkMinus===undefined){
+   const a=2*Math.PI*t/duration*Math.max(1,Math.round(duration/4));
+   const shift=.32*Math.tanh(3*Math.sin(a)*Math.cos(2*a))*(.5-.5*Math.cos(a));
+   w.LookLeft=Math.max(0,shift);w.LookRight=Math.max(0,-shift);
+ }
  const period=(duration||1)/Math.max(1,duration>12?Math.round(duration/3.7):1);
- const blink=s.livePreview?0:Math.min(1,Math.max(0,(.103-Math.abs(t%period-period*.54))/.08));
+ const blink=s.livePreview||s.live?.blink===false?0:Math.min(1,Math.max(0,(.103-Math.abs(t%period-period*.54))/.08));
  w.Blink+=blink*(1-w.Blink);
  const gaze=(w.LookLeft-w.LookRight)*(w.CameraBlinkMinus===undefined?1-w.Blink:1);
  w.LookLeft=Math.max(0,gaze);w.LookRight=Math.max(0,-gaze);
@@ -82,6 +105,10 @@ export function mouthRig(head,first,depth,width,cy,dark){
    return [X,Y,depth(X,Y)+(index===0?.012:-.025)];
   });
   const span=Math.min(.26,Math.max(.105,width));
+  morph(m,'Frown',(x,y,z)=>{
+   const Y=cy+(y-cy)*.44-.058*Math.min(1,(x/size)**2);
+   return [x,Y,z+depth(x,Y)-depth(x,y)];
+  });
   morph(m,'Smile',(x,y,z)=>{
    const X=x*1.09,Y=y+.056*Math.min(1,(x/size)**2);
    return [X,Y,z+depth(X,Y)-depth(x,y)];

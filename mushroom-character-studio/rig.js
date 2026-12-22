@@ -1,6 +1,6 @@
 import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.2';
 import {danceName,danceFrame} from './dance.js';
-import {faceWeights,setFace} from './blend.js?v=52.16';
+import {faceWeights,setFace} from './blend.js?v=54.0';
 import {ground} from './ground.js?v=52.15';
 import {gaits,gaitFrame} from './gait.js?v=52.15';
 import {sportMotions,sportFrame} from './sport.js?v=53.2';

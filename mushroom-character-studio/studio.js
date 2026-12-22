@@ -1,4 +1,6 @@
-import eyeCards from './meadow-cards.js?v=53.3';
+import {eyeNames,gardenEyes,meadowEyes} from './features.js?v=54.0';
+import {reactions} from './blend.js?v=54.0';
+import eyeCards from './meadow-cards.js?v=54.0';
 import previews53 from './preview53.js?v=53.2';
 import {musicPanel} from './music.js?v=53.2';
 import {mixName} from './choreo.js?v=53.2';
@@ -20,22 +22,22 @@ import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=thai4';
 import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
-import {presets,controls as channels,applyPreset} from './blend.js?v=52.16';
+import {presets,controls as channels,applyPreset} from './blend.js?v=54.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=53.3';
+import {readProject} from './project.js?v=54.0';
 import {editor} from './ink.js?v=53.0';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=53.2';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=54.0';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=53.3';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=54.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=53.0';
-import {panels} from './options.js?v=53.3';
+import {panels} from './options.js?v=54.0';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -251,6 +253,7 @@ function start(){
     music.locate(a.time);music.mark(a.time,clip.duration);mixer.update(0);draw()
   });
   byId('pause53').onclick=()=>{if(motion.value===mixName)playback(!playing);else choose53(mixName)};
+  let lastGaze54=0;
   let lastDanceTime=performance.now();
   function tick(now){
     if(playTestOpen){lastDanceTime=lastTime=now;frame=requestAnimationFrame(tick);return}
@@ -263,7 +266,7 @@ function start(){
     lastDanceTime=now;
     if(playing&&motion.value===mixName)music.mark(mixer.existingAction(clip).time,clip.duration);
     if(playing&&motion.value===danceName)syncDance();
-    if(playing || state.Talk || live.active(now,state.live) || videoRecorder.due(now) || motionRecorder.active())draw(true,now);
+    if(playing || (!motion.value&&state.naturalEyes&&now-lastGaze54>50) || state.Talk || live.active(now,state.live) || videoRecorder.due(now) || motionRecorder.active())draw(true,now);
     frame=requestAnimationFrame(tick);
   }
   function playback(on){
@@ -285,7 +288,7 @@ function start(){
   }
   byId('gaitReset').onclick=()=>{state.tempo=state.stride=100;retime()};
   function animate(on, time=0,fraction=0){
-    sync53();music.render(motion.value);
+    syncReactions();sync53();music.render(motion.value);
     const dancing=motion.value===danceName;
     byId('dancePanel').hidden=!dancing;
     byId('neonPlay').textContent=dancing?'↻ Restart Neon Steps':'▶ Neon Steps · 80s pop';
@@ -314,6 +317,7 @@ function start(){
   }
   function draw(showGround=true,captureTime=performance.now()){
     if(!model)return;
+    lastGaze54=performance.now();
     const a=Number(angle.value)*Math.PI/180;
 
     renderer.angle=a;
@@ -397,6 +401,21 @@ function start(){
   let printSide='print',hairFilter='all',theme='All',fitOpen=false,hairTuningOpen=false;
   function editFeature(key,value){
     if(key==='hairTip'&&!state.ombre)state.ombre=85;
+    if(key==='eyeShape'){
+      if(eyeSide==='Both'){delete state.eyeL;delete state.eyeR}
+      else {
+        const own=eyeSide==='Left'?'eyeL':'eyeR';
+        state[own]=value;
+        if(state.ink){
+          if(own==='eyeR')state.ink.eyeOther=[];
+          else {
+            if(state.ink.eyeOther===undefined&&state.ink.eyeShape)state.ink.eyeOther=structuredClone(state.ink.eyeShape);
+            delete state.ink.eyeShape;
+          }
+        }
+        return;
+      }
+    }
     if(state.ink)delete state.ink[key];
     if(key==='eyeShape'&&state.ink)delete state.ink.eyeOther;
     if(key==='outfit'&&!(value in themes.Custom && state.outfit in themes.Custom))for(const k of ['accentColor','sleeveColor','shoeColor'])delete state[k];
@@ -648,6 +667,65 @@ function start(){
     compare.onkeyup=restore;
     compare.oncontextmenu=e=>e.preventDefault();
   }
+  let eyeSide='Both',eyeGroup='Garden',fineEyes=false;
+  const selectedEye=()=>eyeSide==='Both'?((state.eyeL||state.eyeShape)===(state.eyeR||state.eyeShape)?state.eyeL||state.eyeShape:null):state['eye'+eyeSide[0]]||state.eyeShape;
+  function reactionControls(box){
+    box.replaceChildren();
+    const grid=document.createElement('div');grid.className='chips54';box.append(grid);
+    for(const key of Object.keys(reactions)){
+      const b=button(key,grid,()=>{state.mood=key;syncReactions();draw();record()});
+      b.dataset.mood=key;
+    }
+    const label=document.createElement('label'),range=document.createElement('input'),out=document.createElement('output');
+    label.className='range';range.type='range';range.min=0;range.max=100;range.dataset.power='true';
+    range.setAttribute('aria-label','Expression intensity');
+    range.oninput=()=>{state.moodPower=+range.value;syncReactions();draw()};
+    range.onchange=()=>record();
+    label.append('Intensity',out,range);box.append(label);
+    syncReactions();
+  }
+  function syncReactions(){
+    const key=state.mood||'Base';
+    byId('reactions54').querySelector('summary').textContent='Expression · '+key;
+    for(const b of document.querySelectorAll('[data-mood]'))b.setAttribute('aria-pressed',b.dataset.mood===key);
+    for(const r of document.querySelectorAll('[data-power]')){
+      r.value=state.moodPower??85;r.previousElementSibling.textContent=r.value+'%';
+    }
+  }
+  reactionControls(byId('moodBox54'));
+  function eyeMenu(area){
+    const box=document.createElement('div');box.className='eye54';
+    const bar=(items,current,change)=>{
+      const row=document.createElement('div');row.className='chips54';box.append(row);
+      for(const item of items){
+        const b=button(item,row,()=>{change(item);controls()});
+        b.setAttribute('aria-pressed',item===current);
+      }
+    };
+    bar(['Both','Left','Right'],eyeSide,v=>eyeSide=v);
+    const hint=document.createElement('small');
+    hint.textContent='Character left · '+eyeNames[state.eyeL||state.eyeShape]+'   /   Right · '+eyeNames[state.eyeR||state.eyeShape];
+    box.append(hint);
+    const fine=document.createElement('details');fine.open=fineEyes;fine.ontoggle=()=>fineEyes=fine.open;
+    const sum=document.createElement('summary');sum.textContent='Pupils, catchlights & gaze';fine.append(sum);box.append(fine);
+    for(const [key,label] of [['pupilSize','Pupil size'],['shineX','Catchlight X'],['shineY','Catchlight Y']]){
+      const row=document.createElement('label'),r=document.createElement('input'),o=document.createElement('output');
+      row.className='range';r.type='range';r.value=state[key]??50;r.setAttribute('aria-label',label);o.textContent=r.value;
+      r.oninput=()=>{
+        state[key]=+r.value;o.textContent=r.value;
+        if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
+      };
+      r.onchange=()=>record();row.append(label,o,r);fine.append(row);
+    }
+    const line=document.createElement('label'),auto=document.createElement('input');
+    auto.type='checkbox';auto.checked=state.naturalEyes!==false;
+    auto.onchange=()=>{state.naturalEyes=auto.checked;draw();record()};
+    line.append(auto,' Natural gaze');fine.append(line);
+    button('Reset details',fine,()=>{Object.assign(state,{pupilSize:50,shineX:50,shineY:50,naturalEyes:true});controls();updateModel();record()});
+    const note=document.createElement('small');note.textContent='Details apply to both eyes where visible.';fine.append(note);
+    bar(['Garden','Meadow','Classic','All'],eyeGroup,v=>eyeGroup=v);
+    area.append(box);
+  }
   function controls(){
     syncNav();
     lab.clear();
@@ -660,15 +738,17 @@ function start(){
     if(panels[active][0]==='Accessories'){
       if(state.outfit in themes.Kaiju||state.outfit in themes.Yokai){const p=document.createElement('p');p.textContent='Hats, bags and necklaces are stored while wearing Kaiju or Yokai.';area.append(p)}
     }
+    if(panels[active][0]==='Eyes')eyeMenu(area);
     if(panels[active][0]==='Face'){sculptTools(area);faceTools(area)}
     else {mode='';undo=null}
     if(panels[active][0]==='Expressions'){
+      const mood=section(area,'Expression');mood.className='reactions54';reactionControls(mood);
       live.panel(area,state,(save=true)=>{draw();if(save)record()},()=>{if(closeUp||shoeClose){closeUp=shoeClose=false;setView(orbit.getAzimuthalAngle());draw()}},motionRecorder.view);
       const box=document.createElement('fieldset'),legend=document.createElement('legend'),row=document.createElement('div');
       legend.textContent='Blend Shapes';row.className='hair-filters';box.append(legend,row);area.append(box);
       for(const [key,label] of Object.entries(presets)){
         if(key==='Mix')continue;
-        const btn=button(label,row,()=>{applyPreset(state,key);controls();draw()});
+        const btn=button(label,row,()=>{applyPreset(state,key);state.mood='Base';syncReactions();controls();draw();record()});
         btn.setAttribute('aria-pressed',key===state.expression);
       }
       const hint=document.createElement('p');hint.textContent='Mix sliders on your current face. Base Face resets only these sliders. Talk cycles through vowels.';box.append(hint);
@@ -754,6 +834,7 @@ function start(){
       if((key.startsWith('hat')&&key!=='hat'&&state.hat==='none')||(key==='bagTint'&&state.bag==='none'))continue;
       if(key==='pants'&&separates(state.outfit)&&state.bottom&&state.bottom!=='auto'&&!(state.outfit in themes['Food stalls']))continue;
       if(['handSize','footSize','volume'].includes(key)&&(!state.labBody||monster))continue;
+      if(['pupilSize','shineX','shineY'].includes(key))continue;
       if(key==='armLength'&&!(state.outfit in themes.Kaiju||state.outfit in themes.Yokai))continue;
       if(key.startsWith('yokai')&&!(state.outfit in themes.Yokai))continue;
       if(key.startsWith('monster')&&!(state.outfit in themes.Kaiju))continue;
@@ -791,7 +872,7 @@ function start(){
         }
         if(Object.hasOwn(channels,key))input.oninput=()=>{
           state[key]=+input.value;val.textContent=input.value;state.expression='Mix';
-          area.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));draw();
+          area.querySelectorAll('button:not([data-mood])').forEach(b=>b.setAttribute('aria-pressed','false'));draw();
         };
         if(key.startsWith('mole')&&state.mole==='off')input.disabled=true;
       }else{
@@ -905,6 +986,7 @@ function start(){
         }
         const visible=key==='hair'?(hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.revival,...hairGroups.studio34,...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
         for(const [value,name] of Object.entries(visible)){
+          if(key==='eyeShape'&&eyeGroup!=='All'&&eyeGroup!==(gardenEyes[value]?'Garden':meadowEyes[value]?'Meadow':'Classic'))continue;
           if(key==='outfit'&&theme!=='All'&&!(value in themes[theme]))continue;
           const b=button(kind==='color'?'':key==='hair'?cuts[value]||name:name,row,()=>{
             if(key==='outfit'){
@@ -958,7 +1040,7 @@ function start(){
             
             b.prepend(img);
           }
-          b.dataset.key=key;b.dataset.value=value;b.setAttribute('aria-pressed',(key==='blush'?skinBlush(state):state[key])===value);
+          b.dataset.key=key;b.dataset.value=value;b.setAttribute('aria-pressed',(key==='eyeShape'?selectedEye():key==='blush'?skinBlush(state):state[key])===value);
           if(kind==='color'){b.className='swatch';b.style.background=value;b.setAttribute('aria-label',label+' '+name);b.title=name;}
         }
       }
@@ -975,7 +1057,7 @@ function start(){
   };
   byId('shuffle').onclick=()=>{
     
-    delete state.blushOverride;delete state.ink;
+    delete state.blushOverride;delete state.ink;delete state.eyeL;delete state.eyeR;state.mood='Base';
     for(const [,,fields] of panels)for(const field of fields){
       if(Object.hasOwn(channels,field.key)){state[field.key]=0;continue}
       const keys=Object.keys(field.values||{});
@@ -1379,7 +1461,9 @@ function start(){
     if(storePoses([p,...remaining])){poseName.value='';poseMsg.textContent='Saved '+name}
   };
   setView(.13);refresh();record();
-  if(new URLSearchParams(location.search).has('eyes')){
+  if(new URLSearchParams(location.search).has('expressions')){
+    selectPanel(panels.findIndex(([label])=>label==='Expressions'));
+  }else if(new URLSearchParams(location.search).has('eyes')){
     selectPanel(panels.findIndex(([label])=>label==='Eyes'));
   }else if(new URLSearchParams(location.search).has('mix')){
     document.querySelector('[data-studio-mode="studioMotion"]').click();choose53(mixName);

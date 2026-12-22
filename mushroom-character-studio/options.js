@@ -3,8 +3,8 @@ import {lashNames} from './lashes.js';
 import {styles} from './beard.js?v=53.0';
 import {labels,colors} from './wardrobe.js?v=32';
 import {faceNames} from './faces.js?v=53.0';
-import {eyeNames,noseNames} from './features.js?v=53.3';
-import {controls} from './blend.js';
+import {eyeNames,noseNames} from './features.js?v=54.0';
+import {controls} from './blend.js?v=54.0';
 import {hairNames} from './hairstyles.js?v=53.0';
 import {browNames} from './brows.js';
 import {glassesNames} from './glasses.js';
@@ -23,6 +23,7 @@ export const panels=[
  palette('skin','Skin tone',{'#f4c7a8':'Light','#df9d77':'Peach','#bc805d':'Honey','#8a583e':'Tan','#593a32':'Deep'})]],
  ['Eyes','◌',[
  pick('eyeShape','Eye shape',eyeNames),
+ range('pupilSize','Pupil size'),range('shineX','Catchlight X'),range('shineY','Catchlight Y'),
  pick('lashStyle','Eyelashes',lashNames),range('lashLength','Lash length'),range('lashWeight','Lash thickness'),
  pick('pupil','Pupil shape',{round:'Round',slit:'Slender',wide:'Large'}),
  range('eyes','Eye size'),range('eyeAngle','Eye tilt'),range('spacing','Eye spacing'),range('eyeY','Eye height'),

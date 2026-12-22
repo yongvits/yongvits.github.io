@@ -2,7 +2,7 @@ import {headwear,carry} from './accessories.js?v=47';
 import {sculpt} from './sculpture.js?v=53.0';
 import {makeFootwear,cuffY} from './footwear.js?v=50';
 import {addLashes} from './lashes.js';
-import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=51.10face';
+import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=54.0';
 import {dressSpirit} from './yokai.js?v=studio20';
 import {suit} from './kaiju.js?v=studio20';
 import {inkMesh} from './ink.js?v=53.0';
@@ -13,13 +13,13 @@ import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=53.3';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=54.0';
 import {addHaircut,fringe} from './hairstyles.js?v=53.0';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=53.0';
 import {drawGlasses} from './glasses.js';
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
-export const defaults = {hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72,side:T.DoubleSide});
@@ -284,6 +284,13 @@ export function character(state) {
     p.setX(i,x*crossSection(state.face,y,state.jaw,state));
     if(p.getZ(i)>0)p.setZ(i,p.getZ(i)+relief(p.getX(i)*.79,1.43+y)/.70);
   }
+  const puff=p.clone();puff.name='Puff';
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    const falloff=Math.exp(-((y+.30)**2)/.042)*T.MathUtils.smoothstep(Math.abs(x),.56,.87);
+    puff.setX(i,x*(1+.125*falloff));
+  }
+  head.geometry.morphAttributes.position=[puff];head.updateMorphTargets();
   head.geometry.computeVertexNormals();
   // UVs require duplicate vertices along the sphere seam. Share their normals
   // so the seam remains invisible after deforming the silhouette.
@@ -321,7 +328,7 @@ export function character(state) {
   const freckleInk=freckleCount?material(new T.Color(state.skin).lerp(new T.Color('#73452f'),.48)):null;
   for(const side of [-1,1]){
     const firstEyeMesh=skull.children.length;
-    if(!inkMesh(state,'eyeShape',side,skull,faceDepth,stroke,material))drawEye(skull,state,side,faceDepth,dark,white,iris);
+    if(!inkMesh(state,'eyeShape',side,skull,faceDepth,stroke,material))drawEye(skull,{...state,eyeShape:(side>0?state.eyeL:state.eyeR)||state.eyeShape},side,faceDepth,dark,white,iris);
     addLashes(skull,skull.children.slice(firstEyeMesh),state,side,faceDepth,dark);
     const eyeBox=new T.Box3();
     for(const eye of skull.children.slice(firstEyeMesh)){
@@ -334,6 +341,20 @@ export function character(state) {
     eyeBounds.push(new T.Box3().setFromPoints([eyeBox.min,eyeBox.max].map(v=>new T.Vector3(v.x*fx,1.43+(v.y-1.43)*fy,v.z))));
     const blush=state.blush;
     const cheekX=side*.416,cheekY=Math.min(1.202,eyeBox.min.y-.054);
+    // Fold the overlays to a point at rest. They follow the curved face during a reaction.
+    function overlay(key,color,x,y,w,h){
+      drawSpot(skull,key+(side>0?'_L':'_R'),material(color),faceDepth,x,y,w,h);
+      const mesh=skull.children.at(-1),g=mesh.geometry,a=g.attributes.position,b=a.clone();
+      b.name=key;
+      for(let i=0;i<a.count;i++){
+        b.setZ(i,b.getZ(i)+.008);
+        a.setXYZ(i,x,y,faceDepth(x,y)+.005);
+      }
+      g.morphAttributes.position=[b];mesh.updateMorphTargets();
+      fitFeatures([mesh]);
+    }
+    overlay('Rosy','#ef8781',cheekX,cheekY,.106,.045);
+    overlay('Tears','#9edfff',side*(.29+(state.spacing-50)*.00155+.055),eyeBox.min.y-.057,.032,.064);
     if(blush==='marks'){
       const tint=material(new T.Color(state.skin).lerp(new T.Color('#bf625e'),.71));
       for(let i=-1;i<=1;i++){
@@ -528,7 +549,7 @@ export function character(state) {
   }
   if(state.labBody&&!(state.outfit in themes.Kaiju))shapeLimbs(body,state);
   body.userData.hem=[y(.44),y(.82)].map(h=>h*body.scale.y);
-  root.userData.faceWeights=Object.fromEntries(Object.keys(controls).map(k=>[k,state[k]]));
+  root.userData.faceWeights=Object.fromEntries([...Object.keys(controls),'mood','moodPower','naturalEyes','live'].map(k=>[k,state[k]]));
   return root;
 }
 export function disposeCharacter(root){
