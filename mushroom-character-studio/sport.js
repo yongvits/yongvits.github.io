@@ -1,6 +1,9 @@
 import {setArmSwing} from './gait.js?v=52.15';
 
 export const sportMotions={
+  'Fitness · Jumping jacks':1.56,
+  'Fitness · High knees':1.24,
+  'Fitness · Side bend':3.6,
   'Boxing · Jabs':1.28,
   'Fitness · Jump rope':.76,
   'Fitness · Squat':1.88,
@@ -16,6 +19,38 @@ export function sportFrame(name,phase,arms,hips,spine,head,legLength){
   const time=phase/(2*Math.PI)%1;
   const sway=Math.sin(phase);
 
+  if(name==='Fitness · Jumping jacks'){
+    const open=.5-.5*Math.cos(phase),air=sway*sway;
+    hips.position.y+=legLength*(.215*air-.105);
+    for(const {side,arm,elbow} of arms)setArmSwing(arm,elbow,side,.24+2.14*open,-.12,.22);
+    return (side,end)=>{
+      end.x+=side*legLength*.32*open;
+      end.y+=legLength*.19*air;
+      return .24*air;
+    };
+  }
+  if(name==='Fitness · High knees'){
+    hips.position.y-=legLength*(.065+.04*Math.cos(phase)**2);
+    hips.position.x-=legLength*.096*sway;
+    spine.rotation.y=.21*sway;
+    for(const {side,arm,elbow} of arms)setArmSwing(arm,elbow,side,.29,-.32+side*.93*sway,1.28);
+    return (side,end)=>{
+      const lift=Math.max(0,side*sway)**2;
+      end.z+=legLength*.34*lift;
+      end.y+=legLength*.42*lift;
+      return .36*lift;
+    };
+  }
+  if(name==='Fitness · Side bend'){
+    hips.position.y-=legLength*.055;
+    hips.position.x+=legLength*.12*sway;
+    spine.rotation.z=.42*sway;head.rotation.z=-.12*sway;
+    for(const {side,arm,elbow} of arms){
+      const reach=Math.max(0,side*sway);
+      setArmSwing(arm,elbow,side,.31+2.02*reach,-.13,.24+.32*reach);
+    }
+    return (side,end)=>{end.x+=side*.19*legLength;return 0};
+  }
   if(name==='Boxing · Jabs'){
     const jab=side=>pulse((time+(side===1?0:.5))%1,.04,.42);
     const twist=jab(1)-jab(-1);

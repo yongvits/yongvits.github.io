@@ -1,12 +1,12 @@
-import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.0';
+import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.2';
 import {danceName,danceFrame} from './dance.js';
 import {faceWeights,setFace} from './blend.js?v=52.16';
 import {ground} from './ground.js?v=52.15';
 import {gaits,gaitFrame} from './gait.js?v=52.15';
-import {sportMotions,sportFrame} from './sport.js?v=52.15';
+import {sportMotions,sportFrame} from './sport.js?v=53.2';
 export {sportMotions};
 import * as T from 'three';
-import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=step5';
+import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=53.2';
 export const poses=['A-pose','Custom IK','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
 export const motions={Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,[mixName]:32,...Object.fromEntries(Object.keys(routines).map(k=>[k,4])),[danceName]:64,...gestureTimes,...sportMotions};
 

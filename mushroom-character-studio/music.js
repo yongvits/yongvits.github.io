@@ -1,4 +1,4 @@
-import {styles,mixName,cleanMix} from './choreo.js?v=53.0';
+import {styles,mixName,cleanMix} from './choreo.js?v=53.2';
 // Low-frequency energy onsets, 100 Hz. Estimate pulse and first beat separately.
 export function detect(audio){
  const x=audio.getChannelData(0),step=audio.sampleRate/100;

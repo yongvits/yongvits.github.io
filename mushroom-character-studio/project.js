@@ -1,4 +1,4 @@
-import {cleanMix} from './choreo.js?v=53.0';
+import {cleanMix} from './choreo.js?v=53.2';
 import {settings} from './personality.js?v=37';
 import {fabrics} from './fabric.js?v=32';
 import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v=35';
@@ -6,7 +6,7 @@ import {sample} from './paths.js';
 import {presets,applyPreset} from './blend.js';
 import {panels} from './options.js?v=53.0';
 import {defaults} from './character33.js?v=53.0';
-import {poses,motions} from './rig.js?v=53.0';
+import {poses,motions} from './rig.js?v=53.2';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;

@@ -1,6 +1,6 @@
 import {setArmSwing} from './gait.js?v=52.15';
 export const mixName='Dance · My timeline';
-export const styles=['Hip-Hop','K-Pop','Disco','Shuffle','Moonwalk','Spin'];
+export const styles=['Hip-Hop','K-Pop','Disco','Shuffle','Moonwalk','Spin','Robot','Funk Lock','Salsa','Twist','Ribbon Wave','Charleston'];
 export const routines=Object.fromEntries(styles.map(x=>['Dance · '+x,x]));
 export const initial=['Hip-Hop','K-Pop','Disco','Shuffle','Moonwalk','Spin','Disco','Hip-Hop'];
 export function sequence(name,s){
@@ -28,6 +28,16 @@ export function perform(list,phase,arms,hips,spine,head,L,stride){
  hips.rotation.y=w*(glide?.64:.16*swing);
  spine.rotation.set(w*(hip?.16+.14*hit:glide?-.08:.05+.065*lift),w*(pop?.38*k*hit:-.24*swing),w*(disco?.20:pop?.14:.09)*p);
  head.rotation.set(w*(hip?.18:.08)*Math.sin(2*a-.35),-w*(glide?.42:.23*p),-.10*w*swing);
+ // Quantized stops for the robot, continuous weight transfer for partner steps.
+ const robot=style==='Robot',lock=style==='Funk Lock',latin=style==='Salsa',
+   twist=style==='Twist',wave=style==='Ribbon Wave',jazz=style==='Charleston';
+ const stop=Math.tanh(5*p),roll=Math.sin(a/2);
+ if(robot){hips.rotation.y=.31*w*stop;spine.rotation.set(.12*w,0,-.11*w*stop);head.rotation.y=-.36*w*Math.tanh(6*q)}
+ if(lock){hips.position.y-=L*.095*w*hit;spine.rotation.set(.24*w*hit,.35*w*k*hit,0)}
+ if(latin){hips.rotation.y=.36*w*p;hips.rotation.z=.09*w*q;spine.rotation.y=-.49*w*p}
+ if(twist){hips.rotation.y=.49*w*p;spine.rotation.y=-.78*w*p;hips.position.y-=L*.08*w*lift}
+ if(wave){spine.rotation.z=.19*w*roll;head.rotation.z=-.17*w*roll}
+ if(jazz){spine.rotation.x=w*(.12+.14*lift);hips.position.y-=L*.06*w*(1-lift)}
  for(const {side,arm,elbow,palm} of arms){
    const lead=side===k,accent=lead?hit:0;
    let spread=.35,pump=-.15,bend=.5;
@@ -37,6 +47,12 @@ export function perform(list,phase,arms,hips,spine,head,L,stride){
    if(fast){spread=.54+.22*lift;pump=-.15+side*.77*Math.sin(2*a);bend=1.08-.26*side*q}
    if(glide){spread=.34;pump=side*.74*swing;bend=.58-.34*side*swing}
    if(turn){spread=1.46-1.12*Math.sin(Math.PI*t/4)**2;pump=-.43;bend=.24+1.05*Math.sin(Math.PI*t/4)**2}
+   if(robot){spread=.89+side*.57*stop;pump=-.66-.52*side*Math.tanh(5*q);bend=1.47}
+   if(lock){spread=.42+accent*1.29;pump=-.52-.63*accent;bend=1.47-1.36*accent}
+   if(latin){spread=.84+.46*side*p;pump=-.56+.43*side*q;bend=.86+.59*side*p}
+   if(twist){spread=.50+.24*side*q;pump=-.55+.64*side*p;bend=1.12+.31*side*q}
+   if(wave){spread=1.53+.86*side*roll;pump=-.25+.22*q;bend=.55+.44*side*Math.sin(a/2-.95)}
+   if(jazz){spread=.47+.19*lift;pump=-.13+side*.94*p;bend=.39+.29*q}
    setArmSwing(arm,elbow,side,.35+w*(spread-.35),-.15+w*(pump+.15),.5+w*(bend-.5));
    palm.rotation.z=side*w*.26*Math.sin(2*a-.3)
  }
@@ -47,9 +63,17 @@ export function perform(list,phase,arms,hips,spine,head,L,stride){
      end.z+=amount*.235*(back?1:-1)*(1-2*ease(u));
      return back?0:.51*lift*w
    }
+   if(twist){end.x+=side*amount*.095;end.z+=side*amount*.095*p;return .27*w*(.5+.5*side*q)}
+   if(wave){end.x+=side*amount*.14;return 0}
    const step=fast?2*t:t,active=Math.floor(step)%2?1:-1;
    if(side!==active)return 0;
    const arc=Math.sin(Math.PI*(step%1))**2*w;
+   if(jazz||latin||robot||lock){
+     end.y+=L*arc*(jazz?.205:robot?.15:.09);
+     end.x+=side*amount*arc*(latin?.24:lock?.27:.07);
+     end.z+=amount*arc*(jazz?(n%4<2?.49:-.32):latin?.25*k:.10);
+     return arc*(jazz?(n%4<2?-.32:.47):.16)
+   }
    end.y+=L*arc*(turn?.065:fast?.19:hip?.13:.10);
    end.x+=side*amount*arc*(disco?.23:turn?.02:.105);
    end.z+=amount*arc*(fast?(n%2?.34:-.24):pop?.24:hip?.16:.045);
