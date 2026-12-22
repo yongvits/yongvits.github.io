@@ -1,3 +1,4 @@
+import {styled,wheels} from './street60.js?v=60.0';
 import {originalFoot} from './foot58.js?v=58.0';
 import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
 import {refineArm} from './bend56.js?v=56.0';
@@ -63,6 +64,7 @@ function scalp(parent,mat,state) {
   const m=new T.Mesh(g,mat); m.name='Hair cap'; parent.add(m);
 }
 export function character(state) {
+  state=styled(state);
   state={...state,blush:state.blushOverride??state.blush};
   state.expression='Custom';
   const mix=separates(state.outfit)&&state.bottom&&state.bottom!=='auto';
@@ -245,6 +247,7 @@ export function character(state) {
       originalFoot(body,mat,side*hipCentre,footScale*(sizing?feet/100:1),simple?legEnd:legRadius*.8);
     }
     const start=new T.Vector3(side*shoulder*.86,y(1.316),0);
+    if(state.toon&&state.skates60)wheels(body,side*hipCentre,footScale*(sizing?feet/100:1));
     mark(body,shoeStart,'footwear');
     const suffix=side>0?'.L':'.R';
     const angle=40*Math.PI/180;

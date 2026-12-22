@@ -1,3 +1,4 @@
+import {glide} from './street60.js?v=60.0';
 import {makeBend} from './bend56.js?v=56.0';
 import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.2';
 import {danceName,danceFrame} from './dance.js';
@@ -9,7 +10,7 @@ export {sportMotions};
 import * as T from 'three';
 import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=53.2';
 export const poses=['A-pose','Custom IK','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
-export const motions={Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,[mixName]:32,...Object.fromEntries(Object.keys(routines).map(k=>[k,4])),[danceName]:64,...gestureTimes,...sportMotions};
+export const motions={"Skate glide":2.16,Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,[mixName]:32,...Object.fromEntries(Object.keys(routines).map(k=>[k,4])),[danceName]:64,...gestureTimes,...sportMotions};
 
 // Normalized targets in shoulder / hip space keep poses portable across builds.
 function solveIK(base,mid,end,target,side,leg){
@@ -363,7 +364,7 @@ export function autoRig(root){
       if(name==='Dance'){spine.rotation.z=.18*s;hips.position.x=.11*s;hips.position.y+=.055*s*s;skull.rotation.y=.25*c;}
       bodyGesture(name,phase,hips,spine,skull,legs);
       const move=list?perform(list,phase,arms,hips,spine,skull,legLength,stride):null;
-      const sportFeet=move?move.feet:longDance?danceFrame(phase,arms,hips,spine,skull,legLength,stride):sport?sportFrame(name,phase,arms,hips,spine,skull,legLength):null;
+      const sportFeet=name==='Skate glide'?glide(phase,arms,hips,spine,skull,legLength):move?move.feet:longDance?danceFrame(phase,arms,hips,spine,skull,legLength,stride):sport?sportFrame(name,phase,arms,hips,spine,skull,legLength):null;
       ground(legs,hips,hipPos,gait,name,phase,sportFeet);
       if(move?.yaw)hips.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),move.yaw));
       if(move||longDance)drives.push((hips.position.x-hipPos.x)/legLength+.52*spine.rotation.z+.27*spine.rotation.y+.06*(move?.yaw||0));

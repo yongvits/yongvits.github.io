@@ -1,3 +1,4 @@
+import {styled,shade} from './street60.js?v=60.0';
 import {historyTaps} from './gestures591.js?v=59.1';
 import {ends,percent} from './limbs57.js?v=57.0';
 import wardrobeCards from './outfits58.js?v=58.0';
@@ -30,16 +31,16 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=59.0';
+import {readProject} from './project.js?v=60.0';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=56.2';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=60.0';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=59.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=60.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=53.0';
@@ -106,8 +107,8 @@ function start(){
   function setView(angle){
     printClose=false;
     const narrow=Math.max(1, .72/camera.aspect);
-    const bodyHeight=bodyHeightScale(state),headScale=headSize(state);
-    const top=vertical(1.45,dimensions(state))*bodyHeight+2.13*headScale;
+    const look=styled(state),bodyHeight=bodyHeightScale(look),headScale=headSize(look);
+    const top=vertical(1.45,dimensions(look))*bodyHeight+2.13*headScale;
     camera.fov=shoeClose?(state.footwear==='groveHigh'?10:9):32;camera.updateProjectionMatrix();
     orbit.target.set(0,shoeClose?(state.footwear==='groveHigh'?.29:.22):closeUp?top-.96*headScale:top/2,0);
     const hatFocus=closeUp&&panels[active][0]==='Accessories'&&state.hat!=='none';
@@ -210,7 +211,7 @@ function start(){
   const names53=Object.keys(motions);
   const groups53={
     Dance:[danceName,...names53.filter(n=>n.startsWith('Dance')&&n!==mixName&&n!==danceName)],
-    Move:names53.filter(n=>/^(Idle|Walk|Run|Zombie|Hop|Side step)/.test(n)),
+    Move:names53.filter(n=>/^(Skate glide|Idle|Walk|Run|Zombie|Hop|Side step)/.test(n)),
     Sports:Object.keys(sportMotions),
     Poses:poses,
     Mix:[mixName]
@@ -315,11 +316,36 @@ function start(){
   pose.onchange=()=>{motion.value='';closeUp=shoeClose=false;if(custom()){toggleIK(true);return}setView(0);animate(false);};
   motion.onchange=()=>{closeUp=false;setView(orbit.getAzimuthalAngle());animate(Boolean(motion.value));};
   play.onclick=()=>playback(!playing);
+  const streetDefaults={look60:'mint',tall60:true,skates60:true,edge60:35,rim60:'#61ffe6',shadow60:'#67508c'};
+  function syncStreet(){
+    byId('toon').setAttribute('aria-pressed',!!state.toon);
+    byId('classic60').setAttribute('aria-pressed',!state.toon);
+    byId('tune60').hidden=!state.toon;
+    for(const key in streetDefaults){
+      const el=byId(key);
+      el[el.type==='checkbox'?'checked':'value']=state[key]??streetDefaults[key];
+    }
+  }
+  function streetChange(patch,playGlide=false){
+    Object.assign(state,patch);
+    if(playGlide){motion.value='Skate glide';playing=true}
+    if(patch.toon===false&&motion.value==='Skate glide'){motion.value='';playing=false}
+    closeUp=shoeClose=false;setView(playGlide?.57:orbit.getAzimuthalAngle());
+    rebuild();record();
+  }
+  byId('toon').onclick=()=>{if(!state.toon)streetChange({...streetDefaults,...state,toon:true})};
+  byId('classic60').onclick=()=>{if(state.toon)streetChange({toon:false})};
+  byId('glide60').onclick=()=>streetChange({skates60:true},true);
+  for(const key in streetDefaults){
+    const el=byId(key);
+    el.onchange=()=>streetChange({[key]:el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value});
+  }
   function rebuild(time=0,shapeState=state){
+    syncStreet();
     if(motionRecorder.active())void motionRecorder.stop();
     const next=character(shapeState),nextRig=autoRig(next);
     if(model){mixer.stopAllAction();rig.skeleton.dispose();scene.remove(model);disposeCharacter(model);}
-    model=next;rig=nextRig;scene.add(model);mixer=new T.AnimationMixer(model);
+    shade(next,shapeState);model=next;rig=nextRig;scene.add(model);mixer=new T.AnimationMixer(model);
     animate(playing,time);
   }
   function draw(showGround=true,captureTime=performance.now()){
@@ -1580,6 +1606,7 @@ function start(){
 
   });
   setView(.13);refresh();record();
+  if(new URLSearchParams(location.search).has('street'))streetChange({...streetDefaults,toon:true},true);
   if(new URLSearchParams(location.search).has('draw')){
     selectPanel(panels.findIndex(([label])=>label==='Face Draw'));
     const feature=byId('panel').querySelector('select[aria-label="Feature"]');
