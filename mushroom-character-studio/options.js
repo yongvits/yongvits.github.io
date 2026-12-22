@@ -1,3 +1,4 @@
+import {ends} from './limbs57.js?v=57.0';
 import {footwear} from './footwear.js?v=50';
 import {lashNames} from './lashes.js';
 import {styles} from './beard.js?v=53.0';
@@ -52,6 +53,7 @@ export const panels=[
  range('bodyMass','Body fullness'),range('armReach','Arm length'),
  pick('build','Body shape',{classic:'Classic',slim:'Slim',round:'Round',pear:'Wide hips',athletic:'Broad shoulders',hourglass:'Hourglass',square:'Straight build',tiny:'Petite'}),
  range('handSize','Hand size'),range('footSize','Foot size'),range('volume','Limb volume'),
+ ...Object.entries(ends).map(([key,label])=>range(key,label)),
  range('height','Body height'),range('width','Overall width'),range('headSize','Head size'),
  range('shoulders','Shoulders'),range('waist','Waist'),range('hips','Hips'),range('depth','Torso depth'),range('legs','Leg length'),range('torso','Torso length')]],
  ['Footwear','◒',[pick('footwear','Shoes',footwear),palette('shoeColor','Shoe color',colors)]],

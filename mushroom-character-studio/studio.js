@@ -1,3 +1,4 @@
+import {ends,percent} from './limbs57.js?v=57.0';
 import {teeCard} from './studio-logo.js?v=56.1';
 import {listen} from './pick56.js?v=56.2';
 import {library as library55,looks55,preset55,loose} from './hair-studio.js?v=56.0';
@@ -15,7 +16,7 @@ import {footwearPanel} from './footwear-panel.js?v=52.12mobile';
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
-import bodyCards from './cards33.js?v=56.2';
+import bodyCards from './cards33.js?v=57.0';
 import {hasLengths} from './sculpture.js?v=55.0';
 import {gallery,lights,cuts,shades} from './lab-view.js?v=53.0';
 import {fabrics,collection} from './fabric.js?v=32';
@@ -28,7 +29,7 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=56.2';
+import {readProject} from './project.js?v=57.0';
 import {editor} from './ink.js?v=53.0';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {gaits} from './gait.js?v=52.15';
@@ -37,11 +38,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=56.2';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=57.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=53.0';
-import {panels} from './options.js?v=54.0';
+import {panels} from './options.js?v=57.0';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -888,7 +889,7 @@ function start(){
         state.labBody=!state.labBody;controls();updateModel();record()
       })
       if(monster){toggle.hidden=true;bar.textContent='Kaiju uses its own limb controls in Clothing.'}
-      const link=document.createElement('a');link.href='./body-lab.html?v=33';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
+      const link=document.createElement('a');link.href='./body-lab.html?v=57.0';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
     }
     for(const {kind,key,label,values} of panels[active][2]){
       if(key==='hair'&&hairTab!=='classic')continue;
@@ -903,6 +904,14 @@ function start(){
       if((key.startsWith('hat')&&key!=='hat'&&state.hat==='none')||(key==='bagTint'&&state.bag==='none'))continue;
       if(key==='pants'&&separates(state.outfit)&&state.bottom&&state.bottom!=='auto'&&!(state.outfit in themes['Food stalls']))continue;
       if(['handSize','footSize','volume'].includes(key)&&(!state.labBody||monster))continue;
+      if(Object.hasOwn(ends,key)&&(!state.labBody||monster||state.outfit in themes.Yokai))continue;
+      if(key==='armTop'){
+        const header=section(area,'Limb widths');
+        button('Straight · Reset widths',header,()=>{
+          for(const k of Object.keys(ends))state[k]=50;
+          controls();updateModel();record()
+        });
+      }
       if(['pupilSize','shineX','shineY'].includes(key))continue;
       if(key==='armLength'&&!(state.outfit in themes.Kaiju||state.outfit in themes.Yokai))continue;
       if(key.startsWith('yokai')&&!(state.outfit in themes.Yokai))continue;
@@ -910,7 +919,7 @@ function start(){
       if(kind==='range'){
         const row=document.createElement('label'),val=document.createElement('output'),input=document.createElement('input');
         row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];if(['handSize','footSize','volume'].includes(key))input.max=70;
-        const display=v=>key==='hatSize'?Math.round((['pilot','trailHood'].includes(state.hat)?87+.17*v:25+.8*v))+'%':key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
+        const display=v=>Object.hasOwn(ends,key)?+percent(+v).toFixed(1)+'%':key==='hatSize'?Math.round((['pilot','trailHood'].includes(state.hat)?87+.17*v:25+.8*v))+'%':key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
         row.dataset.field=key;input.setAttribute('aria-label',label);val.textContent=display(state[key]);row.append(label,val,input);area.append(row);
         input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);
           if(key.startsWith('hat')){
@@ -1531,6 +1540,8 @@ function start(){
     {model,camera:hairView()?portrait:camera,state},key=>{
     let name=panels.find(([, ,fields])=>fields.some(f=>f.key===key))?.[0]||'Clothing';
     if(key==='texture')name='Face Draw';
+    if(state.labBody&&key==='armReach')key='armTop';
+    if(state.labBody&&key==='legs')key='legTop';
     if(key==='bottom'||key==='socks'){
       fitOpen=true;
       if(!separates(state.outfit))key='pants';

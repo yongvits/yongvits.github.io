@@ -1,3 +1,4 @@
+import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
 import {refineArm} from './bend56.js?v=56.0';
 import {lipStroke} from './lips55.js?v=55.0';
 import {headwear,carry} from './accessories.js?v=47';
@@ -25,7 +26,7 @@ import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
     for(const part of parent.children.slice(start))part.traverse(m=>{if(m.isMesh)m.userData.editKey=key|| (m.userData.bagPart?'bag':'chain')});
   }
 
-export const defaults = {pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {armTop:50,armEnd:50,legTop:50,legEnd:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72,side:T.DoubleSide});
@@ -132,11 +133,30 @@ export function character(state) {
   const sizing=state.labBody===true;
   const feet=75+state.footSize,width=state.width;
   const spread=sizing?Math.max(0,(width-50)*.00086,(feet-100)*.0009):0;
-  const hipCentre=spread+.14*(.8+.2*d.hip),legRadius=(loose?.124:.085)*(.85+.15*d.hip);
+  const baseHip=spread+.14*(.8+.2*d.hip),legRadius=(loose?.124:.085)*(.85+.15*d.hip);
   const {x:sx,y:sy,z:sz}=body.scale,footScale=clamp(d.legs*sy/1.46,.86,1.14)*(sizing&&state.footwear!=='classic'?Math.min(1.36,feet/100):1),sole=.068*footScale;
+  const simple=sizing&&!special;
+  const bulk=(75+state.volume)/100;
+  const legSize=legRadius*.93*bulk;
+  // Share clearance between stance and radius for extreme width combinations.
+  const limit=Math.max(baseHip,.48*hip*d.depth**.25);
+  const fit=r=>r<=limit*.92?r:limit*(.92+.08*Math.tanh((r/limit-.92)/.08));
+  const legTop=fit(legSize*thickness(state,'legTop')),legEnd=fit(legSize*thickness(state,'legEnd'));
+  const hipCentre=simple?Math.max(baseHip,legTop+.004,legEnd+.004):baseHip;
+  const legWidth=h=>T.MathUtils.lerp(legEnd,legTop,T.MathUtils.clamp((h-sole/sy)/(y(.67)-sole/sy),0,1));
+  const cut=(mix||pantsAllowed(state.outfit))?trouserCuts[state.trouserCut]?.[1]:undefined;
+  if(simple&&!state.skirtCut&&!dress){
+    seat(body,pants,y,hipCentre,shortLegs?.139:cut?legTop*1.11:legTop);
+  }
   for(const side of [-1,1]){
     let legProfile=[[0,.07],[.80,.07],[.84,.12],[.87,.29],[.88,.32],[.89,.35],[.90,.38],[.91,.41],[.94,.45],[1.1,.67],[1.08,.77],[0,.77]]
       .map(([r,h])=>[r*legRadius,h===.07?sole/sy:Math.max(y(h),sole/sy+.019)]);
+    if(simple){
+      const ankle=sole/sy;
+      legProfile=[[0,ankle],[legEnd*.68,ankle],[legEnd*.93,ankle+.012/sy],
+        [legWidth(ankle+.031/sy),ankle+.031/sy],[legTop,y(.67)],[legTop*.96,y(.705)],
+        [legTop*.76,y(.739)],[legTop*.39,y(.76)],[0,y(.77)]];
+    }
     // End each hem just inside its actual cuff; no hidden full-length cylinder
     // runs through the boot. Taper the two concealed rings for gait clearance.
     const cuff=cuffY(state.footwear);
@@ -144,20 +164,19 @@ export function character(state) {
       const top=(sole+cuff*footScale)/sy,hidden=top-(state.footwear==='tallboot'?.045:.067)*footScale/sy;
       const original=legProfile;
       const above=original.filter(([,h])=>h>top+.018/sy);
-      const expected=above[0]?.[0]??legRadius;
+      const expected=simple?legWidth(top):above[0]?.[0]??legRadius;
       const taper=state.footwear==='tallboot'?.69:.63;
       legProfile=[[0,hidden],[expected*(state.footwear==='tallboot'?taper:.42),hidden],[expected*(state.footwear==='tallboot'?.80:.65),top-.009/sy],[expected*.96,top+.016/sy],...above];
     }
     // An inset hem and the exposed calf share the same rings and knee weights.
-    const cut=(mix||pantsAllowed(state.outfit))?trouserCuts[state.trouserCut]?.[1]:undefined;
     const hemY=cut?y(.69)-cut*(y(.69)-sole/sy):0;
     const visibleCut=cut&&hemY>(sole+(cuff||0)*footScale+.018)/sy;
     if(visibleCut){
-      const r=legRadius,wide=Math.min(1.33*r,hipCentre*.93);
+      const r=simple?legWidth(hemY)/.87:legRadius,wide=simple?legWidth(hemY)*1.11:Math.min(1.33*r,hipCentre*.93);
       legProfile=legProfile.filter(([,h])=>h<hemY-.012);
       legProfile.push([r*.87,hemY-.002],[r*.87,hemY],[wide*.94,hemY+.001],
         [wide,hemY+.006],[wide,hemY+.024],[wide*.96,hemY+.029],
-        [wide*.99,y(.68)],[wide,y(.77)],[0,y(.77)]);
+        [simple?legTop*1.11:wide*.99,y(.68)],[simple?legTop*.87:wide,y(.77)],[0,y(.77)]);
     }
     const leg=turned('Trouser leg',!cut&&(shortLegs||state.skirtCut)?skin:pants,legProfile,1.06);
     if(!cut&&(shortLegs||state.skirtCut))leg.userData.editKey='legs';
@@ -176,7 +195,7 @@ export function character(state) {
     }
     leg.position.x=side*hipCentre;
     if(!cut&&(shortLegs||state.skirtCut)){
-      if(!cuff&&(!mix||state.socks&&state.socks!=='off')){const sock=turned('Sock'+(side>0?'.L':'.R'),material(mix?state.sockColor||'#f7eddb':'#f7eddb'),[[.078,.065],[.088,.29],[.089,.30],[0,.30]].map(([r,h])=>[Math.max(r,r?legRadius*.98:0),h===.065?sole/sy:y(h*(mix?({ankle:.46,crew:.8,high:1.13}[state.socks]||1):1))]),1.12);
+      if(!cuff&&(!mix||state.socks&&state.socks!=='off')){const sock=turned('Sock'+(side>0?'.L':'.R'),material(mix?state.sockColor||'#f7eddb':'#f7eddb'),[[.078,.065],[.088,.29],[.089,.30],[0,.30]].map(([r,h])=>[simple&&r?legWidth(y(h))*1.055:Math.max(r,r?legRadius*.98:0),h===.065?sole/sy:y(h*(mix?({ankle:.46,crew:.8,high:1.13}[state.socks]||1):1))]),1.12);
       sock.position.x=side*hipCentre;}
       if(shortLegs){
         const shorts=turned('Shorts'+(side>0?'.L':'.R'),pants,[[0,.43],[.132,.43],[.139,.72],[0,.74]].map(([r,h])=>[r,y(h)]),1.19);
@@ -231,7 +250,7 @@ export function character(state) {
     const axis=end.clone().sub(start),len=worldLength,f=clamp(baseLength/.929,.84,1.17),r=(loose?.114:tailored?.101:.082)*f;
     const arm=turned('Arm'+suffix,sleeveMat,[[0,0],[r*.71,.015*len],[r,.075*len],[r,.33*len],
       [r*.94,.46*len],[r*.93,.5*len],[r*.92,.54*len],[r*.85,.79*len],[r*.80,.98*len],[r*.74,len],[0,len]],1.04);
-    if(jacket||state.outfit==='printLong'||rib){
+    if(!simple&&(jacket||state.outfit==='printLong'||rib)){
       // Slightly loose jersey with a tapered ribbed cuff, continuous across the elbow.
       const sleeve=[[0,0],[.89,.018],[1.18,.08],[1.2,.26],[1.15,.38],[1.13,.46],[1.13,.50],[1.11,.55],[1.12,.72],[1.08,.87],[.98,.91],[.82,.92],[.82,.99],[.72,1],[0,1]];
       arm.geometry.dispose();
@@ -241,7 +260,7 @@ export function character(state) {
       arm.geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
       arm.material=material('#ffffff');arm.material.vertexColors=true;
     }
-    if(!jacket&&(state.outfit==='printTee'||cropped)){
+    if(!simple&&!jacket&&(state.outfit==='printTee'||cropped)){
       const sleeve=[[0,0],[.89,.018],[1.14,.075],[1.14,.31],[1.18,.355],[1.16,.37],[.79,.37],[.78,.51],[.74,.81],[.72,.98],[0,1]];
       arm.geometry.dispose();
       arm.geometry=new T.LatheGeometry(sleeve.map(([w,h])=>new T.Vector2(w*r,h*len)),40);
@@ -249,6 +268,10 @@ export function character(state) {
       for(let i=0;i<arm.geometry.attributes.position.count;i++)rgb.push(...(i%sleeve.length<=5?sleeveMat:skin).color.toArray());
       arm.geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
       arm.material=material('#ffffff');arm.material.vertexColors=true;
+    }
+    if(simple){
+      arm.geometry.dispose();
+      arm.geometry=sleeveProfile(state,len,r,!jacket&&(cropped||id==='printTee'),rib||jacket||id==='printLong');
     }
     if(!(id in themes.Yokai)){
       sleeves(arm,{...state,...(jacket?{fabric:'cotton'}:{}),accentColor:state.accentColor||catalog[id][3]},len,sleeveMat,!jacket&&(cropped||id==='printTee'),rib||jacket||id==='printLong');
@@ -594,7 +617,7 @@ export function disposeCharacter(root){
 }
 
 function shapeLimbs(b,state){
- const v=new T.Vector3(),hands=75+state.handSize,feet=75+state.footSize,bulk=75+state.volume
+ const hands=75+state.handSize,feet=75+state.footSize
  for(const a of [...b.children]){
  const side=Math.sign(a.position.x)
  if(a.name==='Shoe'&&state.footwear==='classic'){
@@ -608,21 +631,6 @@ function shapeLimbs(b,state){
   thumb.scale.copy(a.scale).multiplyScalar(.48);thumb.scale.y*=1.24
   thumb.position.copy(a.position);thumb.position.x-=side*.47*a.scale.x;thumb.position.z+=.71*a.scale.z;thumb.rotation.z=side*.46;b.add(thumb)
  }
- const arm=a.name.startsWith('Arm.'),leg=a.name==='Trouser leg'
- if(!arm&&!leg||leg&&state.footwear!=='classic')continue
- const p=a.geometry.attributes.position
- const axis=arm?b.getObjectByName(a.name.replace('Arm','Hand')).position.clone().sub(a.position):new T.Vector3(0,1,0)
- const origin=axis.clone().multiply(b.scale),len=origin.length();origin.normalize()
- let max=0
- for(let i=0;i<p.count;i++)max=Math.max(max,p.getY(i))
- for(let i=0;i<p.count;i++){
-  v.fromBufferAttribute(p,i).multiply(b.scale)
-  const d=v.dot(origin),t=arm?d/len:p.getY(i)/max
-  const f=arm?Math.min(1.45,bulk/100)*(.96+.115*Math.sin(t*Math.PI)+.09*Math.exp(-(((t-.7)/.16)**2))):Math.min(1.07,bulk/100)*(.91+.19*Math.sin(Math.PI*t)+.08*Math.cos(4*Math.PI*(t-.3)))
-  v.addScaledVector(origin,-d).multiplyScalar(f).addScaledVector(origin,d).divide(b.scale)
-  p.setXYZ(i,v.x,v.y,v.z)
- }
- a.geometry.computeVertexNormals()
  }
 }
 export const shapes={
@@ -638,7 +646,7 @@ export const shapes={
 
 export function setBody(s,name){
  const [height,width,legs,torso,headSize,hands,feet,bulk]=shapes[name]
- Object.assign(s,{build:'classic',labBody:true,height,width,legs,torso,headSize,handSize:hands-75,footSize:feet-75,volume:bulk-75,depth:50+(width-50)*.55,waist:50+(width-50)*.63,hips:50+(width-50)*.42,shoulders:50+(width-50)*.25})
+ Object.assign(s,{armTop:50,armEnd:50,legTop:50,legEnd:50,build:'classic',labBody:true,height,width,legs,torso,headSize,handSize:hands-75,footSize:feet-75,volume:bulk-75,depth:50+(width-50)*.55,waist:50+(width-50)*.63,hips:50+(width-50)*.42,shoulders:50+(width-50)*.25})
 }
 
 export {material,sphere,stroke};
