@@ -9,7 +9,7 @@ import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=55.0';
 import {dressSpirit} from './yokai.js?v=studio20';
 import {suit} from './kaiju.js?v=studio20';
-import {inkMesh} from './ink.js?v=53.0';
+import {inkMesh} from './ink.js?v=58.1';
 import {beard} from './beard.js?v=53.0';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
 import {collection,sleeves,costumeWeave} from './fabric.js?v=32';

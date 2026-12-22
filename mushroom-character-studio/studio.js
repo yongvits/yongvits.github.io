@@ -29,8 +29,8 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=58.0';
-import {editor} from './ink.js?v=53.0';
+import {readProject} from './project.js?v=58.1';
+import {editor} from './ink.js?v=58.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {gaits} from './gait.js?v=52.15';
 import {autoRig,poses,motions,sportMotions} from './rig.js?v=56.2';
@@ -38,7 +38,7 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=58.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=58.1';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=53.0';
@@ -1569,7 +1569,11 @@ function start(){
 
   });
   setView(.13);refresh();record();
-  if(new URLSearchParams(location.search).has('ik')){workspaceTabs.find(b=>b.dataset.studioMode==='studioMotion').click();toggleIK(true)}else if(new URLSearchParams(location.search).has('mouth')){
+  if(new URLSearchParams(location.search).has('draw')){
+    selectPanel(panels.findIndex(([label])=>label==='Face Draw'));
+    const feature=byId('panel').querySelector('select[aria-label="Feature"]');
+    feature.value='texture';feature.onchange();
+  }else if(new URLSearchParams(location.search).has('ik')){workspaceTabs.find(b=>b.dataset.studioMode==='studioMotion').click();toggleIK(true)}else if(new URLSearchParams(location.search).has('mouth')){
     selectPanel(panels.findIndex(([label])=>label==='Brows & mouth'));setView(1.21);
   }else if(new URLSearchParams(location.search).has('hair')){
     selectPanel(panels.findIndex(([label])=>label==='Hair'));

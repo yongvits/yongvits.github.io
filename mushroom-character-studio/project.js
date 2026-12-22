@@ -7,7 +7,7 @@ import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=54.0';
 import {presets,applyPreset,reactions} from './blend.js?v=55.0';
 import {panels} from './options.js?v=57.0';
-import {defaults} from './character33.js?v=58.0';
+import {defaults} from './character33.js?v=58.1';
 import {poses,motions} from './rig.js?v=56.2';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
@@ -63,6 +63,7 @@ export function readProject(text){
    clean[key]={w,h,data,size,x,y};
    if(range(state[key].angle,-180,180))clean[key].angle=state[key].angle;
  }
+ clean.faceSymmetry=state.faceSymmetry===true;
  clean.ink={};
  for(const key of ['eyeShape','eyeOther','brows','noseType','mouth','texture']){
   if(key==='eyeOther'&&!Array.isArray(state.ink?.eyeOther))continue;

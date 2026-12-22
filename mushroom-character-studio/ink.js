@@ -2,6 +2,28 @@ import {pathEditor} from './paths.js';
 import {crossSection} from './faces.js?v=53.0';
 import {smooth,outline,region} from './paint.js';
 import {SphereGeometry,Mesh,BufferGeometry,Float32BufferAttribute} from "three";
+// Store one logical edit so Undo and path changes affect both halves together.
+export function reflectedInk(lines){
+ return lines.flatMap(l=>{
+   if(l.symmetry!==true)return [l];
+   if(l.spans){
+     const spans=[];
+     for(const [a,b,y] of l.spans){
+       spans.push([a,b,y],[720-b,720-a,y]);
+     }
+     spans.sort((a,b)=>a[2]-b[2]||a[0]-b[0]);
+     const merged=[];
+     for(const row of spans){
+       const last=merged.at(-1);
+       if(last&&row[2]===last[2]&&row[0]<=last[1])last[1]=Math.max(row[1],last[1]);
+       else merged.push(row);
+     }
+     return [{...l,spans:merged}];
+   }
+   if(l.points.every(([x])=>Math.abs(x-360)<.2))return [l];
+   return [l,{...l,points:l.points.map(([x,y])=>[720-x,y])}];
+ });
+}
 export function editor(area,state,update){
  area.innerHTML=`<fieldset><legend>Draw on face</legend>
  <select aria-label="Feature"><option value="eyeShape">Eyes</option><option value="noseType">Nose</option><option value="mouth">Mouth</option><option value="brows">Eyebrows · mirrored</option><option value="texture">Face texture · freehand</option></select>
@@ -14,6 +36,23 @@ export function editor(area,state,update){
  const pad=area.querySelector('canvas'),ctx=pad.getContext('2d'),select=area.querySelector('select');
  const [amount,color,size]=area.querySelectorAll('input'),[brush,soft,bucket,undo,clear]=area.querySelectorAll('button');
  const message=area.querySelector('[role=status]');
+ const symmetry=document.createElement('button');
+ symmetry.type='button';symmetry.hidden=true;
+ symmetry.style.cssText='min-height:44px;width:100%;margin:0 0 8px;border-radius:12px;font-weight:600';
+ message.after(symmetry);
+ const enabled=()=>select.value==='texture'&&state.faceSymmetry===true;
+ const visibleLines=()=>select.value==='texture'?reflectedInk(lines()):lines();
+ function syncSwitch(){
+   symmetry.hidden=select.value!=='texture';
+   symmetry.textContent='↔  Symmetry · '+(enabled()?'On':'Off');
+   symmetry.setAttribute('aria-pressed',String(enabled()));
+   symmetry.style.background=enabled()?'#196866':'#fffdf5';
+   symmetry.style.color=enabled()?'white':'#263b32';
+ }
+ symmetry.onclick=()=>{
+   if(active!==null)return;
+   state.faceSymmetry=!enabled();paths.reset();syncSwitch();paint();
+ };
  let mode,raw,paths;
  function tool(b){
   mode=b;paths?.reset();
@@ -37,6 +76,7 @@ export function editor(area,state,update){
  paths=pathEditor({area,pad,lines,paint,update,color,size,message,choose:tool});
  function syncEyes(){
   paths.reset();
+  syncSwitch();
   eyeTools.hidden=select.value!=='eyeShape';
   sideMenu.hidden=mirror.checked;
   paint();
@@ -60,6 +100,10 @@ export function editor(area,state,update){
   ctx.setLineDash([9,10]);ctx.lineWidth=2;ctx.strokeStyle='#bc866c';
   ctx.beginPath();ctx.moveTo(360,0);ctx.lineTo(360,420);ctx.moveTo(0,210);ctx.lineTo(720,210);ctx.stroke();ctx.setLineDash([]);
   if(select.value==='texture'){
+   if(enabled()){
+    ctx.save();ctx.strokeStyle='#196866';ctx.lineWidth=3;ctx.setLineDash([10,7]);
+    ctx.beginPath();ctx.moveTo(360,0);ctx.lineTo(360,420);ctx.stroke();ctx.restore();
+   }
    ctx.save();ctx.strokeStyle='#a66556';ctx.globalAlpha=.48;ctx.setLineDash([6,6]);
    const h=y=>210-(y-1.43)*280;
    for(const sign of [-1,1]){
@@ -72,11 +116,12 @@ export function editor(area,state,update){
   }
   ctx.save();
   if(flipped()){ctx.translate(720,0);ctx.scale(-1,1)}
-  for(const line of lines())if(line.spans){
+  const drawn=visibleLines();
+  for(const line of drawn)if(line.spans){
    ctx.fillStyle=line.hex;
    for(const [a,b,y] of line.spans)ctx.fillRect(a,y,b-a,1);
   }
-  for(const line of lines())if(line.points)outline(ctx,line);
+  for(const line of drawn)if(line.points)outline(ctx,line);
   paths.draw(ctx);ctx.restore();
   undo.disabled=clear.disabled=!lines().length;
  }
@@ -94,15 +139,15 @@ export function editor(area,state,update){
   if(mode===bucket){
    const mask=document.createElement('canvas');mask.width=720;mask.height=420;
    const m=mask.getContext('2d');
-   for(const line of lines())if(line.points)outline(m,line);
+   for(const line of visibleLines())if(line.points)outline(m,line);
    const spans=region(m.getImageData(0,0,720,420).data,x,y);
    if(!spans){message.textContent='Tap inside a closed shape. Check for gaps in the outline.';return}
-   lines().push({hex:color.value,spans});paint();update();tool(bucket);return;
+   lines().push({symmetry:enabled(),hex:color.value,spans});paint();update();tool(bucket);return;
   }
   active=e.pointerId;pad.setPointerCapture(active);
-  if(mode===paths.toggle){paths.down(x,y);return}
+  if(mode===paths.toggle){const count=lines().length;paths.down(x,y);if(enabled()&&lines().length>count){lines().at(-1).symmetry=true;paint()}return}
   raw=[[x,y],[x+.1,y]];
-  lines().push({hex:color.value,width:+size.value,points:raw});paint();
+  lines().push({symmetry:enabled(),hex:color.value,width:+size.value,points:raw});paint();
  };
  pad.onpointermove=e=>{
   if(active!==e.pointerId)return;
@@ -123,7 +168,8 @@ export function inkMesh(state,key,side,parent,depth,stroke,material,eyeTop=0){
  const cy=brow?Math.max(eyeTop+.11,1.72+(state.eyeY+state.browY-100)*.0022):eye?1.48+(state.eyeY-50)*.0022:mouth?1.06+(state.mouthY-50)*.0018:1.312+(state.noseY-50)*.0018;
  const scale=(texture?1.75:brow?.39:eye?.32*(.65+.007*state.eyes):mouth?.24+.0036*state.mouthWidth:.19*(.62+.008*state.nose))/720;
  const tilt=eye?(state.eyeAngle-50)*.009:0;
- lines.forEach(({points,width,hex,spans},i)=>{
+ const drawn=texture?reflectedInk(lines):lines;
+ drawn.forEach(({points,width,hex,spans},i)=>{
   const project=([u,v])=>{
    if(texture){
     const y=1.43+(210-v)/280;
