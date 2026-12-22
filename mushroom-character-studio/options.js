@@ -3,7 +3,7 @@ import {lashNames} from './lashes.js';
 import {styles} from './beard.js?v=53.0';
 import {labels,colors} from './wardrobe.js?v=32';
 import {faceNames} from './faces.js?v=53.0';
-import {eyeNames,noseNames} from './features.js?v=32';
+import {eyeNames,noseNames} from './features.js?v=53.3';
 import {controls} from './blend.js';
 import {hairNames} from './hairstyles.js?v=53.0';
 import {browNames} from './brows.js';

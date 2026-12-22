@@ -1,3 +1,4 @@
+import eyeCards from './meadow-cards.js?v=53.3';
 import previews53 from './preview53.js?v=53.2';
 import {musicPanel} from './music.js?v=53.2';
 import {mixName} from './choreo.js?v=53.2';
@@ -21,7 +22,7 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=52.16';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=53.2';
+import {readProject} from './project.js?v=53.3';
 import {editor} from './ink.js?v=53.0';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=35';
 import {gaits} from './gait.js?v=52.15';
@@ -30,11 +31,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=53.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=53.3';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=53.0';
-import {panels} from './options.js?v=53.0';
+import {panels} from './options.js?v=53.3';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -950,7 +951,8 @@ function start(){
             const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.width=144;img.height=104;if(['hat','bag'].includes(key)&&value!=='none'){
               img.style.background='radial-gradient(ellipse,#fffdf6,#eee8dc)';
               gearTile(img,key,value,state);
-            }else if(key==='face')lab.faceTile(img,value);
+            }else if(key==='eyeShape'&&eyeCards[value])img.src=eyeCards[value];
+            else if(key==='face')lab.faceTile(img,value);
             else if(key==='build')lab.bodyTile(img,value);
             else if(key==='hair')lab.tile(img,value,Object.keys(values).indexOf(value));else img.src=gearTiles[key+'-'+value]||looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom?previews[value]:key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
             
@@ -1377,7 +1379,9 @@ function start(){
     if(storePoses([p,...remaining])){poseName.value='';poseMsg.textContent='Saved '+name}
   };
   setView(.13);refresh();record();
-  if(new URLSearchParams(location.search).has('mix')){
+  if(new URLSearchParams(location.search).has('eyes')){
+    selectPanel(panels.findIndex(([label])=>label==='Eyes'));
+  }else if(new URLSearchParams(location.search).has('mix')){
     document.querySelector('[data-studio-mode="studioMotion"]').click();choose53(mixName);
   }else if(new URLSearchParams(location.search).get('dance')==='1'){
     document.querySelector('[data-studio-mode="studioMotion"]').click();

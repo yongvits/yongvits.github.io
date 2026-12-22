@@ -1,7 +1,22 @@
 import * as T from 'three';
 import {browProfile} from './brows.js';
 
-export const eyeNames={pieTall:'Pie cut',pieWide:'Toon wide',pieSleep:'Drowsy',pieBean:'Ink bean',pieLash:'Dolly',pieSide:'Peek',almond:'Almond',round:'Round',sleepy:'Sleepy',up:'Upswept',down:'Downturned',closed:'Smiling',dot:'Dot',lashes:'Outer lashes',heavy:'Bold liner',doe:'Doe',narrow:'Narrow',half:'Half moon',gentle:'Gentle',lined:'Creased',lower:'Lower liner',calm:'Calm',spark:'Sparkle',oval:'Tall oval',smileLash:'Smiling lashes',flat:'Flat lid',star:'Star sparkle',heart:'Heart sparkle',glance:'Side glance',kitten:'Kitten liner',spiral:'Spirals'};
+// Label, half width, upper and lower radii, contour power, tilt and curvature.
+export const meadowEyes={
+  cocoa:['Cocoa bead',.088,.125,.125,.46,0,0],
+  puddle:['Puddle',.139,.139,.134,.50,0,0],
+  sprout:['Sprout',.079,.147,.134,.40,.14,.020],
+  acorn:['Acorn',.125,.151,.096,.52,0,0],
+  jelly:['Jelly bean',.147,.110,.099,.48,-.10,.043],
+  honey:['Honey drop',.117,.155,.133,.46,-.12,0],
+  daisy:['Daisy',.144,.138,.122,.50,.11,0],
+  nap:['Lazy Sunday',.149,.021,.120,.36,0,0],
+  pebble:['Pebble',.080,.077,.077,.50,0,0],
+  moonlet:['Moonbeam',.137,.068,.115,.46,.12,-.023],
+  giggle:['Giggle',.125,.025,.025,.39,0,.079],
+  bliss:['Bliss',.131,.021,.021,.46,0,-.057]
+};
+export const eyeNames={...Object.fromEntries(Object.entries(meadowEyes).map(([k,v])=>[k,v[0]])),pieTall:'Pie cut',pieWide:'Toon wide',pieSleep:'Drowsy',pieBean:'Ink bean',pieLash:'Dolly',pieSide:'Peek',almond:'Almond',round:'Round',sleepy:'Sleepy',up:'Upswept',down:'Downturned',closed:'Smiling',dot:'Dot',lashes:'Outer lashes',heavy:'Bold liner',doe:'Doe',narrow:'Narrow',half:'Half moon',gentle:'Gentle',lined:'Creased',lower:'Lower liner',calm:'Calm',spark:'Sparkle',oval:'Tall oval',smileLash:'Smiling lashes',flat:'Flat lid',star:'Star sparkle',heart:'Heart sparkle',glance:'Side glance',kitten:'Kitten liner',spiral:'Spirals'};
 export const noseNames={button:'Button',flat:'Wide',long:'Long bridge',up:'Upturned',petite:'Petite curve',dots:'Twin dots',angle:'Angled bridge',round:'Rounded U',arch:'Upper arch',softV:'Soft V',short:'Short bridge',wing:'Winged',bead:'Round bead',pebble:'Oval pebble',triangle:'Soft triangle'};
 const ellipse=t=>Math.sqrt(Math.max(0,1-t*t));
 
@@ -62,12 +77,13 @@ export function drawSpot(head,name,material,depth,x,y,width,height){
 
 export function drawEye(head,s,side,depth,ink,white,iris){
   const type=s.wink&&side>0?'closed':s.eyeShape,cy=1.48+(s.eyeY-50)*.0022,cx=.29+(s.spacing-50)*.00155;
-  const scale=.83+s.eyes*.0034,angle=(s.eyeAngle-50)*.006+((type==='up'||type==='kitten')?.23:type==='down'?-.22:0);
+  const cute=meadowEyes[type];
+  const scale=.83+s.eyes*.0034,angle=(s.eyeAngle-50)*.006+(cute?.[5]||0)+((type==='up'||type==='kitten')?.23:type==='down'?-.22:0);
   const project=(x,y,z)=>{
     const X=side*(cx+scale*(x*Math.cos(angle)-y*Math.sin(angle))),Y=cy+scale*(x*Math.sin(angle)+y*Math.cos(angle));
     return [X,Y,depth(X,Y)+z];
   };
-  const [w,top,bottom,power]=({
+  const [w,top,bottom,power]=cute?.slice(1,5)||({
     pieTall:[.092,.15,.14,.48],pieWide:[.17,.137,.125,.50],pieSleep:[.163,.025,.119,.48],
     pieBean:[.078,.125,.113,.61],pieLash:[.122,.14,.121,.48],pieSide:[.149,.122,.112,.56],
     round:[.17,.126,.112,.50],oval:[.118,.136,.126,.49],sleepy:[.19,.034,.078,.72],
@@ -76,7 +92,9 @@ export function drawEye(head,s,side,depth,ink,white,iris){
     star:[.154,.143,.134,.52],heart:[.154,.140,.128,.52],glance:[.161,.125,.106,.52],kitten:[.18,.112,.077,.67],
     heavy:[.195,.099,.059,.78],dot:[.060,.072,.072,.5],spark:[.17,.124,.097,.5]
   })[type]||[.184,.098,.070,.82];
-  const contour=x=>Math.max(0,1-(x/w)**2)**power,hi=x=>top*contour(x),lo=x=>-bottom*contour(x);
+  const arcAt=x=>Math.max(0,1-(x/w)**2);
+  const curve=x=>(cute?.[6]||0)*(arcAt(x)-.5);
+  const contour=x=>arcAt(x)**power,hi=x=>curve(x)+top*contour(x),lo=x=>curve(x)-bottom*contour(x);
   const line=(name,path,r)=>pen(head,name,ink,project,path,r,.013);
   const lash=(x,y)=>s.lashStyle==='auto'&&line('Lash',t=>[x+.039*t,y+.034*t],.008);
   if(type==='closed'||type==='smileLash'){
@@ -84,7 +102,36 @@ export function drawEye(head,s,side,depth,ink,white,iris){
     if(type==='smileLash')lash(.15,.012);return;
   }
   const first=head.children.length;
-  if(type==='spiral'){
+  const smiling=type==='giggle'||type==='bliss';
+  const solid=cute&&!['puddle','daisy','nap','moonlet'].includes(type);
+  if(cute){
+    const band=(name,mat,width,lower,upper,z)=>strip(head,name,mat,project,t=>{
+      const x=width*(2*t-1);
+      return [[x,lower(x)],[x,upper(x)]];
+    },z,44);
+    band('Upper contour',ink,w,lo,hi,.005);
+    if(!smiling){
+      const inset=(name,mat,f,g,z)=>band(name,mat,w*f,
+        x=>curve(x)-bottom*g*contour(x/f),x=>curve(x)+top*g*contour(x/f),z);
+      if(!solid)inset('Eye white',white,.925,.89,.007);
+      const rx=solid?.90:type==='moonlet'?.52:.72,ry=solid?.94:.89;
+      inset('Iris',iris,rx,ry,.009);
+      const size={slit:.39,round:.74,wide:.88}[s.pupil]??.74;
+      inset('Pupil',ink,rx*size,ry*(type==='honey'?.68:.83),.011);
+      function gleam(name,ox,oy,r){
+        strip(head,name,white,project,t=>{
+          const u=2*t-1,x=ox+r*u,y=curve(x)+oy,h=r*ellipse(u);
+          return [[x,y-h],[x,y+h]];
+        },.014,20);
+      }
+      if(type!=='nap'){
+        const r=Math.min(w,top)*(type==='pebble'?.18:type==='puddle'?.25:.21);
+        gleam('Glint',-side*w*.23,top*.37,r);
+        if(['puddle','daisy','honey','cocoa'].includes(type))gleam('Second glint',side*w*.21,-bottom*.23,r*.47);
+      }
+    }
+    if(type==='daisy'||type==='bliss')for(const f of [.62,.87])lash(w*f,hi(w*f)-.004);
+  }else if(type==='spiral'){
     line('Spiral',t=>{const r=.122*t,a=t*4.5*Math.PI;return [Math.cos(a)*r,Math.sin(a)*r];},.017);
   }else{
     strip(head,'Eye white',type==='dot'?iris:white,project,t=>{const x=w*(2*t-1);return [[x,lo(x)],[x,hi(x)]];},.004);
@@ -140,18 +187,18 @@ export function drawEye(head,s,side,depth,ink,white,iris){
       const x=dx*Math.cos(angle)+dy*Math.sin(angle);
       const arc=Math.max(0,1-(x/w)**2);
       const thickness=lid?(i%5/4-.5)*.034*Math.sqrt(arc):0;
-      target.setXYZ(i,...project(x,-.026*arc+thickness,lid?.015:.005));
+      target.setXYZ(i,...project(x,(type==='giggle'?.044:-.026)*arc+thickness,lid?.015:.005));
     }
     target.name='Blink';g.morphAttributes.position=[target];
-    if(['Iris','Pupil','Glint','Second glint','Star glint','Heart glint','Spiral'].includes(mesh.name)||type==='dot'){
+    if((solid&&!smiling)||['Iris','Pupil','Glint','Second glint','Star glint','Heart glint','Spiral'].includes(mesh.name)||type==='dot'){
       for(const sign of [1,-1]){
         const dest=base.clone();
         for(let i=0;i<base.count;i++){
           const X=base.getX(i),Y=base.getY(i),Z=base.getZ(i);
           const dx=side*(X-side*cx)/scale,dy=(Y-cy)/scale;
           const u=dx*Math.cos(angle)+dy*Math.sin(angle),v=dy*Math.cos(angle)-dx*Math.sin(angle);
-          const free=type==='dot'||type==='spiral';
-          const x=free?u+sign*side*.04:T.MathUtils.clamp(u+sign*side*w*.32,-w,w);
+          const free=solid||type==='dot'||type==='spiral';
+          const x=free?u+sign*side*.04:T.MathUtils.clamp(u+sign*side*w*(cute?.17:.32),-w,w);
           dest.setXYZ(i,...project(x,free?v:T.MathUtils.clamp(v,lo(x),hi(x)),Z-depth(X,Y)));
         }
         dest.name=sign===1?'LookLeft':'LookRight';g.morphAttributes.position.push(dest);

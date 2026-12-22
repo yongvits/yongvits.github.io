@@ -13,7 +13,7 @@ import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=32';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=53.3';
 import {addHaircut,fringe} from './hairstyles.js?v=53.0';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=53.0';
