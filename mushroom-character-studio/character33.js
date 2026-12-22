@@ -9,7 +9,7 @@ import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=55.0';
 import {dressSpirit} from './yokai.js?v=studio20';
 import {suit} from './kaiju.js?v=studio20';
-import {inkMesh} from './ink.js?v=58.1';
+import {inkMesh} from './ink.js?v=59.0';
 import {beard} from './beard.js?v=53.0';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
 import {collection,sleeves,costumeWeave} from './fabric.js?v=32';
@@ -39,7 +39,7 @@ function stroke(parent,name,mat,points,radius,polygon=false) {
   const vectors=points.map(p=>new T.Vector3(...p));
   const curve=polygon?new T.CurvePath():new T.CatmullRomCurve3(vectors);
   if(polygon)for(let i=1;i<vectors.length;i++)curve.add(new T.LineCurve3(vectors[i-1],vectors[i]));
-  const mouth=name==='Mouth'||name.startsWith('Ink_mouth_');
+  const mouth=name==='Mouth'||name.startsWith('Ink_');
   const mesh=new T.Mesh(mouth?lipStroke(curve,radius,Math.max(48,points.length-1)):
     new T.TubeGeometry(curve,Math.max(24,points.length-1),radius,8,false),mat);
   mesh.name=name; parent.add(mesh); return mesh;

@@ -1,3 +1,4 @@
+import {joinLast,erase} from './finish59.js?v=59.0';
 import {pathEditor} from './paths.js';
 import {crossSection} from './faces.js?v=53.0';
 import {smooth,outline,region} from './paint.js';
@@ -24,17 +25,22 @@ export function reflectedInk(lines){
    return [l,{...l,points:l.points.map(([x,y])=>[720-x,y])}];
  });
 }
-export function editor(area,state,update){
+export function editor(area,state,commit){
  area.innerHTML=`<fieldset><legend>Draw on face</legend>
  <select aria-label="Feature"><option value="eyeShape">Eyes</option><option value="noseType">Nose</option><option value="mouth">Mouth</option><option value="brows">Eyebrows · mirrored</option><option value="texture">Face texture · freehand</option></select>
  <div class="tools"><button>Brush</button><button>Smooth Brush</button><button>Fill Color</button></div>
  <label class="range">Smoothing <output>55</output><input type="range" min="1" max="100" value="55"></label>
  <p role="status"></p>
  <canvas width="720" height="420" aria-label="Drawing pad" style="width:100%;height:auto;touch-action:none;background:#ffdfc9;border-radius:15px;border:2px solid #22283e"></canvas>
- <div style="display:flex;gap:8px;align-items:center"><input aria-label="Ink" type="color" value="#352634"><input aria-label="Brush size" style="width:40%" type="range" min="3" max="70" value="15"><button>Undo</button><button>Clear</button></div>
- <p>Clear restores the preset. Choosing a new shape replaces its drawing.</p></fieldset>`;
+ <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><input aria-label="Ink" type="color" value="#352634"><input aria-label="Brush size" style="width:26%" type="range" min="3" max="70" value="15"><button>Undo</button><button>Clear</button></div>
+ <p>Two-finger tap to undo · Three-finger tap to redo. Clear restores the preset. Choosing a new shape replaces its drawing.</p></fieldset>`;
  const pad=area.querySelector('canvas'),ctx=pad.getContext('2d'),select=area.querySelector('select');
  const [amount,color,size]=area.querySelectorAll('input'),[brush,soft,bucket,undo,clear]=area.querySelectorAll('button');
+ const rubber=document.createElement('button'),redo=document.createElement('button');
+ rubber.textContent='Eraser';redo.textContent='Redo';undo.after(redo);
+ const tools=area.querySelector('.tools');tools.append(rubber);
+ tools.style.cssText='display:flex;flex-wrap:wrap;gap:4px';
+ rubber.onclick=()=>tool(rubber);
  const message=area.querySelector('[role=status]');
  const symmetry=document.createElement('button');
  symmetry.type='button';symmetry.hidden=true;
@@ -56,10 +62,10 @@ export function editor(area,state,update){
  let mode,raw,paths;
  function tool(b){
   mode=b;paths?.reset();
-  for(const btn of [brush,soft,bucket])btn.setAttribute('aria-pressed',btn===b);
+  for(const btn of [brush,soft,bucket,rubber])btn.setAttribute('aria-pressed',btn===b);
   amount.parentElement.style.display=b===soft?'grid':'none';
   size.disabled=b===bucket;
-  message.textContent=b===bucket?'Pick a color and tap inside a closed outline.':'Draw a stroke and lift to preview.';
+  message.textContent=b===rubber?'Drag to erase. Brush size sets the eraser width.':b===bucket?'Pick a color and tap inside a closed outline.':'Draw a stroke and lift to preview.';
   paths?.mode(b);if(paths)paint();
  }
  amount.oninput=()=>area.querySelector('output').textContent=amount.value;
@@ -73,6 +79,22 @@ export function editor(area,state,update){
  mirror.checked=!Object.hasOwn(state.ink,'eyeOther');
  const flipped=()=>select.value==='eyeShape'&&!mirror.checked&&sideMenu.value==='eyeOther';
  const lines=()=>state.ink[flipped()?'eyeOther':select.value]??=[];
+ const histories=new Map();
+ function history(){
+   const key=flipped()?'eyeOther':select.value;
+   if(!histories.has(key))histories.set(key,{past:[],future:[],now:JSON.stringify(lines())});
+   return histories.get(key);
+ }
+ function update(){
+   const h=history(),next=JSON.stringify(lines());
+   if(next!==h.now){h.past.push(h.now);if(h.past.length>40)h.past.shift();h.now=next;h.future=[]}
+   paint();commit();
+ }
+ function step(forward){
+   const h=history(),src=forward?h.future:h.past,dst=forward?h.past:h.future;
+   if(!src.length)return;
+   paths.reset();dst.push(h.now);h.now=src.pop();lines().splice(0,lines().length,...JSON.parse(h.now));paint();commit();
+ }
  paths=pathEditor({area,pad,lines,paint,update,color,size,message,choose:tool});
  function syncEyes(){
   paths.reset();
@@ -91,7 +113,7 @@ export function editor(area,state,update){
    }
    state.ink.eyeShape=current;delete state.ink.eyeOther;sideMenu.value='eyeShape';
   }
-  syncEyes();update();
+  histories.clear();syncEyes();update();
  };
  sideMenu.onchange=syncEyes;
  let active=null;
@@ -123,39 +145,99 @@ export function editor(area,state,update){
   }
   for(const line of drawn)if(line.points)outline(ctx,line);
   paths.draw(ctx);ctx.restore();
-  undo.disabled=clear.disabled=!lines().length;
+  undo.disabled=!history().past.length;redo.disabled=!history().future.length;clear.disabled=!lines().length;
  }
  select.onchange=syncEyes;
- undo.onclick=()=>{paths.reset();lines().pop();paint();update()};
+ undo.onclick=()=>step(false);redo.onclick=()=>step(true);
  clear.onclick=()=>{paths.reset();lines().length=0;paint();update()};
  function point(e){
   const b=pad.getBoundingClientRect();
   return [Math.min(720,Math.max(0,(flipped()?b.right-e.clientX:e.clientX-b.left)*720/b.width)),Math.min(420,Math.max(0,(e.clientY-b.top)*420/b.height))];
  }
- pad.onpointerdown=e=>{
-  if(active!==null)return;
-
-  const [x,y]=point(e);
-  if(mode===bucket){
+  function boundaries(){
    const mask=document.createElement('canvas');mask.width=720;mask.height=420;
    const m=mask.getContext('2d');
    for(const line of visibleLines())if(line.points)outline(m,line);
-   const spans=region(m.getImageData(0,0,720,420).data,x,y);
-   if(!spans){message.textContent='Tap inside a closed shape. Check for gaps in the outline.';return}
-   lines().push({symmetry:enabled(),hex:color.value,spans});paint();update();tool(bucket);return;
+   return m.getImageData(0,0,720,420).data;
   }
+  function refreshFills(){
+   const fills=lines().filter(l=>l.spans&&Array.isArray(l.seed)&&l.seed.length===2);
+   if(!fills.length)return;
+   const mask=boundaries();
+   for(const l of fills){
+     const [x,y]=l.seed;
+     if(Number.isFinite(x)&&Number.isFinite(y))l.spans=region(mask,x,y)||l.spans;
+   }
+  }
+  function fill(x,y){
+   const spans=region(boundaries(),x,y);
+   if(!spans){message.textContent='Tap inside a closed shape. Check for gaps in the outline.';return}
+   lines().push({symmetry:enabled(),hex:color.value,spans,seed:[x,y]});paint();update();tool(bucket);return;
+  }
+ const fingers=new Map();
+ let count=0,start=0,moved=false,before,previous;
+ pad.style.userSelect='none';pad.style.webkitTouchCallout='none';pad.oncontextmenu=e=>e.preventDefault();
+ function cancel(){
+   if(active===null)return;
+   active=null;paths.reset();lines().splice(0,lines().length,...JSON.parse(before));paint();
+ }
+ function rub(p){
+   let a=previous||p,r=+size.value/2,list=lines();
+   if(select.value==='texture'&&!enabled())list=list.flatMap(l=>{
+     if(!l.symmetry)return [l];
+     const pair=reflectedInk([l]);
+     const touched=pair.some(q=>erase([q],p,r+Math.hypot(p[0]-a[0],p[1]-a[1]))[0]!==q);
+     return touched?pair.map(q=>({points:q.points,spans:q.spans,hex:q.hex,width:q.width})):[l]
+   });
+   const n=Math.max(1,Math.ceil(Math.hypot(p[0]-a[0],p[1]-a[1])/Math.max(1,r*.8)));
+   for(let j=1;j<=n;j++){
+     const x=a[0]+(p[0]-a[0])*j/n,y=a[1]+(p[1]-a[1])*j/n;
+     list=erase(list,[x,y],r);if(enabled())list=erase(list,[720-x,y],r);
+   }
+   for(const l of list)if(l.spans)delete l.seed;
+   previous=p;lines().splice(0,lines().length,...list);paint()
+ }
+ pad.onpointerdown=e=>{
+   if(e.pointerType==='touch'){
+     if(!fingers.size){count=0;start=e.timeStamp;moved=false}
+     fingers.set(e.pointerId,[e.clientX,e.clientY]);pad.setPointerCapture(e.pointerId);
+     count=Math.max(count,fingers.size);
+     if(count>1){if(fingers.has(active))cancel();return}
+   }
+   if(active!==null)return;
+   before=JSON.stringify(lines());previous=null;
+   const [x,y]=point(e);
   active=e.pointerId;pad.setPointerCapture(active);
+  if(mode===bucket)return;
+  if(mode===rubber){rub([x,y]);return}
   if(mode===paths.toggle){const count=lines().length;paths.down(x,y);if(enabled()&&lines().length>count){lines().at(-1).symmetry=true;paint()}return}
   raw=[[x,y],[x+.1,y]];
   lines().push({symmetry:enabled(),hex:color.value,width:+size.value,points:raw});paint();
  };
  pad.onpointermove=e=>{
-  if(active!==e.pointerId)return;
+  const f=fingers.get(e.pointerId);
+  if(f&&Math.hypot(e.clientX-f[0],e.clientY-f[1])>13)moved=true;
+  if(active!==e.pointerId||mode===bucket)return;
+  if(mode===rubber){rub(point(e));return}
   if(mode===paths.toggle){paths.move(...point(e));return}
   const p=raw,[x,y]=point(e),[a,b]=p.at(-1);
   if(Math.hypot(x-a,y-b)>3){if(p.length===2&&Math.abs(p[1][0]-p[0][0])<.2&&p[1][1]===p[0][1])p.pop();p.push([x,y]);lines().at(-1).points=mode===soft?smooth(raw,+amount.value):raw;paint()}
  };
- pad.onlostpointercapture=()=>{active=null;paths.end();update()};
+ pad.onpointerup=e=>{
+  if(fingers.delete(e.pointerId)&&count>1){
+    if(!fingers.size&&!moved&&e.timeStamp-start<420&&(count===2||count===3))step(count===3);
+    return;
+  }
+  if(active!==e.pointerId)return;
+  active=null;
+  if(mode===bucket){fill(...point(e));return}
+  if(mode===brush||mode===soft)joinLast(lines());
+  paths.end();if(mode!==rubber)refreshFills();update();
+ };
+ pad.onlostpointercapture=pad.onpointercancel=e=>{
+  if(fingers.delete(e.pointerId))moved=true;
+  if(e.pointerId===active)cancel();
+ };
  syncEyes();
 }
 
@@ -194,7 +276,12 @@ export function inkMesh(state,key,side,parent,depth,stroke,material,eyeTop=0){
    geometry.setAttribute('position',new Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();
    mesh=new Mesh(geometry,material(hex));mesh.name=name;parent.add(mesh);
   }else{
-   const path=points.map(project);
+   // Resample long segments so they follow the curved cheek instead of cutting through it.
+   const path=[project(points[0])];
+   for(let j=1;j<points.length;j++){
+     const [a,b]=points[j-1],[x,y]=points[j],n=Math.max(1,Math.ceil(Math.hypot(x-a,y-b)/7));
+     for(let k=1;k<=n;k++)path.push(project([a+(x-a)*k/n,b+(y-b)*k/n]));
+   }
    mesh=stroke(parent,name,material(hex),path,width*scale*.5);
    if(points.length===2&&Math.hypot(points[1][0]-points[0][0],points[1][1]-points[0][1])<1){mesh.geometry.dispose();mesh.geometry=new SphereGeometry(width*scale*.5,20,12).translate(...path[0]);}
   }
