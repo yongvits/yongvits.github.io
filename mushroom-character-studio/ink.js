@@ -25,7 +25,7 @@ export function reflectedInk(lines){
    return [l,{...l,points:l.points.map(([x,y])=>[720-x,y])}];
  });
 }
-export function editor(area,state,commit){
+export function editor(area,state,commit,history){
  area.innerHTML=`<fieldset><legend>Draw on face</legend>
  <select aria-label="Feature"><option value="eyeShape">Eyes</option><option value="noseType">Nose</option><option value="mouth">Mouth</option><option value="brows">Eyebrows · mirrored</option><option value="texture">Face texture · freehand</option></select>
  <div class="tools"><button>Brush</button><button>Smooth Brush</button><button>Fill Color</button></div>
@@ -79,22 +79,8 @@ export function editor(area,state,commit){
  mirror.checked=!Object.hasOwn(state.ink,'eyeOther');
  const flipped=()=>select.value==='eyeShape'&&!mirror.checked&&sideMenu.value==='eyeOther';
  const lines=()=>state.ink[flipped()?'eyeOther':select.value]??=[];
- const histories=new Map();
- function history(){
-   const key=flipped()?'eyeOther':select.value;
-   if(!histories.has(key))histories.set(key,{past:[],future:[],now:JSON.stringify(lines())});
-   return histories.get(key);
- }
- function update(){
-   const h=history(),next=JSON.stringify(lines());
-   if(next!==h.now){h.past.push(h.now);if(h.past.length>40)h.past.shift();h.now=next;h.future=[]}
-   paint();commit();
- }
- function step(forward){
-   const h=history(),src=forward?h.future:h.past,dst=forward?h.past:h.future;
-   if(!src.length)return;
-   paths.reset();dst.push(h.now);h.now=src.pop();lines().splice(0,lines().length,...JSON.parse(h.now));paint();commit();
- }
+ function update(){paint();commit()}
+ undo.dataset.history='undo';redo.dataset.history='redo';
  paths=pathEditor({area,pad,lines,paint,update,color,size,message,choose:tool});
  function syncEyes(){
   paths.reset();
@@ -113,7 +99,7 @@ export function editor(area,state,commit){
    }
    state.ink.eyeShape=current;delete state.ink.eyeOther;sideMenu.value='eyeShape';
   }
-  histories.clear();syncEyes();update();
+  syncEyes();update();
  };
  sideMenu.onchange=syncEyes;
  let active=null;
@@ -145,10 +131,10 @@ export function editor(area,state,commit){
   }
   for(const line of drawn)if(line.points)outline(ctx,line);
   paths.draw(ctx);ctx.restore();
-  undo.disabled=!history().past.length;redo.disabled=!history().future.length;clear.disabled=!lines().length;
+  undo.disabled=!history.can(-1);redo.disabled=!history.can(1);clear.disabled=!lines().length;
  }
  select.onchange=syncEyes;
- undo.onclick=()=>step(false);redo.onclick=()=>step(true);
+ undo.onclick=()=>history.step(-1);redo.onclick=()=>history.step(1);
  clear.onclick=()=>{paths.reset();lines().length=0;paint();update()};
  function point(e){
   const b=pad.getBoundingClientRect();
@@ -174,8 +160,8 @@ export function editor(area,state,commit){
    if(!spans){message.textContent='Tap inside a closed shape. Check for gaps in the outline.';return}
    lines().push({symmetry:enabled(),hex:color.value,spans,seed:[x,y]});paint();update();tool(bucket);return;
   }
- const fingers=new Map();
- let count=0,start=0,moved=false,before,previous;
+
+ let before,previous;
  pad.style.userSelect='none';pad.style.webkitTouchCallout='none';pad.oncontextmenu=e=>e.preventDefault();
  function cancel(){
    if(active===null)return;
@@ -197,13 +183,8 @@ export function editor(area,state,commit){
    for(const l of list)if(l.spans)delete l.seed;
    previous=p;lines().splice(0,lines().length,...list);paint()
  }
+ pad.cancelInk=cancel;
  pad.onpointerdown=e=>{
-   if(e.pointerType==='touch'){
-     if(!fingers.size){count=0;start=e.timeStamp;moved=false}
-     fingers.set(e.pointerId,[e.clientX,e.clientY]);pad.setPointerCapture(e.pointerId);
-     count=Math.max(count,fingers.size);
-     if(count>1){if(fingers.has(active))cancel();return}
-   }
    if(active!==null)return;
    before=JSON.stringify(lines());previous=null;
    const [x,y]=point(e);
@@ -215,8 +196,6 @@ export function editor(area,state,commit){
   lines().push({symmetry:enabled(),hex:color.value,width:+size.value,points:raw});paint();
  };
  pad.onpointermove=e=>{
-  const f=fingers.get(e.pointerId);
-  if(f&&Math.hypot(e.clientX-f[0],e.clientY-f[1])>13)moved=true;
   if(active!==e.pointerId||mode===bucket)return;
   if(mode===rubber){rub(point(e));return}
   if(mode===paths.toggle){paths.move(...point(e));return}
@@ -224,10 +203,6 @@ export function editor(area,state,commit){
   if(Math.hypot(x-a,y-b)>3){if(p.length===2&&Math.abs(p[1][0]-p[0][0])<.2&&p[1][1]===p[0][1])p.pop();p.push([x,y]);lines().at(-1).points=mode===soft?smooth(raw,+amount.value):raw;paint()}
  };
  pad.onpointerup=e=>{
-  if(fingers.delete(e.pointerId)&&count>1){
-    if(!fingers.size&&!moved&&e.timeStamp-start<420&&(count===2||count===3))step(count===3);
-    return;
-  }
   if(active!==e.pointerId)return;
   active=null;
   if(mode===bucket){fill(...point(e));return}
@@ -235,9 +210,11 @@ export function editor(area,state,commit){
   paths.end();if(mode!==rubber)refreshFills();update();
  };
  pad.onlostpointercapture=pad.onpointercancel=e=>{
-  if(fingers.delete(e.pointerId))moved=true;
+
   if(e.pointerId===active)cancel();
  };
+ pad.readTools=()=>({tool:[brush,soft,bucket,rubber,paths.toggle].indexOf(mode),ink:color.value,width:size.value,smoothing:amount.value});
+ pad.restoreTools=t=>{color.value=t.ink;size.value=t.width;amount.value=t.smoothing;amount.oninput();tool([brush,soft,bucket,rubber,paths.toggle][t.tool]||soft)};
  syncEyes();
 }
 

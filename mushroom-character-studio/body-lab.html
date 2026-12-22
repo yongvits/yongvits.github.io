@@ -3,12 +3,13 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#20263d;background:#fff9eb;font:15px system-ui;display:grid;grid-template-columns:1fr min(43vw,450px)}main{position:sticky;top:0;height:100dvh;background:radial-gradient(#fff9df,#deecee);border-right:2px solid;overflow:hidden}canvas{width:100%;height:100%;touch-action:none}header{position:absolute;top:4%;left:5%;pointer-events:none}small{letter-spacing:2px;font-weight:700;font-size:11px}h1{font:bold italic clamp(26px,4vw,52px) Arial;letter-spacing:-.06em;margin:5px 0;text-shadow:2px 3px #fff2ad}nav{position:absolute;bottom:3%;width:100%;text-align:center}button,select{font:inherit;font-weight:600;color:inherit;background:white;border:1px solid #c6c5be;border-radius:13px;padding:10px;cursor:pointer}nav button{border:2px solid;box-shadow:0 3px;margin:1px}aside{padding:24px}h2{font-size:20px;display:flex;justify-content:space-between;align-items:center;margin:8px 0 14px}#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#tiles button{padding:0 0 6px;overflow:hidden;font-size:13px}img{display:block;width:100%;background:#efeadd;margin-bottom:4px}button.active,#tiles button.active{background:#ffe291;outline:2px solid #20263d}section{display:flex;gap:6px;margin:14px 0}select{min-width:0;flex:1}#play{background:#196866;color:white;min-width:70px}label{display:block;font-weight:600;font-size:14px;margin:11px 0}output{float:right;font-weight:400}input{width:100%;accent-color:#196866;margin:8px 0}#tag{color:#196866}footer{font-size:13px;color:#626572}dialog{width:min(780px,96vw);background:#fff9eb;color:inherit;border-radius:18px}dialog::backdrop{background:#14213880}#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#grid button{padding:0 0 6px;overflow:hidden} @media(max-width:760px){body{display:block}main{height:48dvh;border:0;border-bottom:2px solid}aside{padding:12px 16px}header{top:8px;left:12px}small{font-size:8px}nav button{font-size:13px;padding:8px}#tiles img{height:80px;object-fit:contain}#grid button{font-size:12px}h2{font-size:18px}}
 </style>
-<main><canvas></canvas><header><small>MUSHROOM STUDIO · v58.0</small><h1>Body Lab</h1><b id=tag></b></header><nav><button>Front</button><button>Side</button><button>Back</button><button>−</button><button>+</button></nav></main>
+<main><canvas></canvas><header><small>MUSHROOM STUDIO · v59.1</small><h1>Body Lab</h1><b id=tag></b></header><nav><button>Front</button><button>Side</button><button>Back</button><button>−</button><button>+</button></nav></main>
 <aside><h2>Body presets<button id=compare>Compare all</button></h2><div id=tiles></div>
 <section><select id=outfit aria-label=Clothing></select><select id=motion aria-label=Motion><option>A-pose</option><option>Relaxed</option><option>Walk</option><option>Run</option></select><button id=play>Play</button></section>
-<h2>Proportions<button id=reset>Reset</button></h2><div id=sliders></div><footer>Drag to rotate · Pinch to zoom · Two fingers to pan</footer></aside>
+<h2>Proportions<button id=reset>Reset</button></h2><div id=sliders></div><footer>Drag to rotate · Pinch to zoom · Two fingers to pan · Tap with 2 fingers to undo or 3 to redo</footer></aside>
 <dialog><h2>Same scale · A-pose<button id=close>Close</button></h2><div id=grid></div></dialog>
 <script type=module>
+import {historyTaps} from './gestures591.js?v=59.1'
 import * as T from 'three'
 import {ends,percent} from './limbs57.js?v=57.0'
 import {make,shapes,collection} from './body33.js?v=58.0'
@@ -50,8 +51,8 @@ function rebuild(){
 motion.onchange=()=>{playing=['Walk','Run'].includes(motion.value);animate()}
 play.onclick=()=>{if(!['Walk','Run'].includes(motion.value)){motion.value='Walk';motion.onchange()}else{playing=!playing;play.textContent=playing?'Pause':'Play'}}
 outfit.onchange=rebuild
-function choose(name){
- selected=name;values=[...shapes[name],50,50,50,50];$('#tag').textContent=name
+function choose(name,saved){
+ selected=name;values=saved?saved.slice():[...shapes[name],50,50,50,50];$('#tag').textContent=name
  for(const b of document.querySelectorAll('#tiles button'))b.classList.toggle('active',b.textContent===name)
  $('#sliders').replaceChildren()
  ;['Height','Width','Leg length','Torso length','Head size','Hands','Feet','Arm & leg volume',...Object.values(ends)].forEach((title,i)=>{
@@ -82,6 +83,27 @@ if(rear){
  camera.position.set(0,2.75,-10);orbit.update()
  motion.value='Walk';motion.onchange()
 }
+const edits=[]
+let pos=-1
+function saveLab(){
+ if(touching())return
+ const data=JSON.stringify([selected,values,outfit.value,motion.value])
+ if(edits[pos]===data)return
+ edits.splice(pos+1);edits.push(data);if(edits.length>41)edits.shift()
+ pos=edits.length-1
+}
+const touching=historyTaps((delta,restore)=>{
+ if(edits[pos+delta])pos+=delta
+ else if(!restore)return
+ const [name,saved,clothing,move]=JSON.parse(edits[pos])
+ clearTimeout(pending);outfit.value=clothing
+ if(motion.value!==move)playing=['Walk','Run'].includes(move)
+ motion.value=move;choose(name,saved)
+ if(values.some((v,i)=>v!==([...shapes[name],50,50,50,50])[i]))$('#tag').textContent=name+' · Custom'
+})
+saveLab()
+document.addEventListener('change',saveLab)
+document.addEventListener('click',e=>{if(e.target.closest('button'))saveLab()})
 let last=0
 function loop(t){if(playing){mix.update(Math.min(.055,(t-last)/1000));dirty=true}last=t;if(dirty){renderer.render(scene,camera);dirty=false}requestAnimationFrame(loop)}requestAnimationFrame(loop)
 </script></html>

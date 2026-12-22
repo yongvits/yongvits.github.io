@@ -1,3 +1,4 @@
+import {historyTaps} from './gestures591.js?v=59.1';
 import {ends,percent} from './limbs57.js?v=57.0';
 import wardrobeCards from './outfits58.js?v=58.0';
 import {listen} from './pick56.js?v=56.2';
@@ -30,7 +31,7 @@ import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
 import tiles from './tiles.js?v=wing11';
 import {readProject} from './project.js?v=59.0';
-import {editor} from './ink.js?v=59.0';
+import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {gaits} from './gait.js?v=52.15';
 import {autoRig,poses,motions,sportMotions} from './rig.js?v=56.2';
@@ -821,7 +822,7 @@ function start(){
       }
       const hint=document.createElement('p');hint.textContent='Mix sliders on your current face. Base Face resets only these sliders. Talk cycles through vowels.';box.append(hint);
     }
-    if(panels[active][0]==='Face Draw')return editor(area,state,()=>{rebuild(mixer.time);record()});
+    if(panels[active][0]==='Face Draw')return editor(area,state,()=>{rebuild(mixer.time);record()},{step:stepHistory,can:d=>!!timeline[cursor+d]});
     if(panels[active][0]==='Skin details'){
       const clear=button('Clear skin details',area,()=>{
         state.freckles='off';
@@ -1433,10 +1434,17 @@ function start(){
       pose:pose.value,motion:motion.value,rig:rigSettings(),light:+angle.value});
     return {json,art:teeArt?.data,front:print?.data,rear:backPrint?.data,playing,title:titleField.value};
   }
+  const touching=historyTaps((delta,restore)=>{
+    if(playTestOpen||videoRecorder.busy()||motionRecorder.busy())return;
+    if(timeline[cursor+delta])stepHistory(delta);
+    else if(restore)stepHistory(0);
+  });
   function historyUI(){
     back.disabled=cursor<1;next.disabled=cursor>=timeline.length-1;
+    for(const b of byId('panel').querySelectorAll('[data-history]'))b.disabled=b.dataset.history==='undo'?back.disabled:next.disabled;
   }
   function record(){
+    if(touching()&&cursor>=0)return;
     const item=snapshot(),old=timeline[cursor];
     if(old&&old.json===item.json&&old.art===item.art&&old.front===item.front&&old.rear===item.rear){
       old.playing=playing;old.title=titleField.value;return;
@@ -1454,6 +1462,7 @@ function start(){
     if(drag||pick)return;
     const item=timeline[cursor+delta];if(!item)return;
     if(pending){cancelAnimationFrame(pending);pending=0}
+    const tools=byId('panel').querySelector('canvas')?.readTools?.();
     const data=JSON.parse(item.json);
     const feature=byId('panel').querySelector('select[aria-label="Feature"]')?.value;
     const eyeSide=byId('panel').querySelector('select[aria-label="Edit eye"]')?.value;
@@ -1473,6 +1482,7 @@ function start(){
         select.value=feature;select.onchange();
         const eye=byId('panel').querySelector('select[aria-label="Edit eye"]');
         if(eye&&eyeSide&&!eye.hidden){eye.value=eyeSide;eye.onchange()}
+        if(tools)byId('panel').querySelector('canvas')?.restoreTools?.(tools);
       }
     }
   }
@@ -1485,7 +1495,8 @@ function start(){
   for(const type of ['click','change','lostpointercapture']){
     document.addEventListener(type,e=>{
       if(e.target===back||e.target===next||drag||pick)return;
-      if(type==='lostpointercapture'&&!e.target.matches('canvas,.ik-point'))return;
+      if(type==='lostpointercapture'&&(e.target.cancelInk||!e.target.matches('canvas,.ik-point')))return;
+      if(e.target.closest('[data-history]'))return;
       record();
     });
   }
@@ -1537,7 +1548,7 @@ function start(){
     if(remaining.length!==library.length&&!confirm('Replace pose “'+name+'”?'))return;
     if(storePoses([p,...remaining])){poseName.value='';poseMsg.textContent='Saved '+name}
   };
-  listen(canvas,()=>!mode&&!drag&&!pick&&!playTestOpen&&!photo.open&&!videoRecorder.busy()&&!motionRecorder.busy()&&model&&
+  listen(canvas,()=>!touching()&&!mode&&!drag&&!pick&&!playTestOpen&&!photo.open&&!videoRecorder.busy()&&!motionRecorder.busy()&&model&&
     {model,camera:hairView()?portrait:camera,state},key=>{
     let name=panels.find(([, ,fields])=>fields.some(f=>f.key===key))?.[0]||'Clothing';
     if(key==='texture')name='Face Draw';
