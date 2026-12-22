@@ -4,7 +4,7 @@ import {lashNames} from './lashes.js';
 import {styles} from './beard.js?v=53.0';
 import {labels,colors} from './wardrobe.js?v=32';
 import {faceNames} from './faces.js?v=53.0';
-import {eyeNames,noseNames} from './features.js?v=54.0';
+import {eyeNames,noseNames} from './features.js?v=63.0';
 import {controls} from './blend.js?v=54.0';
 import {hairNames} from './hairstyles.js?v=53.0';
 import {browNames} from './brows.js';
@@ -32,7 +32,7 @@ export const panels=[
  ['Brows & mouth','⌣',[
  palette('browColor','Brow color',colors),palette('lipColor','Lip color',colors),pick('brows','Brow shape',browNames),
  range('browSize','Brow size'),range('browAngle','Brow rotation'),range('browX','Brow horizontal position'),range('browGap','Brow spacing'),range('browY','Brow height'),
- pick('mouth','Mouth shape',{smile:'Smile',neutral:'Neutral',pout:'Pout',open:'Open',gasp:'Gasp',cat:'Cat smile',grin:'Toothy grin',wavy:'Wavy'}),
+ pick('mouth','Mouth shape',{jetKick:'Kick',jetDash:'Dash',jetTilt:'Tilt',hillDawn:'Dawn',hillCalm:'Quiet',hillWish:'Wish',smile:'Smile',neutral:'Neutral',pout:'Pout',open:'Open',gasp:'Gasp',cat:'Cat smile',grin:'Toothy grin',wavy:'Wavy'}),
  range('mouthY','Mouth height'),range('mouthWidth','Mouth width')]],
  ['Expressions','☺',[
  ...Object.entries(controls).map(([key,label])=>range(key,label)) ]],

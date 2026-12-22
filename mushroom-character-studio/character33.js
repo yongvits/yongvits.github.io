@@ -1,4 +1,4 @@
-import {styled,wheels} from './street60.js?v=61.0';
+import {styled,wheels} from './street60.js?v=63.0';
 import {originalFoot} from './foot58.js?v=58.0';
 import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
 import {refineArm} from './bend56.js?v=56.0';
@@ -18,7 +18,7 @@ import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=54.0';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=63.0';
 import {addHaircut,fringe} from './hairstyles.js?v=53.0';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=55.0';
@@ -522,15 +522,17 @@ export function character(state) {
     }
   }else{
     const curves={
+      jetKick:[.003,-.014,-.011,.007,.076],jetDash:[.043,.008,0,-.004,-.004],jetTilt:[-.018,-.004,.009,.015,.048],
+      hillDawn:[.036,.009,-.002,.007,.032],hillCalm:[.001,.003,.004,.003,.001],hillWish:[-.012,.006,.012,.005,-.012],
       smile:[.046,.01,0,.01,.046],pout:[-.044,-.01,0,-.01,-.044],
       neutral:[0,0,0,0,0],cat:[.042,-.014,.023,-.014,.042],
       wavy:[-.018,.017,-.013,.017,-.018]
     };
     const points=curves[state.mouth].map((offset,i)=>{
-      const x=(i/2-1)*mw,y=mouthY+offset;
+      const x=(i/2-1)*mw*(state.mouth.startsWith('hill')?.67:1),y=mouthY+offset;
       return [x,y,faceDepth(x,y)+.009];
     });
-    const lipLine=stroke(skull,'Mouth',lip,points,.015);
+    const lipLine=stroke(skull,'Mouth',lip,points,state.mouth.startsWith('hill')?.010:.015);
     lipLine.userData.roundLip=true;
   }
   mouthRig(skull,firstLip,faceDepth,mw,mouthY,dark);

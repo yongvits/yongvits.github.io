@@ -25,7 +25,16 @@ export const gardenEyes={
   hush:['Hush',.089,.021,.021,.26,0,0],
   sunny:['Sunny',.163,.018,.017,.46,0,.116]
 };
+export const cinemaEyes={
+ jetFlash:['Flash',.193,.071,.059,.82,.27,-.029],
+ jetRush:['Rush',.177,.036,.092,.68,.18,.008],
+ jetRazor:['Razor',.201,.042,.037,.92,.19,-.018],
+ hillFern:['Fern',.143,.116,.094,.59,.045,.02],
+ hillRain:['Rain',.128,.093,.085,.5,-.13,.01],
+ hillStar:['Starlight',.144,.142,.108,.53,.09,.04]
+};
 export const meadowEyes={
+ ...cinemaEyes,
   ...gardenEyes,
   cocoa:['Cocoa bead',.088,.125,.125,.46,0,0],
   puddle:['Puddle',.139,.139,.134,.50,0,0],
@@ -41,7 +50,7 @@ export const meadowEyes={
   bliss:['Bliss',.131,.021,.021,.46,0,-.057]
 };
 export const eyeNames={...Object.fromEntries(Object.entries(meadowEyes).map(([k,v])=>[k,v[0]])),pieTall:'Pie cut',pieWide:'Toon wide',pieSleep:'Drowsy',pieBean:'Ink bean',pieLash:'Dolly',pieSide:'Peek',almond:'Almond',round:'Round',sleepy:'Sleepy',up:'Upswept',down:'Downturned',closed:'Smiling',dot:'Dot',lashes:'Outer lashes',heavy:'Bold liner',doe:'Doe',narrow:'Narrow',half:'Half moon',gentle:'Gentle',lined:'Creased',lower:'Lower liner',calm:'Calm',spark:'Sparkle',oval:'Tall oval',smileLash:'Smiling lashes',flat:'Flat lid',star:'Star sparkle',heart:'Heart sparkle',glance:'Side glance',kitten:'Kitten liner',spiral:'Spirals'};
-export const noseNames={button:'Button',flat:'Wide',long:'Long bridge',up:'Upturned',petite:'Petite curve',dots:'Twin dots',angle:'Angled bridge',round:'Rounded U',arch:'Upper arch',softV:'Soft V',short:'Short bridge',wing:'Winged',bead:'Round bead',pebble:'Oval pebble',triangle:'Soft triangle'};
+export const noseNames={jetBolt:'Bolt',jetSlash:'Slash',jetTip:'Point',hillSeed:'Seed',hillBreeze:'Breeze',hillPetal:'Petal',button:'Button',flat:'Wide',long:'Long bridge',up:'Upturned',petite:'Petite curve',dots:'Twin dots',angle:'Angled bridge',round:'Rounded U',arch:'Upper arch',softV:'Soft V',short:'Short bridge',wing:'Winged',bead:'Round bead',pebble:'Oval pebble',triangle:'Soft triangle'};
 const ellipse=t=>Math.sqrt(Math.max(0,1-t*t));
 
 // Build narrow strips directly on the curved head. Texture-free surfaces also export as GLB.
@@ -129,18 +138,19 @@ export function drawEye(head,s,side,depth,ink,white,iris){
   const smiling=['giggle','bliss','dream','merry','hush','sunny'].includes(type);
   const pupilScale=.45+.011*(s.pupilSize??50);
   const shineX=((s.shineX??50)-50)*.005,shineY=((s.shineY??50)-50)*.005;
-  const solid=cute&&!['puddle','daisy','nap','moonlet','soda','melon','pansy','mist','scout','velvet','sunrise','taffy','minty'].includes(type);
+  const solid=cute&&!cinemaEyes[type]&&!['puddle','daisy','nap','moonlet','soda','melon','pansy','mist','scout','velvet','sunrise','taffy','minty'].includes(type);
   if(cute){
     const band=(name,mat,width,lower,upper,z)=>strip(head,name,mat,project,t=>{
       const x=width*(2*t-1);
       return [[x,lower(x)],[x,upper(x)]];
     },z,44);
     band('Upper contour',ink,w,lo,hi,.005);
+    if(cinemaEyes[type])line('Upper lid',t=>{const x=w*(t*1.98-.98);return [x,hi(x)]},type.startsWith('jet')?.012:.008);
     if(!smiling){
       const inset=(name,mat,f,g,z)=>band(name,mat,w*f,
         x=>curve(x)-bottom*g*contour(x/f),x=>curve(x)+top*g*contour(x/f),z);
       if(!solid)inset('Eye white',white,.925,.89,.007);
-      const rx=solid?.90:({moonlet:.52,scout:.48,soda:.79,melon:.56,minty:.47,taffy:.44}[type]??.72),ry=solid?.94:.89;
+      const rx=solid?.90:({jetFlash:.37,jetRush:.43,jetRazor:.32,hillFern:.56,hillRain:.51,hillStar:.66,moonlet:.52,scout:.48,soda:.79,melon:.56,minty:.47,taffy:.44}[type]??.72),ry=solid?.94:.89;
       inset('Iris',iris,rx,ry,.009);
       const size={slit:.39,round:.74,wide:.88}[s.pupil]??.74;
       inset('Pupil',ink,rx*Math.min(.99,size*pupilScale),ry*Math.min(.98,(type==='honey'?.68:.83)*Math.sqrt(pupilScale)),.011);
@@ -154,7 +164,7 @@ export function drawEye(head,s,side,depth,ink,white,iris){
       if(!['nap','melon','mist','rice'].includes(type)){
         const r=Math.min(w,top)*(type==='pebble'?.18:type==='puddle'?.25:.21);
         gleam('Glint',side*w*(shineX-.23),top*(.37+shineY),r*(type==='twinkle'?1.56:1));
-        if(['puddle','daisy','honey','cocoa','plum','soda','pansy','velvet','dew','butter'].includes(type))gleam('Second glint',side*w*.21,-bottom*.23,r*.47);
+        if(['hillStar','puddle','daisy','honey','cocoa','plum','soda','pansy','velvet','dew','butter'].includes(type))gleam('Second glint',side*w*.21,-bottom*.23,r*.47);
       }
     }
     if(['daisy','bliss','pansy','velvet','dream','sunny'].includes(type))for(const f of [.62,.87])lash(w*f,hi(w*f)-.004);
@@ -237,6 +247,13 @@ export function drawEye(head,s,side,depth,ink,white,iris){
 
 }
 const noses={
+ jetBolt:[[.017,.09],[-.044,.006],[.008,.002],[-.019,-.052]],
+ jetSlash:[[-.053,-.029],[.008,-.001],[.044,.065]],
+ jetTip:[[.009,.083],[-.068,-.016],[.027,-.031]],
+ hillSeed:[[-.021,-.012],[0,-.018],[.015,-.01]],
+ hillBreeze:[[.014,.041],[-.018,-.005],[-.002,-.027]],
+ hillPetal:[[-.044,-.009],[-.006,.01],[.028,-.006]],
+
  button:[[-.082,.014],[-.075,-.010],[-.042,-.033],[0,-.041],[.045,-.033],[.079,-.010],[.082,.014]],
  flat:[[-.124,.004],[-.107,-.027],[-.063,-.038],[0,-.026],[.063,-.038],[.107,-.027],[.124,.004]],
  long:[[.006,.145],[.003,.084],[-.018,.022],[-.054,-.033],[-.031,-.053],[.052,-.048]],
@@ -262,7 +279,7 @@ export function drawNose(head,s,depth,ink){
       else strip(head,'Nostril',ink,project,t=>{const k=t*2-1,x=side*.046+.017*k;
         return [[x,-.015-.014*ellipse(k)],[x,-.015+.014*ellipse(k)]];},.007);
     }
-  }else curve(noses[s.noseType],.012);
+  }else curve(noses[s.noseType],s.noseType.startsWith('hill')?.009:.012);
 }
 // A low continuous relief provides a natural profile without overlapping nose meshes.
 export function noseRelief(x,y,s){
@@ -270,5 +287,5 @@ export function noseRelief(x,y,s){
   if(['bead','pebble','triangle'].includes(s.noseType))return 0;
   const scale=.76+s.nose*.005,dx=x/scale,dy=(y-1.312-(s.noseY-50)*.0018)/scale;
   const w=s.noseType==='flat'?.13:.095,h=s.noseType==='long'?.155:.105;
-  return scale*(s.noseType==='dots'||s.noseType==='petite'?.041:.077)*Math.exp(-((dx/w)**2)-((dy/h)**2));
+  return scale*(s.noseType.startsWith('hill')||s.noseType==='dots'||s.noseType==='petite'?.041:.077)*Math.exp(-((dx/w)**2)-((dy/h)**2));
 }

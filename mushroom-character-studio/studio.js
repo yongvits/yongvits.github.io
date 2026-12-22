@@ -1,11 +1,13 @@
-import {styled,shade} from './street60.js?v=61.0';
+import {styled,shade} from './street60.js?v=63.0';
 import {historyTaps} from './gestures591.js?v=59.1';
 import {ends,percent} from './limbs57.js?v=57.0';
 import wardrobeCards from './outfits58.js?v=58.0';
 import {listen} from './pick56.js?v=56.2';
 import {library as library55,looks55,preset55,loose} from './hair-studio.js?v=56.0';
 import hairCards from './hair-cards55.js?v=55.0';
-import {eyeNames,gardenEyes,meadowEyes} from './features.js?v=54.0';
+import cards63 from './cards63.js?v=63.0';
+import {portraits} from './faces63.js?v=63.0';
+import {eyeNames,gardenEyes,meadowEyes,cinemaEyes} from './features.js?v=63.0';
 import {reactions} from './blend.js?v=55.0';
 import eyeCards from './meadow-cards.js?v=54.0';
 import skate62 from './skate62.js?v=62.0';
@@ -32,7 +34,7 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=60.0';
+import {readProject} from './project.js?v=63.0';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {gaits} from './gait.js?v=52.15';
@@ -41,11 +43,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=61.0';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=61.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=63.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=53.0';
-import {panels} from './options.js?v=57.0';
+import {panels} from './options.js?v=63.0';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -329,9 +331,11 @@ function start(){
   const streetDefaults={look60:'mint',tall60:true,edge60:35,rim60:'#61ffe6',shadow60:'#67508c'};
   function syncStreet(){
     byId('toon').setAttribute('aria-pressed',!!state.toon);
-    byId('classic60').setAttribute('aria-pressed',!state.toon);
+    byId('classic60').setAttribute('aria-pressed',!state.toon&&!state.storybook);
+    byId('story63').setAttribute('aria-pressed',!!state.storybook);
+    portraits.forEach(([,eye,nose,mouth],i)=>byId('faces63').querySelectorAll('button')[i].setAttribute('aria-pressed',state.eyeShape===eye&&!state.eyeL&&!state.eyeR&&state.noseType===nose&&state.mouth===mouth));
     byId('tune60').hidden=!state.toon;
-    byId('streetTitle').textContent=state.toon?'Street Toon':'Classic';
+    byId('streetTitle').textContent=state.storybook?'Storybook':state.toon?'Street Toon':'Classic';
     shoePanel?.sync(state.footwear,state.shoeColor,!!state.skates60);
     for(const key in streetDefaults){
       const el=byId(key);
@@ -345,8 +349,23 @@ function start(){
     closeUp=shoeClose=false;setView(playGlide?.57:orbit.getAzimuthalAngle());
     rebuild();record();
   }
-  byId('toon').onclick=()=>{if(!state.toon)streetChange({...streetDefaults,...state,toon:true})};
-  byId('classic60').onclick=()=>{if(state.toon)streetChange({toon:false})};
+  byId('toon').onclick=()=>{if(!state.toon)streetChange({...streetDefaults,...state,toon:true,storybook:false})};
+  byId('classic60').onclick=()=>{if(state.toon||state.storybook)streetChange({toon:false,storybook:false})};
+  byId('story63').onclick=()=>{if(!state.storybook)streetChange({storybook:true,toon:false})};
+  function portrait63(i){
+    const [,eye,nose,mouth,iris]=portraits[i];
+    eyeSide='Both';eyeGroup='Cinema';
+    for(const [key,value] of Object.entries({eyeShape:eye,noseType:nose,mouth,iris}))editFeature(key,value);
+    state.storybook=i>=3;state.toon=!state.storybook;
+    if(state.toon){state.look60??='current';state.tall60??=false}
+    closeUp=true;shoeClose=false;setView(0);controls();updateModel();record();
+  }
+  portraits.forEach(([label],i)=>{
+    const box=byId('faces63');
+    if(i%3===0){const section=document.createElement('strong');section.textContent=i?'Storybook · Faces':'Street Toon · Faces';box.append(section)}
+    const tile=button(label,box,()=>portrait63(i)),img=new Image(180,130);
+    img.alt='';img.src=cards63[label];tile.prepend(img);
+  });
   byId('openShoes61').onclick=()=>{byId('style61').open=false;selectPanel(panels.findIndex(p=>p[0]==='Footwear'))};
   byId('sun61').oninput=e=>{angle.value=e.target.value;draw()};
   byId('glide60').onclick=()=>streetChange({skates60:true},true);
@@ -831,7 +850,7 @@ function start(){
     line.append(auto,' Natural gaze');fine.append(line);
     button('Reset details',fine,()=>{Object.assign(state,{pupilSize:50,shineX:50,shineY:50,naturalEyes:true});controls();updateModel();record()});
     const note=document.createElement('small');note.textContent='Details apply to both eyes where visible.';fine.append(note);
-    bar(['Garden','Meadow','Classic','All'],eyeGroup,v=>eyeGroup=v);
+    bar(['Garden','Meadow','Cinema','Classic','All'],eyeGroup,v=>eyeGroup=v);
     area.append(box);
   }
   function controls(){
@@ -1103,7 +1122,7 @@ function start(){
         }
         const visible=key==='hair'?(hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.revival,...hairGroups.studio34,...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
         for(const [value,name] of Object.entries(visible)){
-          if(key==='eyeShape'&&eyeGroup!=='All'&&eyeGroup!==(gardenEyes[value]?'Garden':meadowEyes[value]?'Meadow':'Classic'))continue;
+          if(key==='eyeShape'&&eyeGroup!=='All'&&eyeGroup!==(cinemaEyes[value]?'Cinema':gardenEyes[value]?'Garden':meadowEyes[value]?'Meadow':'Classic'))continue;
           if(key==='outfit'&&theme!=='All'&&!(value in themes[theme]))continue;
           const b=button(kind==='color'?'':key==='hair'?cuts[value]||name:name,row,()=>{
             if(key==='outfit'){
@@ -1150,7 +1169,8 @@ function start(){
             const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.width=144;img.height=104;if(['hat','bag'].includes(key)&&value!=='none'){
               img.style.background='radial-gradient(ellipse,#fffdf6,#eee8dc)';
               gearTile(img,key,value,state);
-            }else if(key==='eyeShape'&&eyeCards[value])img.src=eyeCards[value];
+            }else if(['mouth','noseType','eyeShape'].includes(key)&&cards63[value])img.src=cards63[value];
+            else if(key==='eyeShape'&&eyeCards[value])img.src=eyeCards[value];
             else if(key==='face')lab.faceTile(img,value);
             else if(key==='build'){
               img.width=180;img.height=130;
@@ -1614,7 +1634,7 @@ function start(){
     }
     if(name==='Hair'){hairTab=state.hairMix?'looks':'classic';hairFilter='all';key=''}
     if(name==='Eyes'&&key==='eyeShape'){
-      eyeGroup=gardenEyes[selectedEye()]?'Garden':meadowEyes[selectedEye()]?'Meadow':'Classic';
+      eyeGroup=cinemaEyes[selectedEye()]?'Cinema':gardenEyes[selectedEye()]?'Garden':meadowEyes[selectedEye()]?'Meadow':'Classic';
       key='';
     }
     if(name==='Footwear'||name==='Face')key='';
@@ -1634,6 +1654,8 @@ function start(){
 
   });
   setView(.13);refresh();record();
+  const portraitIndex=portraits.findIndex(([name])=>name===new URLSearchParams(location.search).get('face'));
+  if(portraitIndex>=0){byId('style61').open=true;portrait63(portraitIndex)}
   if(new URLSearchParams(location.search).has('street')){byId('style61').open=true;streetChange({...streetDefaults,toon:true,skates60:true},true)}
   if(new URLSearchParams(location.search).has('skates')){
     state.skates60=true;rebuild();record();byId('openShoes61').click()

@@ -40,15 +40,27 @@ export function wheels(body,x,start){
  }
 }
 export function shade(root,s){
- if(!s.toon)return;
+ if(!s.toon&&!s.storybook)return;
  const seen=new Set();
  root.traverse(o=>{
   const m=o.material;
   if(!m?.isMeshStandardMaterial||seen.has(m))return;
   seen.add(m);
-  m.userData.street=s.toon;
-  m.customProgramCacheKey=()=>'street60';
+  m.userData.street=true;
+  m.customProgramCacheKey=()=>s.storybook?'storybook63':'street60';
   m.onBeforeCompile=shader=>{
+   if(s.storybook){
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+     float sun63=dot(normal,normalize(directionalLights[0].direction));
+     float edge63=abs(dot(normal,normalize(vViewPosition)));
+     vec3 paper63=mix(vec3(.61,.54,.57),vec3(1.04,1.,.86),smoothstep(-.08,.085,sun63));
+     vec3 paint63=diffuseColor.rgb*paper63;
+     outgoingLight=mix(paint63,outgoingLight,.18)+vec3(.027,.019,.011);
+     outgoingLight+=vec3(.078,.058,.029)*smoothstep(.57,.95,sun63);
+     outgoingLight=mix(vec3(.091,.054,.044),outgoingLight,smoothstep(.025,.079,edge63));
+     #include <opaque_fragment>`);
+    return;
+   }
    Object.assign(shader.uniforms,{streetEdge:{value:(s.edge60??35)*.003},streetRim:{value:new T.Color(s.rim60||'#61ffe6')},streetShade:{value:new T.Color(s.shadow60||'#67508c')}});
    shader.fragmentShader='uniform float streetEdge; uniform vec3 streetRim,streetShade;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     float facing60=abs(dot(normal,normalize(vViewPosition)));
