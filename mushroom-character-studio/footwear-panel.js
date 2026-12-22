@@ -1,8 +1,9 @@
+import skateCards from './skateCards61.js?v=61.0';
 import cards58 from './outfits58.js?v=58.0';
 import {shoeCardOrder} from './shoe-card-order.js';
 const cardIndex=new Map(shoeCardOrder.map((id,index)=>[id,index]));
 
-export function footwearPanel(host,{names,groups,groupFor,colors,button,onSelect,onColor}){
+export function footwearPanel(host,{names,groups,groupFor,colors,button,onMode,onSelect,onColor}){
  const root=document.createElement('section');
  root.className='footwear-panel';
  root.setAttribute('aria-label','Footwear options');
@@ -69,11 +70,22 @@ export function footwearPanel(host,{names,groups,groupFor,colors,button,onSelect
  button('Reset color',swatches,()=>onColor(undefined)).className='reset shoe-reset';
  const styling=document.createElement('div');styling.id='grove-options';
  options.append(summary,label,swatches,styling);
- root.append(header,options,filters,mobile,grid);
+ const modes=document.createElement('div');modes.className='shoeModes61';
+ const shoes=button('Shoes',modes,()=>onMode(false)),skates=button('Inline Skates',modes,()=>onMode(true));
+ const normal=new Map([...cards].map(([id,c])=>[id,c.firstElementChild.style.cssText]));
+ let shown;
+ root.append(header,modes,options,filters,mobile,grid);
  host.append(root);
  return {
   root,
-  sync(id,color){
+  sync(id,color,rolling=false){
+   if(shown!==rolling){
+    shown=rolling;shoes.setAttribute('aria-pressed',!rolling);skates.setAttribute('aria-pressed',rolling);
+    for(const [key,c] of cards){
+     c.firstElementChild.style.cssText=rolling?'background:#edf1e9 center / contain no-repeat url('+skateCards[key]+')':normal.get(key);
+     c.setAttribute('aria-label',names[key]+(rolling?' inline skates':''));
+    }
+   }
    if(selected.textContent!==names[id])selected.textContent=names[id]??'';
    for(const [value,card] of cards)card.setAttribute('aria-pressed',value===id);
    picker.value=color||'#423a48';

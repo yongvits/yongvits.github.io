@@ -1,4 +1,4 @@
-import {styled,shade} from './street60.js?v=60.0';
+import {styled,shade} from './street60.js?v=61.0';
 import {historyTaps} from './gestures591.js?v=59.1';
 import {ends,percent} from './limbs57.js?v=57.0';
 import wardrobeCards from './outfits58.js?v=58.0';
@@ -14,7 +14,7 @@ import {mixName} from './choreo.js?v=53.2';
 import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
-import {footwearPanel} from './footwear-panel.js?v=58.0';
+import {footwearPanel} from './footwear-panel.js?v=61.0';
 import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
@@ -37,10 +37,10 @@ import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardr
 import {gaits} from './gait.js?v=52.15';
 import {autoRig,poses,motions,sportMotions} from './rig.js?v=60.0';
 import * as T from 'three';
-import {SoftwareRenderer} from './software-renderer.js?v=28.1';
+import {SoftwareRenderer} from './software-renderer.js?v=61.0';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=60.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=61.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=53.0';
@@ -316,11 +316,13 @@ function start(){
   pose.onchange=()=>{motion.value='';closeUp=shoeClose=false;if(custom()){toggleIK(true);return}setView(0);animate(false);};
   motion.onchange=()=>{closeUp=false;setView(orbit.getAzimuthalAngle());animate(Boolean(motion.value));};
   play.onclick=()=>playback(!playing);
-  const streetDefaults={look60:'mint',tall60:true,skates60:true,edge60:35,rim60:'#61ffe6',shadow60:'#67508c'};
+  const streetDefaults={look60:'mint',tall60:true,edge60:35,rim60:'#61ffe6',shadow60:'#67508c'};
   function syncStreet(){
     byId('toon').setAttribute('aria-pressed',!!state.toon);
     byId('classic60').setAttribute('aria-pressed',!state.toon);
     byId('tune60').hidden=!state.toon;
+    byId('streetTitle').textContent=state.toon?'Street Toon':'Classic';
+    shoePanel?.sync(state.footwear,state.shoeColor,!!state.skates60);
     for(const key in streetDefaults){
       const el=byId(key);
       el[el.type==='checkbox'?'checked':'value']=state[key]??streetDefaults[key];
@@ -335,6 +337,8 @@ function start(){
   }
   byId('toon').onclick=()=>{if(!state.toon)streetChange({...streetDefaults,...state,toon:true})};
   byId('classic60').onclick=()=>{if(state.toon)streetChange({toon:false})};
+  byId('openShoes61').onclick=()=>{byId('style61').open=false;selectPanel(panels.findIndex(p=>p[0]==='Footwear'))};
+  byId('sun61').oninput=e=>{angle.value=e.target.value;draw()};
   byId('glide60').onclick=()=>streetChange({skates60:true},true);
   for(const key in streetDefaults){
     const el=byId(key);
@@ -354,6 +358,8 @@ function start(){
     const a=Number(angle.value)*Math.PI/180;
 
     renderer.angle=a;
+    byId('sun61').value=angle.value;
+    byId('deg61').textContent=angle.value+'°';
 
     const labMode=hairView();
     if(labMode){
@@ -694,10 +700,14 @@ function start(){
         names:fields.find(field=>field.key==='footwear').values,
         colors:fields.find(field=>field.key==='shoeColor').values,
         groups:footwearGroups,groupFor:footwearGroup,button,
+        onMode(enabled){
+          if(!!state.skates60===enabled)return;
+          state.skates60=enabled;updateModel();record();
+        },
         onColor(color){
           if(color===state.shoeColor)return;
           if(color)editFeature('shoeColor',color);else delete state.shoeColor;
-          shoePanel.sync(state.footwear,state.shoeColor);
+          shoePanel.sync(state.footwear,state.shoeColor,!!state.skates60);
           updateModel();record();
         },
         onSelect(value){
@@ -707,7 +717,7 @@ function start(){
             if(!state.socks||state.socks==='off')state.socks='crew';
           }
           editFeature('footwear',value);
-          shoePanel.sync(value,state.shoeColor);
+          shoePanel.sync(value,state.shoeColor,!!state.skates60);
           updateGrove(area);
           updateModel();record();
         }
@@ -715,7 +725,7 @@ function start(){
     }else if(shoePanel.root.parentNode!==area){
       clearGearTiles(area);area.replaceChildren(shoePanel.root);
     }
-    shoePanel.sync(state.footwear,state.shoeColor);
+    shoePanel.sync(state.footwear,state.shoeColor,!!state.skates60);
     updateGrove(area);
   }
   const sculptKeys=['forehead','templeWidth','cheekWidth','chinWidth'];
@@ -1606,7 +1616,10 @@ function start(){
 
   });
   setView(.13);refresh();record();
-  if(new URLSearchParams(location.search).has('street'))streetChange({...streetDefaults,toon:true},true);
+  if(new URLSearchParams(location.search).has('street')){byId('style61').open=true;streetChange({...streetDefaults,toon:true,skates60:true},true)}
+  if(new URLSearchParams(location.search).has('skates')){
+    state.skates60=true;rebuild();record();byId('openShoes61').click()
+  }
   if(new URLSearchParams(location.search).has('draw')){
     selectPanel(panels.findIndex(([label])=>label==='Face Draw'));
     const feature=byId('panel').querySelector('select[aria-label="Feature"]');

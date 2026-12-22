@@ -56,7 +56,7 @@ export class SoftwareRenderer {
           if(z>=depth[pixel]||z< -1||z>1)continue;
           depth[pixel]=z;
           const shade=u*v[a+3]+s*v[b+3]+q*v[c+3];
-          const light=255*(!mesh.material.isMeshToonMaterial?shade:shade<.77?.63:shade<.94&&this.style!=='Classic 80s'?.83:1.07),j=pixel*4;
+          const light=255*(!(mesh.material.userData.street||mesh.material.isMeshToonMaterial)?shade:shade<.77?.63:shade<.94&&this.style!=='Classic 80s'?.83:1.07),j=pixel*4;
           if(tex){
             const tx=Math.min(tex.width-1,Math.max(0,Math.floor((u*uv[a/2]+s*uv[b/2]+q*uv[c/2])*tex.width)));
             const ty=Math.min(tex.height-1,Math.max(0,Math.floor((u*uv[a/2+1]+s*uv[b/2+1]+q*uv[c/2+1])*tex.height)));

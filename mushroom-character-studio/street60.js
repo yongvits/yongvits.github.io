@@ -12,16 +12,23 @@ export function styled(s){
   const [outfit,shirt,pants,accent]=looks[s.look60];
   Object.assign(v,{outfit,shirt,pants,accent,bottom:'full',bottomColor:pants,outer:'off',fabric:'plain',socks:'off'});
  }
- if(s.skates60)Object.assign(v,{footwear:'classic',shoeColor:'#231f36'});
+
  return v;
 }
-export function wheels(body,x,k){
- const boot=body.children.at(-1),joint=x>0?'Foot_L':'Foot_R';
- boot.position.y+=.077*k/body.scale.y;
+export function wheels(body,x,start){
+ const parts=body.children.slice(start),joint=x>0?'Foot_L':'Foot_R';
+ const box=new T.Box3();
+ for(const m of parts){
+  m.updateMatrix();m.geometry.computeBoundingBox();
+  box.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrix));
+ }
+ const k=(box.max.z-box.min.z)*body.scale.z/.348;
+ const center=(box.max.z+box.min.z)/2;
+ for(const m of parts)m.position.y+=.077*k/body.scale.y-box.min.y;
  const add=(geo,color,y,z)=>{
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.68}));
   m.name='Inline';m.userData.joint=joint;
-  m.position.set(x,y*k/body.scale.y,z*k/body.scale.z);
+  m.position.set(x,y*k/body.scale.y,center+(z-.046)*k/body.scale.z);
   m.scale.set(k/body.scale.x,k/body.scale.y,k/body.scale.z);body.add(m);
  };
  add(new T.BoxGeometry(.075,.052,.326),'#27203a',.068,.046);
@@ -39,17 +46,19 @@ export function shade(root,s){
   const m=o.material;
   if(!m?.isMeshStandardMaterial||seen.has(m))return;
   seen.add(m);
+  m.userData.street=s.toon;
   m.customProgramCacheKey=()=>'street60';
   m.onBeforeCompile=shader=>{
    Object.assign(shader.uniforms,{streetEdge:{value:(s.edge60??35)*.003},streetRim:{value:new T.Color(s.rim60||'#61ffe6')},streetShade:{value:new T.Color(s.shadow60||'#67508c')}});
    shader.fragmentShader='uniform float streetEdge; uniform vec3 streetRim,streetShade;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
     float facing60=abs(dot(normal,normalize(vViewPosition)));
-    float lit60=dot(normal,normalize(vec3(-.48,.76,.53)));
+    vec3 key60=normalize(directionalLights[0].direction);
+    float lit60=dot(normal,key60);
     vec3 base60=diffuseColor.rgb;
     vec3 tone60=mix(.32+.64*streetShade,vec3(.88),smoothstep(.08,.115,lit60));
     tone60+=.26*smoothstep(.66,.70,lit60);
     outgoingLight=base60*tone60+outgoingLight*.12;
-    float rim60=(1.-smoothstep(streetEdge+.07,streetEdge+.28,facing60))*smoothstep(-.2,.45,normal.x+.45*normal.y);
+    float rim60=(1.-smoothstep(streetEdge+.07,streetEdge+.28,facing60))*smoothstep(-.2,.45,dot(normal,directionalLights[1].direction)+.38);
     outgoingLight+=streetRim*rim60*.96;
     if(streetEdge>0.)outgoingLight=mix(vec3(.009,.006,.023),outgoingLight,smoothstep(streetEdge,streetEdge+.035,facing60));
     #include <opaque_fragment>`);
