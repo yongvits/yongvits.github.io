@@ -8,6 +8,7 @@ import hairCards from './hair-cards55.js?v=55.0';
 import {eyeNames,gardenEyes,meadowEyes} from './features.js?v=54.0';
 import {reactions} from './blend.js?v=55.0';
 import eyeCards from './meadow-cards.js?v=54.0';
+import skate62 from './skate62.js?v=62.0';
 import previews53 from './preview53.js?v=53.2';
 import {musicPanel} from './music.js?v=53.2';
 import {mixName} from './choreo.js?v=53.2';
@@ -194,8 +195,8 @@ function start(){
     const t=mixer.existingAction(clip)?.time||0;
     const beat=t*128/clip.duration,i=Math.min(7,Math.floor(beat/16));
     seek.value=beat;jump.value=i;
-    const label='Part '+(i+1)+' / 8 · '+Math.round(7680/clip.duration)+' BPM';
-    const stamp=clock(t)+' / '+clock(clip.duration);
+    const label='Part '+(i+1)+' / 8 · '+Math.round(7680*mixer.timeScale/clip.duration)+' BPM';
+    const stamp=clock(t/mixer.timeScale)+' / '+clock(clip.duration/mixer.timeScale);
     if(byId('dancePart').textContent!==label)byId('dancePart').textContent=label;
     if(byId('danceTime').textContent!==stamp)byId('danceTime').textContent=stamp;
   }
@@ -233,7 +234,8 @@ function start(){
         }else choose53(name);
         requestAnimationFrame(alignStudioDock);
       });
-      const img=new Image(180,130);img.alt='';img.src=previews53[name];tile.prepend(img);
+      const img=new Image(180,130);img.alt='';img.onerror=()=>{img.onerror=null;img.src=name==='Skate glide'?skate62:previews53.Idle};
+      img.src=name==='Skate glide'?skate62:(previews53[name]||previews53.Idle);tile.prepend(img);
       tile.dataset.clip=name;tile.setAttribute('aria-pressed',name===selected53);
     }
   }
@@ -245,7 +247,7 @@ function start(){
     byId('current53').textContent=name==='Dance'?'Freestyle':name.split(' · ').pop();
     byId('kind53').textContent=motion.value?'Motion · '+category:'Still pose';
     byId('restart53').disabled=!motion.value;
-    byId('adjust53').hidden=motion.value!==danceName&&!gaits[motion.value];
+    byId('adjust53').hidden=!motion.value;
     if(selected53&&selected53!==name&&category&&group53!==category)browse53(category);
     selected53=name;
     for(const tile of grid53.children)tile.setAttribute('aria-pressed',tile.dataset.clip===name);
@@ -289,12 +291,20 @@ function start(){
     const fraction=((mixer.existingAction(clip)?.time||0)/clip.strideTime)%1;
     animate(playing,0,fraction);record()
   }
-  for(const key of ['tempo','stride']){
-    const el=byId(key);
-    el.oninput=()=>byId(key+'Out').textContent=el.value+'%';
-    el.onchange=()=>{state[key]=+el.value;retime()}
+  const speed62=byId('tempo'),song62=byId('song53');
+  function setSpeed62(){
+    const rate=motion.value?Number(speed62.value)/100:1;
+    mixer.timeScale=rate;
+    song62.defaultPlaybackRate=song62.playbackRate=motion.value===mixName?rate:1;
+    byId('tempoOut').textContent=speed62.value+'%';
+    syncDance();
   }
-  byId('gaitReset').onclick=()=>{state.tempo=state.stride=100;retime()};
+  speed62.oninput=()=>{state.tempo=+speed62.value;setSpeed62()};
+  speed62.onchange=()=>{speed62.oninput();record()};
+  byId('speedReset62').onclick=()=>{speed62.value=100;speed62.onchange()};
+  byId('stride').oninput=()=>byId('strideOut').textContent=byId('stride').value+'%';
+  byId('stride').onchange=()=>{state.stride=+byId('stride').value;retime()};
+  byId('gaitReset').onclick=()=>{state.stride=100;retime()};
   function animate(on, time=0,fraction=0){
     syncReactions();sync53();music.render(motion.value);
     const dancing=motion.value===danceName;
@@ -302,14 +312,14 @@ function start(){
     byId('neonPlay').textContent=dancing?'↻ Restart Neon Steps':'▶ Neon Steps · 80s pop';
     byId('gaitTools').hidden=!dancing&&!gaits[motion.value];
     for(const key of ['tempo','stride']){
-      const el=byId(key);el.value=state[key]??100;el.oninput()
+      const el=byId(key);el.value=state[key]??100;if(key==='stride')el.oninput()
     }
     mixer.stopAllAction();mixer.uncacheRoot(model);
     const name=motion.value||pose.value;
     left.disabled=right.disabled=armClearance.disabled=armSpread.disabled=name==='A-pose'||name==='T-pose'||name==='Custom IK';
-    clip=rig.clip(name,{...rigSettings(),mix:state.mix,targets:state.targets,bakeFace:false});
+    clip=rig.clip(name,{...rigSettings(),tempo:100,mix:state.mix,targets:state.targets,bakeFace:false});
     const action=mixer.clipAction(clip);
-    action.play();
+    action.play();setSpeed62();
     action.time=fraction?fraction*clip.strideTime:time;
     if(!time||music.clock()===null)music.locate(action.time);music.mark(action.time,clip.duration);mixer.update(0);playback(on);syncDance();draw();
   }
@@ -1422,7 +1432,15 @@ function start(){
       const names=new Set([selected]);
       for(const [name,checkbox] of exportClips)if(checkbox.checked)names.add(name);
       const options={...rigSettings(),mix:snapshot.mix,targets:snapshot.targets};
-      const animations=Array.from(names,name=>exportRig.clip(name,options));
+      const animations=Array.from(names,name=>{
+        const result=exportRig.clip(name,{...options,tempo:100});
+        if(Object.hasOwn(motions,name)&&options.tempo!==100){
+          const scale=100/options.tempo;
+          for(const track of result.tracks)track.scale(scale);
+          result.duration*=scale;
+        }
+        return result;
+      });
       const data=await new GLTFExporter().parseAsync(copy,{binary:true,animations,trs:true});
       const header=new DataView(data);
       if(header.getUint32(0,true)!==0x46546c67 || header.getUint32(8,true)!==data.byteLength){
@@ -1620,7 +1638,10 @@ function start(){
   if(new URLSearchParams(location.search).has('skates')){
     state.skates60=true;rebuild();record();byId('openShoes61').click()
   }
-  if(new URLSearchParams(location.search).has('draw')){
+  if(new URLSearchParams(location.search).has('glide')){
+    document.querySelector('[data-studio-mode="studioMotion"]').click();
+    state.skates60=true;rebuild();choose53('Skate glide');browse53('Move');
+  }else if(new URLSearchParams(location.search).has('draw')){
     selectPanel(panels.findIndex(([label])=>label==='Face Draw'));
     const feature=byId('panel').querySelector('select[aria-label="Feature"]');
     feature.value='texture';feature.onchange();
