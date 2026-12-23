@@ -20,6 +20,7 @@ export class SoftwareRenderer {
       const matrix=new T.Matrix4().multiplyMatrices(vp,mesh.matrixWorld);
       const normals=new T.Matrix3().getNormalMatrix(mesh.matrixWorld);
       const v=new Float32Array(pos.count*4);
+      const near=this.clipNear?new Uint8Array(pos.count):null;
       const fx=mesh.material.studioParams;
       const facing=fx?new Float32Array(pos.count):null;
       const rim=fx?new Float32Array(pos.count):null;
@@ -34,7 +35,7 @@ export class SoftwareRenderer {
       const paintColor=new T.Color();
       for(let i=0;i<pos.count;i++){
         mesh.getVertexPosition(i,point);
-        
+        if(near){const e=matrix.elements;near[i]=e[3]*point.x+e[7]*point.y+e[11]*point.z+e[15]<=camera.near?1:0;}
         point.applyMatrix4(matrix);
         normal.fromBufferAttribute(norm,i).applyNormalMatrix(normals);
         normal.transformDirection(camera.matrixWorldInverse).applyAxisAngle(axis,.55850536-(this.angle??.55850536));
@@ -54,6 +55,7 @@ export class SoftwareRenderer {
       const color=mesh.material.color.clone().convertLinearToSRGB(),idx=geometry.index.array;
       for(let t=0;t<idx.length;t+=3){
         const a=idx[t]*4,b=idx[t+1]*4,c=idx[t+2]*4;
+        if(near&&(near[a/4]||near[b/4]||near[c/4]))continue;
         const ax=v[a],ay=v[a+1],bx=v[b],by=v[b+1],cx=v[c],cy=v[c+1];
         const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
         if(det>=-.00001)continue;

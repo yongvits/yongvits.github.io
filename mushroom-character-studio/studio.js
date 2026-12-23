@@ -44,7 +44,7 @@ import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardr
 import {gaits} from './gait.js?v=52.15';
 import {autoRig,poses,motions,sportMotions} from './rig.js?v=66.0';
 import * as T from 'three';
-import {SoftwareRenderer} from './software-renderer.js?v=65.0';
+import {SoftwareRenderer} from './software-renderer.js?v=67.0';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
 import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=66.0';
@@ -146,29 +146,48 @@ function start(){
       }finally{exportRig?.skeleton.dispose();if(copy)disposeCharacter(copy)}
     }
   });
-  const playTest=byId('playTest'),playTestStatus=byId('playTestStatus');
+  const playTest=byId('playTest'),playTestStatus=byId('playTestStatus'),playDialog=byId('planetDialog');
+  const worldSelect=playDialog.querySelector('[data-play-world]');
+  let selectedWorld=new URLSearchParams(location.search).has('planet')?'planet':'city',switchWorld=null;
+  worldSelect.value=selectedWorld;
+  worldSelect.addEventListener('change',()=>{
+    selectedWorld=worldSelect.value;
+    if(playDialog.open){switchWorld=selectedWorld;playDialog.close()}
+  });
   playTest.onclick=async()=>{
     if(playTestOpen)return;
     if(videoRecorder.busy()||motionRecorder.busy()){playTestStatus.textContent='Stop recording before opening Play Test.';return}
-    playTestOpen=true;playTest.disabled=true;playTestStatus.textContent='Opening Mushroom Planet…';
+    const city=selectedWorld==='city';
+    playTestOpen=true;playTest.disabled=true;playTestStatus.textContent=city?'Opening Street Toon City…':'Opening Mushroom Planet…';
+    const title=byId('planetTitle'),skate=playDialog.querySelector('[data-play-skate]'),zoom=playDialog.querySelector('[data-play-zoom]'),run=playDialog.querySelector('[data-play-run]');
+    title.textContent=city?'Street Toon City':'Mushroom Planet';
+    playDialog.classList.toggle('city67',city);
+    skate.hidden=!city;zoom.textContent=city?'City view':'Planet view';run.textContent=city?'Boost':'Run';
+    playDialog.querySelector('[data-play-status]').textContent=city?'Explore · Tokens 0/6':'Ready to explore';
+    playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
+    playDialog.querySelector('canvas').setAttribute('aria-label',city?'Street Toon City. Move, skate, jump and grind. Drag or pinch to orbit and zoom.':'Mushroom Planet. Move with WASD or arrows. Drag or pinch to orbit and zoom.');
     try{
-      const {openPlanet}=await import('./planet-play.js?v=52.10orbit');
+      const open=city?(await import('./city-play67.js?v=67.0')).openCity:(await import('./planet-play.js?v=52.10orbit')).openPlanet;
       live.stopCamera();live.stopMic();
-      openPlanet(byId('planetDialog'),{
-        SoftwareRenderer,
-        makeAvatar(){
-          const copy=character(structuredClone(state));
-          return {model:copy,rig:autoRig(copy)};
+      open(playDialog,{
+        SoftwareRenderer,initialSkate:true,
+        makeAvatar(options){
+          const snapshot=structuredClone(state);
+          if(city&&options)snapshot.skates60=options.skate;
+          const copy=character(snapshot),pr=autoRig(copy);
+          if(city)paint64(copy,snapshot);
+          return {model:copy,rig:pr};
         },
         disposeAvatar(copy,pr){pr.skeleton.dispose();disposeCharacter(copy)},
         onClose(){
           playTestOpen=false;playTest.disabled=false;playTestStatus.textContent='';
-          playTest.focus({preventScroll:true});draw();
+          if(switchWorld){selectedWorld=switchWorld;switchWorld=null;requestAnimationFrame(()=>playTest.click())}
+          else{playTest.focus({preventScroll:true});draw()}
         }
       });
       playTestStatus.textContent='';
     }catch(error){
-      if(byId('planetDialog').open)byId('planetDialog').close();
+      if(playDialog.open)playDialog.close();
       playTestOpen=false;playTest.disabled=false;playTestStatus.textContent='Could not open Play Test. Please try again.';
       console.error(error);
     }
@@ -1725,6 +1744,7 @@ function start(){
 
   });
   setView(.13);refresh();record();
+  if(new URLSearchParams(location.search).has('city')||new URLSearchParams(location.search).has('planet'))requestAnimationFrame(()=>playTest.click());
   const styleParam=new URLSearchParams(location.search).get('style');
   if(Object.hasOwn(styles64,styleParam)){byId('style61').open=true;apply64(styleParam)}
   const portraitIndex=portraits.findIndex(([name])=>name===new URLSearchParams(location.search).get('face'));
