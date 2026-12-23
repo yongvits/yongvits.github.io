@@ -336,7 +336,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     pose(state);
     if(state==='Jump')action.time=Math.max(0,p.jumpTime-dt);
     mixer.update(dt);
-    rig.updateFace(model.userData.faceWeights,action?.time||0,action?.getClip().duration||1);
+    rig.updateFace({...model.userData.faceWeights,tearClock77:t/1000},action?.time||0,action?.getClip().duration||1);
     if(t-lastDraw>=(context?(compact72()?32:15):40)){
       lastDraw=t;draw(dt);
     }

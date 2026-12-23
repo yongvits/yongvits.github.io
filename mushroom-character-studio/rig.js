@@ -2,7 +2,7 @@ import {glide} from './street60.js?v=60.0';
 import {makeBend} from './bend56.js?v=56.0';
 import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.2';
 import {danceName,danceFrame} from './dance.js';
-import {faceWeights,setFace,meshWeight} from './blend.js?v=76.0';
+import {faceWeights,setFace,meshWeight} from './blend.js?v=77.2';
 import {ground} from './ground.js?v=66.0';
 import {gaits,gaitFrame} from './gait.js?v=52.15';
 import {sportMotions,sportFrame} from './sport.js?v=53.2';

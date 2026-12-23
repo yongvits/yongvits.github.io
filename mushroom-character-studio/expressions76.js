@@ -1,4 +1,4 @@
-import previewSprite from './expression-cards76.js?v=76.0';
+import previewSprite from './expression-cards76.js?v=77.2';
 // Expression Studio: authoring data and UI. Numeric values drive the existing
 // morph targets; no separate renderer, texture, or preview scene is allocated.
 export const extraControls={

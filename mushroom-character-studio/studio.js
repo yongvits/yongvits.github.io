@@ -1,6 +1,7 @@
+import {mouthCards772} from './mouth-cards772.js?v=77.2';
 import {irisFinishes77,irisDefaults77,catchlights77} from './iris77.js?v=77.0';
 import {hairFinishes77,applyHairDetail752} from './hair-detail752.js?v=77.0';
-import {expressionPanel76} from './expressions76.js?v=76.0';
+import {expressionPanel76} from './expressions76.js?v=77.2';
 import {applyAO75} from './ao75.js?v=75.2';
 let hairCards75={},hairCardsLoad75;
 function loadHairCards75(){
@@ -10,11 +11,11 @@ import {isSoft75,softSpecs75} from './hair-specs75.js?v=75.0';
 import {dyeState,selectedDye,dyeList} from './hair-colors.js?v=1';
 import {compact72,buffer72} from './perf72.js?v=72.0';
 import {faceCards70} from './face-cards72.js?v=72.0';
-import {volumeMouths} from './face70.js?v=70.0';
+import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=72.0';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=77.1';
+import {aim65,preview65} from './light65.js?v=77.2';
 import {paint64} from './paint64.js?v=65.0';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -26,7 +27,7 @@ import hairCards from './hair-cards55.js?v=55.0';
 import cards63 from './cards63.js?v=63.0';
 import {portraits} from './faces63.js?v=63.0';
 import {eyeNames,gardenEyes,meadowEyes,cinemaEyes} from './features.js?v=77.1';
-import {reactions} from './blend.js?v=76.0';
+import {reactions} from './blend.js?v=77.2';
 import eyeCards from './meadow-cards.js?v=54.0';
 import skate62 from './skate62.js?v=62.0';
 import previews53 from './preview53.js?v=53.2';
@@ -36,12 +37,12 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=77.1';
+import {gearTile,clearGearTiles} from './gear50.js?v=77.2';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=77.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=77.1';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=77.2';
 import {fabrics,collection} from './fabric.js?v=77.0';
 import baseLooks from './looks.js?v=31';
 
@@ -50,22 +51,22 @@ import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=56.2';
 import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js?v=77.1';
-import {presets,controls as channels,applyPreset} from './blend.js?v=76.0';
+import {presets,controls as channels,applyPreset} from './blend.js?v=77.2';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=77.1';
+import {readProject} from './project.js?v=77.2';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=77.0';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=76.0';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=77.2';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.0';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=77.1';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=77.2';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=77.0';
-import {panels} from './options.js?v=77.1';
+import {panels} from './options.js?v=77.2';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -89,6 +90,7 @@ import {expressions,skinBlush,headSize} from './retro.js?v=clean-skin-1';
 const roundChibiDefaults={...defaults,...roundChibi};
 let state={...defaults,...roundChibi};
 const query77=new URLSearchParams(location.search);
+if(['lipBalanced','lipWideBalanced'].includes(query77.get('lip772'))){state.mouth=query77.get('lip772');state.mouthWidth=35;}
 if(query77.get('lashes77')==='lower'){state.lashStyle='lower';state.lashLength=65;state.lashWeight=70;state.eyes=60;}
 if(Object.hasOwn(irisFinishes77,query77.get('iris77'))){state.irisFinish77=query77.get('iris77');state.catchlight77='Double';state.iris='#456c9c';state.irisAccent77='#9bd8ee';state.irisAccentPower77=85;state.irisSize77=80;state.pupilSize=36;}
 if(Object.hasOwn(hairFinishes77,query77.get('finish77'))){state.hairFinish77=query77.get('finish77');state.hairGroove77=85;}
@@ -196,7 +198,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label',city?'Street Toon City. Move, skate, jump and grind. Drag or pinch to orbit and zoom.':'Mushroom Planet. Move with WASD or arrows. Drag or pinch to orbit and zoom.');
     try{
-      const open=city?(await import('./city-play68.js?v=76.0')).openCity:(await import('./planet-play.js?v=76.0')).openPlanet;
+      const open=city?(await import('./city-play68.js?v=77.2')).openCity:(await import('./planet-play.js?v=77.2')).openPlanet;
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:true,
@@ -334,7 +336,7 @@ function start(){
     if(playing&&motion.value===danceName)syncDance();
     const dueVideo=videoRecorder.due(now),dueMotion=motionRecorder.active();
     const activeLive=live.active(now,state.live);
-    const moving=playing||state.Talk||activeLive||dueMotion||!!expressionTween76;
+    const moving=playing||state.Talk||state.Tears||state.mood==='Teary'||activeLive||dueMotion||!!expressionTween76;
     const interval=compact?(moving?32:78):moving?0:50;
     if(dueVideo||now-lastGaze54>=interval&&(moving||(!motion.value&&state.naturalEyes)))draw(true,now);
     frame=requestAnimationFrame(tick);
@@ -528,7 +530,7 @@ function start(){
     aim65(portraitLights,camera,renderer,+angle.value,state.pitch65??47);
     live.render(expressionState76(captureTime),rig,!motion.value&&!editing,(f,tracked)=>{
       rig.roundJoints();
-      if(clip)rig.updateFace(f,mixer.existingAction(clip)?.time||0,clip.duration);
+      if(clip){f.tearClock77=captureTime/1000;rig.updateFace(f,mixer.existingAction(clip)?.time||0,clip.duration);}
       motionRecorder.frame(rig,tracked);
       renderer.render(scene,labMode?portrait:camera);videoRecorder.frame(captureTime);syncHandles();
     });
@@ -1422,7 +1424,8 @@ function start(){
             const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.width=144;img.height=104;if(['hat','bag'].includes(key)&&value!=='none'){
               img.style.background='radial-gradient(ellipse,#fffdf6,#eee8dc)';
               gearTile(img,key,value,state);
-            }else if(faceCards70[key]?.[value])img.src=faceCards70[key][value];
+            }else if(key==='mouth'&&mouthCards772[value])img.src=mouthCards772[value];
+            else if(faceCards70[key]?.[value])img.src=faceCards70[key][value];
             else if(['mouth','noseType','eyeShape'].includes(key)&&cards63[value])img.src=cards63[value];
             else if(key==='eyeShape'&&eyeCards[value])img.src=eyeCards[value];
             else if(key==='face')lab.faceTile(img,value);

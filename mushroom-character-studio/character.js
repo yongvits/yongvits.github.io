@@ -1,7 +1,8 @@
+import {volumeMouths,volumeLipRig,volumeLipNormals} from './face70.js?v=77.2';
 import {sculpt} from './sculpture.js?v=75.2';
 import {makeFootwear,cuffY} from './footwear.js?v=knee2';
 import {addLashes} from './lashes.js?v=77.1';
-import {controls,mouthRig,gazeInk} from './blend.js?v=76.0';
+import {controls,mouthRig,gazeInk} from './blend.js?v=77.2';
 import {dressSpirit} from './yokai.js?v=studio20';
 import {suit} from './kaiju.js?v=studio20';
 import {inkMesh} from './ink.js?v=32';
@@ -385,17 +386,17 @@ export function character(state) {
   const mouthShift=(state.mouthY-50)*.0018;
   const mw=.12+state.mouthWidth*.0018;
   const mouthY=1.06+mouthShift;
-  const lip=material(state.lipColor||'#8e514d');
-  if(inkMesh(state,'mouth',1,skull,faceDepth,stroke,material)){}else if(state.mouth==='open'||state.mouth==='gasp'||state.mouth==='grin'){
+  const volumetric=Object.hasOwn(volumeMouths,state.mouth),lip=material(state.lipColor||(volumetric?'#b86c69':'#8e514d')),insideMouth=material('#efa9ba');let volume=false;
+  if(inkMesh(state,'mouth',1,skull,faceDepth,stroke,material)){}else if(volumetric){volumeLipRig(skull,state,faceDepth,mw,mouthY,lip,insideMouth);volume=true;}else if(state.mouth==='open'||state.mouth==='gasp'||state.mouth==='grin'){
     const size=state.mouth==='gasp'?.056:state.mouth==='grin'?mw:mw*.72;
     const height=state.mouth==='grin'?.056:.074;
     const z=faceDepth(0,mouthY);
-    const cavity=sphere(skull,'Mouth cavity',dark,0,mouthY,z+.008,size,height,.026);
+    const cavity=sphere(skull,'Mouth cavity',insideMouth,0,mouthY,z+.008,size,height,.026);
     if(state.mouth==='grin'){
       cavity.rotation.z=.08;
       sphere(skull,'Teeth',white,0,mouthY+.014,z+.028,size*.83,height*.44,.009).rotation.z=.08;
     }else if(state.mouth==='open'){
-      sphere(skull,'Tongue',material('#cb786d'),0,mouthY-.030,z+.027,size*.57,.026,.010);
+      sphere(skull,'Tongue',material('#f5c0cb'),0,mouthY-.030,z+.027,size*.57,.026,.010);
     }
   }else{
     const curves={
@@ -409,8 +410,9 @@ export function character(state) {
     });
     stroke(skull,'Mouth',lip,points,.015);
   }
-  mouthRig(skull,firstLip,faceDepth,mw,mouthY,dark);
+  if(!volume)mouthRig(skull,firstLip,faceDepth,mw,mouthY,insideMouth);
   fitFeatures(skull.children.slice(firstLip));
+  if(volume)skull.children.slice(firstLip).forEach(volumeLipNormals);
   if(state.mole!=='off'){
     const [mx,my]={left:[.43,1.27],right:[-.43,1.27],lip:[.22,1.06],eye:[-.33,1.33]}[state.mole];
     const x=mx+(state.moleX-50)*.002,r=.016+state.moleSize*.00047;

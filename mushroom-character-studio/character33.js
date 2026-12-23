@@ -1,3 +1,4 @@
+import {makeTears772} from './tears772.js?v=77.2';
 import {irisDefaults77} from './iris77.js?v=77.0';
 import {prepareAO75,applyAO75} from './ao75.js?v=75.2';
 import {hairLOD75} from './lod75.js?v=75.0';
@@ -5,7 +6,7 @@ import {softHair75} from './soft-hair75.js?v=77.0';
 import {softSpecs75,isSoft75} from './hair-specs75.js?v=75.0';
 import {scalpTexture75,legacyScalp75} from './scalp75.js?v=75.0';
 import {featherCuts,featherHair74} from './hair74.js?v=77.0';
-import {volumeMouths,volumeLipRig,volumeLipNormals} from './face70.js?v=70.0';
+import {volumeMouths,volumeLipRig,volumeLipNormals} from './face70.js?v=77.2';
 import {styled,wheels} from './street60.js?v=66.0';
 import {originalFoot} from './foot58.js?v=58.0';
 import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
@@ -15,7 +16,7 @@ import {headwear,carry} from './accessories.js?v=47';
 import {sculpt} from './sculpture.js?v=77.0';
 import {makeFootwear,cuffY} from './footwear.js?v=73.0';
 import {addLashes} from './lashes.js?v=77.1';
-import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=76.0';
+import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=77.2';
 import {dressSpirit} from './yokai.js?v=77.0';
 import {suit} from './kaiju.js?v=77.0';
 import {inkMesh} from './ink.js?v=59.0';
@@ -418,7 +419,8 @@ export function character(state) {
       fitFeatures([mesh]);
     }
     overlay('Rosy','#ef8781',cheekX,cheekY,.106,.045);
-    overlay('Tears','#9edfff',side*(.29+(state.spacing-50)*.00155+.055),eyeBox.min.y-.057,.032,.064);
+    const tearParts=makeTears772(skull,faceDepth,side*(.29+(state.spacing-50)*.00155+.05),eyeBox.min.y-.045,side);
+    fitFeatures(tearParts);tearParts.forEach(volumeLipNormals);
     if(blush==='marks'){
       const tint=material(new T.Color(state.skin).lerp(new T.Color('#bf625e'),.71));
       for(let i=-1;i<=1;i++){
@@ -523,18 +525,18 @@ export function character(state) {
   const mw=.12+state.mouthWidth*.0018;
   const mouthY=1.06+mouthShift;
   const volumetric=Object.hasOwn(volumeMouths,state.mouth);
-  const lip=material(state.lipColor||(volumetric?'#b86c69':'#8e514d'));
+  const lip=material(state.lipColor||(volumetric?'#b86c69':'#8e514d')),insideMouth=material('#efa9ba');
   let volume=false;
-  if(inkMesh(state,'mouth',1,skull,faceDepth,stroke,material)){}else if(volumetric){volumeLipRig(skull,state,faceDepth,mw,mouthY,lip,dark);volume=true;}else if(state.mouth==='open'||state.mouth==='gasp'||state.mouth==='grin'){
+  if(inkMesh(state,'mouth',1,skull,faceDepth,stroke,material)){}else if(volumetric){volumeLipRig(skull,state,faceDepth,mw,mouthY,lip,insideMouth);volume=true;}else if(state.mouth==='open'||state.mouth==='gasp'||state.mouth==='grin'){
     const size=state.mouth==='gasp'?.056:state.mouth==='grin'?mw:mw*.72;
     const height=state.mouth==='grin'?.056:.074;
     const z=faceDepth(0,mouthY);
-    const cavity=sphere(skull,'Mouth cavity',dark,0,mouthY,z+.008,size,height,.026);
+    const cavity=sphere(skull,'Mouth cavity',insideMouth,0,mouthY,z+.008,size,height,.026);
     if(state.mouth==='grin'){
       cavity.rotation.z=.08;
       sphere(skull,'Teeth',white,0,mouthY+.014,z+.028,size*.83,height*.44,.009).rotation.z=.08;
     }else if(state.mouth==='open'){
-      sphere(skull,'Tongue',material('#cb786d'),0,mouthY-.030,z+.027,size*.57,.026,.010);
+      sphere(skull,'Tongue',material('#f5c0cb'),0,mouthY-.030,z+.027,size*.57,.026,.010);
     }
   }else{
     const curves={
@@ -551,7 +553,7 @@ export function character(state) {
     const lipLine=stroke(skull,'Mouth',lip,points,state.mouth.startsWith('hill')?.010:.015);
     lipLine.userData.roundLip=true;
   }
-  if(!volume)mouthRig(skull,firstLip,faceDepth,mw,mouthY,dark);
+  if(!volume)mouthRig(skull,firstLip,faceDepth,mw,mouthY,insideMouth);
   const lipParts=skull.children.slice(firstLip);fitFeatures(lipParts);
   if(volume)lipParts.forEach(volumeLipNormals);
   mark(skull,firstLip,'mouth');

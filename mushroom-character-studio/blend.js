@@ -1,6 +1,7 @@
+import {tearStageWeight772} from './tears772.js?v=77.2';
 import {lipStroke} from './lips55.js?v=55.0';
 import * as T from 'three';
-import {extraControls} from './expressions76.js?v=76.0';
+import {extraControls} from './expressions76.js?v=77.2';
 export const vowels=['A','E','I','O','U'];
 export const controls={Blink:'Close eyes',LookLeft:'Look left',LookRight:'Look right',Smile:'Smile',JawOpen:'Open mouth',Talk:'Talk',...Object.fromEntries(vowels.map(v=>[v,v])),...extraControls};
 export const presets={Custom:'Base Face',...controls,Mix:'Custom mix'};
@@ -18,7 +19,7 @@ export const reactions={
  Blush:{Rosy:1},Delight:{Smile:.72,Raise:.76,JawOpen:.4,Rosy:.55}
 };
 export function faceWeights(s,t,duration){
- const w={};for(const k in controls)w[k]=(s[k]||0)/100;
+ const w={};w.tearPhase77=Number.isFinite(s.tearClock77)?s.tearClock77/1.45:t/(duration||1)*Math.max(1,Math.round((duration||1)/1.45));for(const k in controls)w[k]=(s[k]||0)/100;
  for(const k of cameraKeys)w[k]=s.livePreview?(s[k]||0)/100:0;
  for(const k of ['CameraBlinkMinus','CameraBlinkPlus'])if(s.livePreview&&Number.isFinite(s[k]))w[k]=s[k]/100;
  const mix=(s.moodPower??85)/100;
@@ -64,6 +65,7 @@ export function faceWeights(s,t,duration){
 }
 // Use precisely the same per-eye values in the viewport and baked GLB tracks.
 export function meshWeight(mesh,key,w){
+ if(mesh.userData.tearFall77&&key.startsWith('TearStage'))return tearStageWeight772(mesh,key,w);
  const eye=mesh.userData.liveEyeSide;
  const wink=eye===-1?w.CameraBlinkMinus:eye===1?w.CameraBlinkPlus:undefined;
  return key==='Blink'&&wink!==undefined?wink:

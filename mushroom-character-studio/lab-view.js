@@ -2,7 +2,7 @@ import {compact72} from './perf72.js?v=72.0';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.0';
 import {Raster} from './lab-raster.js';
-import {character,defaults,disposeCharacter} from './character33.js?v=77.1';
+import {character,defaults,disposeCharacter} from './character33.js?v=77.2';
 export const cuts={sweep:'Side sweep',spikes:'Tokyo crop',bluntBob:'Blunt bob',lob:'Soft lob',sideBraid:'Side braid',curls:'Cloud curls'};
 export const shades={'#302432':'Ink','#623b33':'Chestnut','#b54e2d':'Copper','#e1a34f':'Honey','#e98686':'Rose','#96b2d8':'Sky','#47796e':'Jade'};
 export const labColors=Object.keys(shades);

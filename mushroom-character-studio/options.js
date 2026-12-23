@@ -1,4 +1,4 @@
-import {mouthNames} from './face70.js?v=70.0';
+import {mouthNames} from './face70.js?v=77.2';
 import {ends} from './limbs57.js?v=57.0';
 import {footwear} from './footwear.js?v=50';
 import {lashNames} from './lashes.js?v=77.1';
@@ -6,7 +6,7 @@ import {styles} from './beard.js?v=53.0';
 import {labels,colors} from './wardrobe.js?v=77.0';
 import {faceNames} from './faces.js?v=53.0';
 import {eyeNames,noseNames} from './features.js?v=77.1';
-import {controls} from './blend.js?v=76.0';
+import {controls} from './blend.js?v=77.2';
 import {hairNames} from './hairstyles.js?v=77.0';
 import {browNames} from './brows.js';
 import {glassesNames} from './glasses.js';
