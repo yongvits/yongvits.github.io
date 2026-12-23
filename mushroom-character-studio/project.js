@@ -18,6 +18,10 @@ export function readProject(text){
  for(const [key,min] of Object.entries({armClearance:0,armSpread:-35,leftArm:-55,rightArm:-55}))check(range(rig[key],min,85));
  if(['comet','bolt','moth','gear','jade','prism'].includes(state.outfit))state.outfit='tee';
  const clean={...defaults,labBody:state.labBody===true};
+ if(['classic','street','story','anime','vinyl'].includes(state.mode64))clean.mode64=state.mode64;
+ if(hex(state.outline64))clean.outline64=state.outline64;
+ if([2,3].includes(state.bands64))clean.bands64=state.bands64;
+ for(const k of ['sharp64','power64','grain64'])if(range(state[k],0,100))clean[k]=state[k];
  for(const k of ['toon','tall60','skates60','storybook'])if(typeof state[k]==='boolean')clean[k]=state[k];
  if(['mint','berry','citrus','current'].includes(state.look60))clean.look60=state.look60;
  if(range(state.edge60,0,100))clean.edge60=state.edge60;

@@ -1,4 +1,8 @@
-import {styled,shade} from './street60.js?v=63.0';
+import {shelf64} from './shelf64.js?v=64.0';
+import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
+import cards64 from './styles64.js?v=64.0';
+import {paint64} from './paint64.js?v=64.0';
+import {styled} from './street60.js?v=63.0';
 import {historyTaps} from './gestures591.js?v=59.1';
 import {ends,percent} from './limbs57.js?v=57.0';
 import wardrobeCards from './outfits58.js?v=58.0';
@@ -34,7 +38,7 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=63.0';
+import {readProject} from './project.js?v=64.0';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {gaits} from './gait.js?v=52.15';
@@ -328,14 +332,21 @@ function start(){
   pose.onchange=()=>{motion.value='';closeUp=shoeClose=false;if(custom()){toggleIK(true);return}setView(0);animate(false);};
   motion.onchange=()=>{closeUp=false;setView(orbit.getAzimuthalAngle());animate(Boolean(motion.value));};
   play.onclick=()=>playback(!playing);
-  const streetDefaults={look60:'mint',tall60:true,edge60:35,rim60:'#61ffe6',shadow60:'#67508c'};
+  const streetDefaults={look60:'current',tall60:false};
+  let original64=null;
+  const tiles64={};
   function syncStreet(){
-    byId('toon').setAttribute('aria-pressed',!!state.toon);
-    byId('classic60').setAttribute('aria-pressed',!state.toon&&!state.storybook);
-    byId('story63').setAttribute('aria-pressed',!!state.storybook);
+    const mode=styleOf(state);
+    for(const [key,b] of Object.entries(tiles64))b.setAttribute('aria-pressed',mode===key);
+    byId('restore64').hidden=!original64;
+    byId('clothes64').hidden=mode!=='street';
+    controls64.forEach((key,i)=>{
+      const el=byId(key);el.value=state[key]??paints[mode][i];
+      if(el.type==='range')el.nextElementSibling.textContent=el.value;
+    });
     portraits.forEach(([,eye,nose,mouth],i)=>byId('faces63').querySelectorAll('button')[i].setAttribute('aria-pressed',state.eyeShape===eye&&!state.eyeL&&!state.eyeR&&state.noseType===nose&&state.mouth===mouth));
-    byId('tune60').hidden=!state.toon;
-    byId('streetTitle').textContent=state.storybook?'Storybook':state.toon?'Street Toon':'Classic';
+    byId('tune60').hidden=mode==='classic';
+    byId('streetTitle').textContent=styles64[mode][0];
     shoePanel?.sync(state.footwear,state.shoeColor,!!state.skates60);
     for(const key in streetDefaults){
       const el=byId(key);
@@ -349,14 +360,52 @@ function start(){
     closeUp=shoeClose=false;setView(playGlide?.57:orbit.getAzimuthalAngle());
     rebuild();record();
   }
-  byId('toon').onclick=()=>{if(!state.toon)streetChange({...streetDefaults,...state,toon:true,storybook:false})};
-  byId('classic60').onclick=()=>{if(state.toon||state.storybook)streetChange({toon:false,storybook:false})};
-  byId('story63').onclick=()=>{if(!state.storybook)streetChange({storybook:true,toon:false})};
+  function apply64(id){
+    const only=byId('only64').checked;
+    if(!original64)original64=structuredClone(state);
+    if(!only){
+      for(const k of ['eyeL','eyeR','hairMix','bottomColor','sleeveColor','accentColor','shoeColor'])delete state[k];
+      if(state.ink)for(const k of ['eyeShape','eyeOther','noseType','mouth'])delete state.ink[k];
+      theme='All';eyeSide='Both';eyeGroup='All';
+    }
+    if(only)Object.assign(state,styled(state));
+    Object.assign(state,preset64(id,only));
+    closeUp=shoeClose=false;setView(.18);controls();updateModel();record();
+  }
+  for(const [id,[label]] of Object.entries(styles64)){
+    const b=tiles64[id]=button(label,byId('styles63'),()=>apply64(id));
+    const img=new Image(180,204);img.alt='';img.src=cards64[id];b.prepend(img);
+  }
+  byId('restore64').onclick=()=>{
+    if(!original64)return;
+    state=original64;original64=null;theme='All';closeUp=shoeClose=false;
+    setView(.18);controls();updateModel();record();
+  };
+  for(const key of controls64){
+    const el=byId(key);
+    el.oninput=()=>{
+      state[key]=el.type==='color'?el.value:Number(el.value);
+      if(el.type==='range')el.nextElementSibling.textContent=el.value;
+      paint64(model,state,true);draw();
+    };
+    el.onchange=()=>{el.oninput();record()};
+  }
+  byId('reset64').onclick=()=>{
+    controls64.forEach(k=>delete state[k]);syncStreet();paint64(model,state,true);draw();record();
+  };
+  function expand64(on){
+    document.body.classList.toggle('focus64',on);
+    byId('expand64').textContent=on?'↙ Back':'⛶ Expand';
+    byId('expand64').setAttribute('aria-pressed',on);
+  }
+  byId('expand64').onclick=()=>expand64(!document.body.classList.contains('focus64'));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')expand64(false)});
   function portrait63(i){
     const [,eye,nose,mouth,iris]=portraits[i];
     eyeSide='Both';eyeGroup='Cinema';
     for(const [key,value] of Object.entries({eyeShape:eye,noseType:nose,mouth,iris}))editFeature(key,value);
-    state.storybook=i>=3;state.toon=!state.storybook;
+    state.storybook=i>=3;state.toon=!state.storybook;state.mode64=i>=3?'story':'street';
+    controls64.forEach(k=>delete state[k]);
     if(state.toon){state.look60??='current';state.tall60??=false}
     closeUp=true;shoeClose=false;setView(0);controls();updateModel();record();
   }
@@ -378,7 +427,7 @@ function start(){
     if(motionRecorder.active())void motionRecorder.stop();
     const next=character(shapeState),nextRig=autoRig(next);
     if(model){mixer.stopAllAction();rig.skeleton.dispose();scene.remove(model);disposeCharacter(model);}
-    shade(next,shapeState);model=next;rig=nextRig;scene.add(model);mixer=new T.AnimationMixer(model);
+    paint64(next,shapeState);model=next;rig=nextRig;scene.add(model);mixer=new T.AnimationMixer(model);
     animate(playing,time);
   }
   function draw(showGround=true,captureTime=performance.now()){
@@ -1344,7 +1393,7 @@ function start(){
     catch{notice.textContent='Choose a valid Mushroom character JSON.'}
   };
   function loadText(text,name){
-      const data=readProject(text);
+      const data=readProject(text);original64=null;
       titleField.value=String(JSON.parse(text).title||'').slice(0,40);openGallery(false);live.clear();state=data.state;angle.value=data.light;
       pose.value=data.pose;motion.value=data.motion;
       for(const el of [armClearance,armSpread,left,right]){
@@ -1517,6 +1566,14 @@ function start(){
     back.disabled=cursor<1;next.disabled=cursor>=timeline.length-1;
     for(const b of byId('panel').querySelectorAll('[data-history]'))b.disabled=b.dataset.history==='undo'?back.disabled:next.disabled;
   }
+  const remember64=shelf64(()=>{
+    if(!model||playTestOpen||videoRecorder.busy())return;
+    draw();const thumb=document.createElement('canvas');thumb.width=thumb.height=128;
+    const size=Math.min(canvas.width,canvas.height);
+    if(!size)return;
+    thumb.getContext('2d').drawImage(canvas,(canvas.width-size)/2,(canvas.height-size)/2,size,size,0,0,128,128);
+    return {label:styles64[styleOf(state)][0],thumb:thumb.toDataURL('image/webp',.82),data:JSON.stringify({title:titleField.value,version:'Mushroom-1',state,pose:pose.value,motion:motion.value,light:+angle.value,rig:rigSettings(),playing})};
+  },data=>{original64=null;shoeClose=false;loadText(data,'look')});
   function record(){
     if(touching()&&cursor>=0)return;
     const item=snapshot(),old=timeline[cursor];
@@ -1525,7 +1582,7 @@ function start(){
     }
     timeline.splice(cursor+1);timeline.push(item);
     if(timeline.length>41)timeline.shift();
-    cursor=timeline.length-1;historyUI();
+    cursor=timeline.length-1;historyUI();if(old)remember64();
   }
   function applyRig(settings){
     for(const el of [armClearance,armSpread,left,right]){
@@ -1654,9 +1711,11 @@ function start(){
 
   });
   setView(.13);refresh();record();
+  const styleParam=new URLSearchParams(location.search).get('style');
+  if(Object.hasOwn(styles64,styleParam)){byId('style61').open=true;apply64(styleParam)}
   const portraitIndex=portraits.findIndex(([name])=>name===new URLSearchParams(location.search).get('face'));
   if(portraitIndex>=0){byId('style61').open=true;portrait63(portraitIndex)}
-  if(new URLSearchParams(location.search).has('street')){byId('style61').open=true;streetChange({...streetDefaults,toon:true,skates60:true},true)}
+  if(new URLSearchParams(location.search).has('street')){byId('style61').open=true;streetChange({...preset64('street'),skates60:true},true)}
   if(new URLSearchParams(location.search).has('skates')){
     state.skates60=true;rebuild();record();byId('openShoes61').click()
   }
