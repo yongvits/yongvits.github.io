@@ -6,7 +6,7 @@ import {refineArm} from './bend56.js?v=56.0';
 import {lipStroke} from './lips55.js?v=55.0';
 import {headwear,carry} from './accessories.js?v=47';
 import {sculpt} from './sculpture.js?v=55.0';
-import {makeFootwear,cuffY} from './footwear.js?v=72.0';
+import {makeFootwear,cuffY} from './footwear.js?v=73.0';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=55.0';
 import {dressSpirit} from './yokai.js?v=studio20';
@@ -165,7 +165,11 @@ export function character(state) {
     // runs through the boot. Taper the two concealed rings for gait clearance.
     const cuff=cuffY(state.footwear);
     if(cuff){
-      const top=(sole+cuff*footScale)/sy,hidden=top-(state.footwear==='tallboot'?.045:.067)*footScale/sy;
+      const top=(sole+cuff*footScale)/sy;
+      const legacyHidden=top-(state.footwear==='tallboot'?.045:.067)*footScale/sy;
+      // Concealed calf overlaps the real ankle, not merely the top edge of
+      // the high shoe. Keep the previous skate construction untouched.
+      const hidden=!state.skates60&&cuff>=.10?Math.min(legacyHidden,(sole+.044*footScale)/sy):legacyHidden;
       const original=legProfile;
       const above=original.filter(([,h])=>h>top+.018/sy);
       const expected=simple?legWidth(top):above[0]?.[0]??legRadius;

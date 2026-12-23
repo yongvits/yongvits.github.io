@@ -35,7 +35,7 @@ function solveIK(base,mid,end,target,side,leg){
 export function autoRig(root){
   root.updateMatrixWorld(true);
   const body=root.getObjectByName('Chibi body'),head=root.getObjectByName('Head assembly');
-  const parts=[...body.children],bones=[],positions=[],bindings=new Map(),arms=[],legs=[];
+  const parts=[...body.children],bones=[],positions=[],bindings=new Map(),arms=[],legs=[],cuffLinks=new Map();
   const torso=new T.Box3().setFromObject(body.getObjectByName('Torso'));
   function joint(name,parent,pos){
     const bone=new T.Bone();
@@ -58,7 +58,9 @@ export function autoRig(root){
     thigh.z=0;thigh.y=hipPos.y;ankle.z=0;
     // Rotate a skate from its ankle, not the center of the wheel/sole.
     const skate=Number.isFinite(shoe.userData.skateAnkle);
+    const soleOriginY=ankle.y;
     if(skate)ankle.y+=shoe.userData.skateAnkle;
+    else if(Number.isFinite(shoe.userData.footAnkle))ankle.y+=shoe.userData.footAnkle;
     const upper=joint('UpperArm_'+side,spine,shoulder);
     const lower=joint('Forearm_'+side,upper,shoulder.clone().lerp(wrist,.48));
     const palm=joint('Hand_'+side,lower,wrist);
@@ -81,7 +83,16 @@ export function autoRig(root){
         }
       }
     }
-    legs.push({side:sign,thigh:femur,shin,foot,sole:[...sole.values()],skate,contact:[...contact.values()]});
+    const cuffProfile=!skate&&shoe.userData.cuff73?{...shoe.userData.cuff73,baseY:soleOriginY,foot,shin}:null;
+    // Use a continuous common skinning field for shoe collar and hidden calf.
+    if(cuffProfile){
+      cuffLinks.set(leg,cuffProfile);
+      for(const item of parts){
+        if(item.name==='Sock.'+side)cuffLinks.set(item,cuffProfile);
+        if(item.userData.cuff73?.foot===foot.name)cuffLinks.set(item,cuffProfile);
+      }
+    }
+    legs.push({side:sign,thigh:femur,shin,foot,sole:[...sole.values()],skate,contact:[...contact.values()],cuffProfile});
     bindings.set(arm,[upper,lower]);bindings.set(hand,[palm,palm]);
     for(const item of parts){
       const suffix=side==='L'?'.L':'.R';
@@ -200,7 +211,7 @@ export function autoRig(root){
     const lock=hairBindings.get(mesh),tube=tubes.get(mesh);
     const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);
     const linked=!bindings.has(mesh)&&mesh.userData.joint&&bones.find(b=>b.name===mesh.userData.joint);
-    const boot=mesh.userData.ankleBlend;
+    const boot=mesh.userData.ankleBlend,cuffLink=cuffLinks.get(mesh);
     const strapArm=arms.find(arm=>arm.side===mesh.userData.bagShoulder)?.arm;
     const [a,b]=boot?[bones.find(x=>x.name===boot.foot),bones.find(x=>x.name===boot.shin)]:linked?[linked,linked]:bindings.get(mesh)||(mesh.userData.bagPart?[bagBone,strapArm||bagBone]:[hips,spine]);
     const ia=bones.indexOf(a),ib=bones.indexOf(b),p=g.attributes.position;
@@ -245,6 +256,18 @@ export function autoRig(root){
         continue;
       }
       const t=ia===ib?0:point.fromBufferAttribute(p,i).sub(positions[ia]).dot(vector)/vector.lengthSq();
+      if(cuffLink&&(!limb||t>=1.54)){
+        const y=p.getY(i)-cuffLink.baseY;
+        const v=T.MathUtils.smoothstep(y,cuffLink.start,cuffLink.end);
+        // Toe and sole stay rigid. The front of the tongue may flex where
+        // it rises toward the cuff, and the top rim locks onto the shin.
+        const front=T.MathUtils.smoothstep(p.getZ(i),cuffLink.zStart,cuffLink.zEnd);
+        const w=v*(1-front);
+        indices[i*4]=bones.indexOf(cuffLink.foot);
+        indices[i*4+1]=bones.indexOf(cuffLink.shin);
+        weights[i*4]=1-w;weights[i*4+1]=w;
+        continue;
+      }
       if(limb&&t<.43){
         const follow=T.MathUtils.smoothstep(t,-.235,.43);
         indices[i*4]=pelvis;indices[i*4+1]=ia;

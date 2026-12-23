@@ -121,6 +121,7 @@ const swooshShade='#151217',brightRed='#d6273d',redShade='#bc142a';
 const upperMaps=new Map();
 export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius){
  const id=state.footwear,c=colors[id],spec=shoeCatalog[id];if(!c&&!spec)return false;
+ const firstPiece=body.children.length;
  const {x:sx,y:sy,z:sz}=body.scale, k=footScale;
  const widest=spec?Math.max(...spec[3],.112):.112;
  const w=Math.min((id==="tallboot"?1.06:.95)*k,Math.max(.07,hipCentre*sx-.016)/(widest*1.06));
@@ -416,7 +417,15 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.setIndex(idx);g.computeVertexNormals();return g;
  }
- add('Shoe',soleGeometry(),'#ffffff',{vertexColors:true});
+ const soleMesh=add('Shoe',soleGeometry(),'#ffffff',{vertexColors:true});
+ // Shoe origin is at the sole; use a real ankle hinge above it. High-top
+ // uppers and trim share one graduated foot-to-shin weight profile.
+ const cuffHeight=cuffY(id),highTop=cuffHeight>=.10;
+ if(highTop)soleMesh.userData.footAnkle=(cuffHeight<.13?.045:.060)*k;
+ if(highTop)soleMesh.userData.cuff73={
+  scale:k,start:(cuffHeight<.13?.055:.075)*k,end:Math.max(.096,Math.min(.185,cuffHeight-.010))*k,
+  zStart:.065*k*lengthScale,zEnd:.145*k*lengthScale
+ };
  const upper=add(spec?spec[0]+' upper':isJ?'Bred leather & Swoosh':isS?'Samba suede, leather & stripes':'Boot leather vamp',upperShell(),'#ffffff',{vertexColors:true,rough:isB?.50:spec?.[6]==='patent'?.36:.68});
  upper.material=upper.material.clone();
  upper.material.vertexColors=false;
@@ -580,6 +589,14 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
    g.setIndex(indices);g.computeVertexNormals();
    add('Toe perforation insets',g,'#59121b');
+  }
+ }
+ if(highTop&&!state.skates60){
+  for(const piece of body.children.slice(firstPiece)){
+   if(piece===soleMesh||piece.userData.joint===shin&&!piece.userData.ankleBlend)continue;
+   // Upper, tongue, lace, eyelet, logo and cuff must use the same field;
+   // otherwise a shoe can peel away from its decorations during flexion.
+   piece.userData.cuff73={foot:joint,shin,...soleMesh.userData.cuff73};
   }
  }
  return true;
