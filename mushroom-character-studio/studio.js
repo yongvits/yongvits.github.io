@@ -828,21 +828,38 @@ function start(){
     }
     const grid=area.querySelector('#hairGrid55')||area.querySelector('button[data-key="hair"]')?.parentElement;
     if(!grid)return;
-    const tuning=document.createElement('details');
-    tuning.className='hair-tuning';tuning.open=hairTuningOpen;
-    tuning.ontoggle=()=>{if(tuning.isConnected)hairTuningOpen=tuning.open;};
-    tuning.hidden=bald;
-    const label=document.createElement('summary');label.textContent='Hair shape & ombre';
-    tuning.append(label);
-    if(canSway){
-      const row=document.createElement('label'),r=document.createElement('input'),o=document.createElement('output');
-      row.className='range';r.type='range';r.value=state.hairSway??50;r.setAttribute('aria-label','Hair sway');
-      o.textContent=r.value+'%';row.append('Hair sway',o,r);tuning.append(row);
-      r.oninput=()=>{state.hairSway=+r.value;o.textContent=r.value+'%'};
-      r.onchange=()=>{updateModel();record()};
+    // Hair choices deliberately rebuild the model without rebuilding the
+    // panel. Reconcile this disclosure in place instead of inserting a new one.
+    const duplicates=[...area.querySelectorAll('details.hair-tuning')];
+    let tuning=duplicates.shift();
+    if(!tuning){
+      tuning=document.createElement('details');
+      tuning.className='hair-tuning';tuning.open=hairTuningOpen;
+      tuning.ontoggle=()=>{if(tuning.isConnected)hairTuningOpen=tuning.open;};
+      const label=document.createElement('summary');label.textContent='Hair shape & ombre';
+      tuning.append(label);
     }
+    tuning.hidden=bald;
+    let sway=tuning.querySelector('[data-hair-sway]');
+    if(canSway){
+      if(!sway){
+        sway=document.createElement('label');sway.dataset.hairSway='1';
+        const r=document.createElement('input'),o=document.createElement('output');
+        sway.className='range';r.type='range';r.setAttribute('aria-label','Hair sway');
+        sway.append('Hair sway',o,r);
+        r.oninput=()=>{state.hairSway=+r.value;o.textContent=r.value+'%'};
+        r.onchange=()=>{updateModel();record()};
+      }
+      const r=sway.querySelector('input'),o=sway.querySelector('output');
+      r.value=state.hairSway??50;o.textContent=r.value+'%';
+      tuning.querySelector('summary').after(sway);
+    }else if(sway)sway.remove();
+    // Move existing controls (and their listeners), then discard any stale
+    // disclosure wrappers from earlier selections. Keep only one summary.
     tuning.append(...settings);
-    grid.before(tuning);
+    duplicates.forEach(panel=>panel.remove());
+    if(grid.previousElementSibling!==tuning)grid.before(tuning);
+
   }
   let shoePanel;
   function showFootwear(area){
