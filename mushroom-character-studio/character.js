@@ -1,6 +1,6 @@
 import {sculpt} from './sculpture.js?v=75.2';
 import {makeFootwear,cuffY} from './footwear.js?v=knee2';
-import {addLashes} from './lashes.js';
+import {addLashes} from './lashes.js?v=77.1';
 import {controls,mouthRig,gazeInk} from './blend.js?v=76.0';
 import {dressSpirit} from './yokai.js?v=studio20';
 import {suit} from './kaiju.js?v=studio20';
@@ -12,7 +12,7 @@ import {catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardro
 import {faceScale,crossSection} from './faces.js?v=32';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=32';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=77.1';
 import {addHaircut,fringe} from './hairstyles.js?v=75.2';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=32';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=32';

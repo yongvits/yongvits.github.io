@@ -1,3 +1,4 @@
+import {roundedLash77,roundRibbon77} from './lashes.js?v=77.1';
 import {applyIris77} from './iris77.js?v=77.0';
 import * as T from 'three';
 import {browProfile} from './brows.js';
@@ -136,7 +137,12 @@ export function drawEye(head,s,side,depth,ink,white,iris,pupilInk=ink){
   const curve=x=>(cute?.[6]||0)*(arcAt(x)-.5);
   const contour=x=>arcAt(x)**power,hi=x=>curve(x)+top*contour(x),lo=x=>curve(x)-bottom*contour(x);
   const line=(name,path,r,mat=ink)=>pen(head,name,mat,project,path,r,.013);
-  const lash=(x,y)=>s.lashStyle==='auto'&&line('Lash',t=>[x+.039*t,y+.034*t],.008);
+  const lash=(x,y)=>{
+    if(s.lashStyle!=='auto')return;
+    const len=(.5+(s.lashLength??50)*.01),radius=.008*(.45+(s.lashWeight??50)*.011);
+    const mesh=roundedLash77(head,ink,project,t=>[x+.039*len*t,y+.034*len*t],radius);
+    mesh.userData.autoLash77={x,y,len,radius};
+  };
   if(type==='closed'||type==='smileLash'){
     line('Smile lid',t=>[(2*t-1)*w,.054*Math.sin(t*Math.PI)-.011],.017,pupilInk);
     if(type==='smileLash')lash(.15,.012);return;
@@ -241,8 +247,13 @@ export function drawEye(head,s,side,depth,ink,white,iris,pupilInk=ink){
       const thickness=lid?(i%5/4-.5)*.034*Math.sqrt(arc):0;
       target.setXYZ(i,...project(x,(['giggle','merry','sunny'].includes(type)?.044:-.026)*arc+thickness,lid?.015:.005));
     }
+    if(mesh.userData.autoLash77){
+      const {x,len,radius}=mesh.userData.autoLash77,arc=Math.max(0,1-(x/w)**2),y=([ 'giggle','merry','sunny'].includes(type)?.044:-.026)*arc;
+      const closed=roundRibbon77(t=>[x+.039*len*t,y+.034*len*t*.32],radius);
+      closed.points.forEach(([x,y],i)=>target.setXYZ(i,...project(x,y,.015)));
+    }
     target.name='Blink';g.morphAttributes.position=[target];
-    if((solid&&!smiling)||['Iris','Pupil','Glint','Second glint','Star glint','Heart glint','Spiral'].includes(mesh.name)||type==='dot'){
+    if(mesh.name!=='Lash'&&((solid&&!smiling)||['Iris','Pupil','Glint','Second glint','Star glint','Heart glint','Spiral'].includes(mesh.name)||type==='dot')){
       for(const sign of [1,-1]){
         const dest=base.clone();
         for(let i=0;i<base.count;i++){
@@ -257,7 +268,7 @@ export function drawEye(head,s,side,depth,ink,white,iris,pupilInk=ink){
       }
     }
     mesh.updateMorphTargets();
-    mesh.name='Eye_'+(side>0?'L':'R')+'_'+index;
+    mesh.userData.eyeFeature77=mesh.name;mesh.name='Eye_'+(side>0?'L':'R')+'_'+index;
   }
 
 }

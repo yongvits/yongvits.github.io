@@ -14,7 +14,7 @@ import {lipStroke} from './lips55.js?v=55.0';
 import {headwear,carry} from './accessories.js?v=47';
 import {sculpt} from './sculpture.js?v=77.0';
 import {makeFootwear,cuffY} from './footwear.js?v=73.0';
-import {addLashes} from './lashes.js';
+import {addLashes} from './lashes.js?v=77.1';
 import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=76.0';
 import {dressSpirit} from './yokai.js?v=77.0';
 import {suit} from './kaiju.js?v=77.0';
@@ -26,7 +26,7 @@ import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=77.0';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=77.1';
 import {addHaircut,fringe} from './hairstyles.js?v=77.0';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=55.0';

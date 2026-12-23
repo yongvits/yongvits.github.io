@@ -14,7 +14,7 @@ import {volumeMouths} from './face70.js?v=70.0';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=72.0';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=77.0';
+import {aim65,preview65} from './light65.js?v=77.1';
 import {paint64} from './paint64.js?v=65.0';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -25,7 +25,7 @@ import {library as library55,looks55,preset55,loose} from './hair-studio.js?v=56
 import hairCards from './hair-cards55.js?v=55.0';
 import cards63 from './cards63.js?v=63.0';
 import {portraits} from './faces63.js?v=63.0';
-import {eyeNames,gardenEyes,meadowEyes,cinemaEyes} from './features.js?v=77.0';
+import {eyeNames,gardenEyes,meadowEyes,cinemaEyes} from './features.js?v=77.1';
 import {reactions} from './blend.js?v=76.0';
 import eyeCards from './meadow-cards.js?v=54.0';
 import skate62 from './skate62.js?v=62.0';
@@ -36,12 +36,12 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=77.0';
+import {gearTile,clearGearTiles} from './gear50.js?v=77.1';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=77.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=77.0';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=77.1';
 import {fabrics,collection} from './fabric.js?v=77.0';
 import baseLooks from './looks.js?v=31';
 
@@ -49,10 +49,10 @@ const looks=baseLooks;
 import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=56.2';
 import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
-import {lashIcon} from './lashes.js';
+import {lashIcon} from './lashes.js?v=77.1';
 import {presets,controls as channels,applyPreset} from './blend.js?v=76.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=77.0';
+import {readProject} from './project.js?v=77.1';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=77.0';
 import {gaits} from './gait.js?v=52.15';
@@ -61,11 +61,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.0';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=77.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=77.1';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=77.0';
-import {panels} from './options.js?v=77.0';
+import {panels} from './options.js?v=77.1';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -89,6 +89,7 @@ import {expressions,skinBlush,headSize} from './retro.js?v=clean-skin-1';
 const roundChibiDefaults={...defaults,...roundChibi};
 let state={...defaults,...roundChibi};
 const query77=new URLSearchParams(location.search);
+if(query77.get('lashes77')==='lower'){state.lashStyle='lower';state.lashLength=65;state.lashWeight=70;state.eyes=60;}
 if(Object.hasOwn(irisFinishes77,query77.get('iris77'))){state.irisFinish77=query77.get('iris77');state.catchlight77='Double';state.iris='#456c9c';state.irisAccent77='#9bd8ee';state.irisAccentPower77=85;state.irisSize77=80;state.pupilSize=36;}
 if(Object.hasOwn(hairFinishes77,query77.get('finish77'))){state.hairFinish77=query77.get('finish77');state.hairGroove77=85;}
 if(query77.has('fabric77')){state.fabric='twill';state.fabricFinish77='soft';state.fabricDetail77=75;state.stitch77=80;}
