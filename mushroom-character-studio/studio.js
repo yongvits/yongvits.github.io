@@ -918,7 +918,7 @@ function start(){
     hint.textContent='Character left · '+eyeNames[state.eyeL||state.eyeShape]+'   /   Right · '+eyeNames[state.eyeR||state.eyeShape];
     box.append(hint);
     const fine=document.createElement('details');fine.open=fineEyes;fine.ontoggle=()=>fineEyes=fine.open;
-    const sum=document.createElement('summary');sum.textContent='Pupils, catchlights & gaze';fine.append(sum);box.append(fine);
+    const sum=document.createElement('summary');sum.textContent='Pupils, catchlights & gaze';fine.append(sum);
     for(const [key,label] of [['pupilSize','Pupil size'],['shineX','Catchlight X'],['shineY','Catchlight Y']]){
       const row=document.createElement('label'),r=document.createElement('input'),o=document.createElement('output');
       row.className='range';r.type='range';r.value=state[key]??50;r.setAttribute('aria-label',label);o.textContent=r.value;
@@ -936,6 +936,7 @@ function start(){
     const note=document.createElement('small');note.textContent='Details apply to both eyes where visible.';fine.append(note);
     bar(['Garden','Meadow','Cinema','Classic','All'],eyeGroup,v=>eyeGroup=v);
     area.append(box);
+    const bottom=document.createElement('div');bottom.className='eye54 eye-fine71';bottom.append(fine);return bottom;
   }
   function controls(){
     syncNav();
@@ -956,7 +957,7 @@ function start(){
     if(panels[active][0]==='Accessories'){
       if(state.outfit in themes.Kaiju||state.outfit in themes.Yokai){const p=document.createElement('p');p.textContent='Hats, bags and necklaces are stored while wearing Kaiju or Yokai.';area.append(p)}
     }
-    if(panels[active][0]==='Eyes')eyeMenu(area);
+    const eyeFine=panels[active][0]==='Eyes'?eyeMenu(area):null;
     if(panels[active][0]==='Face'){sculptTools(area);faceTools(area)}
     else {mode='';undo=null}
     if(panels[active][0]==='Expressions'){
@@ -1278,6 +1279,7 @@ function start(){
         }
       }
     }
+    if(eyeFine)area.append(eyeFine);
     if(panels[active][0]==='Mouth'){
       const detail=document.createElement('details');detail.className='wardrobe-fit mouth-blend70';detail.open=mouthBlendOpen;detail.ontoggle=()=>mouthBlendOpen=detail.open;
       const summary=document.createElement('summary');summary.textContent='Mouth blend shapes · Live preview';detail.append(summary);
@@ -1820,6 +1822,7 @@ try{start();}catch(error){
   byId('status').textContent='Unable to open the 3D view. Please try a browser with WebGL 2 support.';
   document.querySelectorAll('button').forEach(b=>b.disabled=true);console.error(error);
 }
+
 
 
 
