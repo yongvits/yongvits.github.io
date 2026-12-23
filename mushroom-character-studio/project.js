@@ -6,8 +6,8 @@ import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v
 import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=70.0';
 import {presets,applyPreset,reactions} from './blend.js?v=55.0';
-import {panels} from './options.js?v=74.1';
-import {defaults} from './character33.js?v=74.1';
+import {panels} from './options.js?v=75.0';
+import {defaults} from './character33.js?v=75.0';
 import {poses,motions} from './rig.js?v=73.0';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
@@ -18,6 +18,8 @@ export function readProject(text){
  for(const [key,min] of Object.entries({armClearance:0,armSpread:-35,leftArm:-55,rightArm:-55}))check(range(rig[key],min,85));
  if(['comet','bolt','moth','gear','jade','prism'].includes(state.outfit))state.outfit='tee';
  const clean={...defaults,labBody:state.labBody===true};
+ if(typeof state.ao75==='boolean')clean.ao75=state.ao75;
+ if(range(state.aoAmount75,0,100))clean.aoAmount75=state.aoAmount75;
  if(['classic','street','story','anime','vinyl'].includes(state.mode64))clean.mode64=state.mode64;
  if(hex(state.outline64))clean.outline64=state.outline64;
  if([2,3].includes(state.bands64))clean.bands64=state.bands64;

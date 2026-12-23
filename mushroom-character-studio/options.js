@@ -7,7 +7,7 @@ import {labels,colors} from './wardrobe.js?v=32';
 import {faceNames} from './faces.js?v=53.0';
 import {eyeNames,noseNames} from './features.js?v=70.0';
 import {controls} from './blend.js?v=54.0';
-import {hairNames} from './hairstyles.js?v=74.1';
+import {hairNames} from './hairstyles.js?v=75.0';
 import {browNames} from './brows.js';
 import {glassesNames} from './glasses.js';
 const pick=(key,label,values)=>({kind:'pick',key,label,values});

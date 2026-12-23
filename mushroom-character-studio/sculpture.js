@@ -1,3 +1,5 @@
+import {hairLOD75} from './lod75.js?v=75.0';
+import {looseSoft75} from './hair-specs75.js?v=75.0';
 import {crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
@@ -14,7 +16,7 @@ const looseLengths=new Set(['featherPony74','shag53','idol53','twin53','hime53',
  'braids','pigtails','waves','lob','hime','sleek','sideBraid','highPony',
  'butterfly','bubble','mullet','lowTie','softLayers','locs'
 ]);
-export const hasLengths=id=>looseLengths.has(id);
+export const hasLengths=id=>looseLengths.has(id)||looseSoft75(id);
 
 // Deform only the cloned surface. Fade to zero at the skull so that
 // changing volume cannot open a gap along the fitted hairline.
@@ -54,10 +56,10 @@ function styleHair(parts,s){
 export function sculpt(head,first,state,material){
  const pieces=head.children.slice(first).filter(m=>m.material===material);
  if(!pieces.length)return;
- const key=[state.hair,state.hairMix?.front,state.hairMix?.back,state.hairMix?.sides,state.face,state.jaw,state.forehead,state.templeWidth,state.cheekWidth,state.chinWidth].join('/');
+ const key=[state.hair,state.hairMix?.front,state.hairMix?.back,state.hairMix?.sides,state.face,state.jaw,state.forehead,state.templeWidth,state.cheekWidth,state.chinWidth,state.previewLite?'mobile':'full'].join('/');
  if(!cache.has(key)){
-   const geometry=fuse(pieces);
-   if(cache.size>=5)cache.delete(cache.keys().next().value);
+   const geometry=hairLOD75(fuse(pieces),state.previewLite?4200:7200);
+   if(cache.size>=5){const oldest=cache.keys().next().value;cache.get(oldest).dispose();cache.delete(oldest);}
    cache.set(key,geometry);
  }
  for(const m of pieces){head.remove(m);m.geometry.dispose();}

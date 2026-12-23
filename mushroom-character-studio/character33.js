@@ -1,3 +1,8 @@
+import {prepareAO75,applyAO75} from './ao75.js?v=75.0';
+import {hairLOD75} from './lod75.js?v=75.0';
+import {softHair75} from './soft-hair75.js?v=75.0';
+import {softSpecs75,isSoft75} from './hair-specs75.js?v=75.0';
+import {scalpTexture75,legacyScalp75} from './scalp75.js?v=75.0';
 import {featherCuts,featherHair74} from './hair74.js?v=74.1';
 import {volumeMouths,volumeLipRig,volumeLipNormals} from './face70.js?v=70.0';
 import {styled,wheels} from './street60.js?v=66.0';
@@ -6,7 +11,7 @@ import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
 import {refineArm} from './bend56.js?v=56.0';
 import {lipStroke} from './lips55.js?v=55.0';
 import {headwear,carry} from './accessories.js?v=47';
-import {sculpt} from './sculpture.js?v=74.0';
+import {sculpt} from './sculpture.js?v=75.0';
 import {makeFootwear,cuffY} from './footwear.js?v=73.0';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=55.0';
@@ -30,7 +35,7 @@ import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
     for(const part of parent.children.slice(start))part.traverse(m=>{if(m.isMesh)m.userData.editKey=key|| (m.userData.bagPart?'bag':'chain')});
   }
 
-export const defaults = {armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {ao75:false,aoAmount75:55,armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72,side:T.DoubleSide});
@@ -574,12 +579,17 @@ export function character(state) {
     mark(skull,start,'facialHair');
   }
   const firstHairMesh=skull.children.length;
-  if(!state.hairMix&&Object.hasOwn(featherCuts,state.hair)){
+  if(!state.hairMix&&isSoft75(state.hair)){
+    const spec=softSpecs75[state.hair];if(spec.short||spec.tie)scalpTexture75(skull,state,spec,state.hairColor);
+    if(!spec.buzz)softHair75(skull,state,hair);
+  }else if(!state.hairMix&&Object.hasOwn(featherCuts,state.hair)){
+    const spec=legacyScalp75(state);if(spec)scalpTexture75(skull,state,spec,state.hairColor);
     featherHair74(skull,state,hair);
   }else{
+  const legacyScalp=legacyScalp75(state);if(legacyScalp)scalpTexture75(skull,state,legacyScalp,state.hairColor);
   if(state.hairMix||Object.hasOwn(chibiHair,state.hair)){
     addChibiHair(skull,state,hair,sphere);
-  }else if(state.hair!=='bald'){
+  }else if(state.hair!=='bald'&&!legacyScalp?.buzz){
     scalp(skull,hair,state);
     addHaircut(skull,state.hair,hair,sphere);
     if(state.hair==='topknot')sphere(skull,'Top knot',hair,0,2.47,-.12,.34,.28,.29);
@@ -617,6 +627,7 @@ export function character(state) {
     if(part.name==='Hair lengths')thickenHairSheet(part);
   }
   sculpt(skull,firstHairMesh,state.hairMix?{...state,hair:'custom55'}:state,hair);
+  for(const m of skull.children.slice(firstHairMesh))if(m.isMesh&&m.name!=='Sculpted hair'&&m.geometry?.index)m.geometry=hairLOD75(m.geometry,state.previewLite?260:440);
   }
   root.userData.hairSway=state.hairSway??50;
   mark(skull,firstHairMesh,'hair');
@@ -633,6 +644,7 @@ export function character(state) {
   if(state.labBody&&!(state.outfit in themes.Kaiju))shapeLimbs(body,state);
   body.userData.hem=[y(.44),y(.82)].map(h=>h*body.scale.y);
   root.userData.faceWeights=Object.fromEntries([...Object.keys(controls),'mood','moodPower','naturalEyes','live'].map(k=>[k,state[k]]));
+  if(state.ao75){prepareAO75(root);applyAO75(root,state);}
   return root;
 }
 export function disposeCharacter(root){
