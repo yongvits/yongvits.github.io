@@ -1,3 +1,4 @@
+import {dyeState,selectedDye,dyeList} from './hair-colors.js?v=1';
 import {compact72,buffer72} from './perf72.js?v=72.0';
 import {faceCards70} from './face-cards72.js?v=72.0';
 import {volumeMouths} from './face70.js?v=70.0';
@@ -580,7 +581,12 @@ function start(){
     if(g===0)faceSelect.value=String(active);
     tabs.forEach((b,i)=>{b.hidden=groupOf(i)!==g;b.setAttribute('aria-pressed',i===active);});
   }
+  let dyeFilter='Featured';
   let printSide='print',hairFilter='all',theme='All',fitOpen=false,hairTuningOpen=false,mouthBlendOpen=false;
+  function syncDyes(){
+    const selected=selectedDye(state);
+    for(const b of byId('panel').querySelectorAll('[data-dye]')){const on=b.dataset.dye===selected;b.setAttribute('aria-pressed',String(on));b.style.outline=on?'2px solid #385540':'';b.style.outlineOffset=on?'1px':'';}
+  }
   function editFeature(key,value){
     if(key==='hair')delete state.hairMix;
     if(key==='hairTip'&&!state.ombre)state.ombre=85;
@@ -607,6 +613,7 @@ function start(){
       return;
     }
     state[key]=value;
+    if(['hairColor','hairTip','ombre','blendStart'].includes(key))syncDyes();
   }
   function section(parent,title){
     const box=document.createElement('fieldset'),label=document.createElement('legend'),row=document.createElement('div');
@@ -1017,10 +1024,31 @@ function start(){
     if(hairPanel){
       hairStudio(area);
       const dye=section(area,'Gradient pairs');
-      for(const [n,root,tip] of [['Dusk','#32263f','#b893ec'],['Apricot','#763529','#ffbf7d'],['Ocean','#153457','#56e2ca'],['Rose','#57283b','#f298a9']]){
-        const b=button(n,dye,()=>{Object.assign(state,{hairColor:root,hairTip:tip,ombre:95,blendStart:44});controls();updateModel();record()});
-        b.style.background='linear-gradient(125deg,'+root+','+tip+')';b.style.color='white';b.style.textShadow='0 1px 4px #000';
+      const shelf=dye.parentElement,filters=document.createElement('div');
+      filters.className='hair-filters';filters.style.marginBottom='7px';
+      shelf.insertBefore(filters,dye);
+      dye.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:5px;max-width:100%;';
+      function renderDyes(){
+        filters.replaceChildren();dye.replaceChildren();
+        for(const name of ['Featured','Natural','Fantasy','All']){
+          const b=button(name,filters,()=>{dyeFilter=name;renderDyes()});b.dataset.dyeFilter=name;b.setAttribute('aria-pressed',String(dyeFilter===name));
+        }
+        const selected=selectedDye(state);
+        for(const [name,root,tip] of dyeList(dyeFilter)){
+          const b=button(name,dye,()=>{
+            Object.assign(state,dyeState(name));controls();updateModel();record();
+          });
+          b.dataset.dye=name;b.title=name+' · '+root+' → '+tip;
+          b.setAttribute('aria-pressed',String(selected===name));
+          b.style.cssText='position:relative;min-height:42px;padding:5px 3px;font-size:.81rem;line-height:1.12;border:2px solid transparent;'
+            +'background:linear-gradient(125deg,'+root+','+tip+');color:white;text-shadow:0 1px 4px #000;box-shadow:inset 0 -21px 24px -20px #18121b;'
+            +(selected===name?'outline:2px solid #385540;outline-offset:1px;':'');
+          b.textContent='';
+          const label=document.createElement('span');label.textContent=name;
+          label.style.cssText='display:inline-block;border-radius:5px;padding:1px 3px;background:rgba(20,15,25,.32);';b.append(label);
+        }
       }
+      renderDyes();
       const tools=section(area,'Hair shape tools');
       tools.parentElement.dataset.hairSetting='tools';
       button('Solid color',tools,()=>{state.ombre=0;controls();updateModel();record()});
@@ -1105,7 +1133,7 @@ function start(){
         if(hairKeys.includes(key)){
           row.dataset.hairSetting=key;
           input.oninput=()=>{
-            state[key]=+input.value;val.textContent=input.value;
+            state[key]=+input.value;val.textContent=input.value;syncDyes();
             if(compact)liveRebuild72();else if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
           };
         }
