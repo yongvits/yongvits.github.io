@@ -14,7 +14,7 @@ import {headwear,carry} from './accessories.js?v=47';
 import {sculpt} from './sculpture.js?v=75.2';
 import {makeFootwear,cuffY} from './footwear.js?v=73.0';
 import {addLashes} from './lashes.js';
-import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=55.0';
+import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=76.0';
 import {dressSpirit} from './yokai.js?v=studio20';
 import {suit} from './kaiju.js?v=studio20';
 import {inkMesh} from './ink.js?v=59.0';

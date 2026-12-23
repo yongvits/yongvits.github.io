@@ -6,7 +6,7 @@ import {styles} from './beard.js?v=53.0';
 import {labels,colors} from './wardrobe.js?v=32';
 import {faceNames} from './faces.js?v=53.0';
 import {eyeNames,noseNames} from './features.js?v=70.0';
-import {controls} from './blend.js?v=54.0';
+import {controls} from './blend.js?v=76.0';
 import {hairNames} from './hairstyles.js?v=75.2';
 import {browNames} from './brows.js';
 import {glassesNames} from './glasses.js';

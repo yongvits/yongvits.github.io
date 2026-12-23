@@ -1,8 +1,8 @@
 import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=72.0';
 import * as T from 'three';
-import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=75.2';
-import {makeCity,cityMotion,buildings,rail,TRICKS} from './city68.js?v=68.0';
-import {jumpTiming} from './planet-play.js?v=75.2';
+import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=76.0';
+import {makeCity,cityMotion,buildings,rail,TRICKS} from './city68.js?v=76.0';
+import {jumpTiming} from './planet-play.js?v=76.0';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);
 // Use the same skeletal joint names and rig as the editor. These are sampled
 // variations of its game jump, with smooth envelopes and a fixed landing pose.
@@ -103,7 +103,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   clips=Object.fromEntries(['Idle','Walk','Run','Skate glide'].map(n=>[n,rig.clip(n,{bakeFace:false})]));
   clips.Jump=gameJumpClip(model,rig,clips.Idle);
   for(const name of ['Safety Grab','Spin','Powerslide','Frontside Grind','Soul Grind'])clips[name]=skateClip(T,clips.Jump,name,model);
-  previous=action=null;pose('Idle');mixer.update(0);
+  previous=action=null;pose('Idle');mixer.update(0);rig.updateFace(model.userData.faceWeights,0,1);
   motion.setSkate(skating);trickSelect.disabled=trickButton.disabled=!skating;skate.setAttribute('aria-pressed',String(skating));skate.textContent=skating?'Skate ✓':'Skate';
  }
  function pose(name){
@@ -151,6 +151,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   pose(state);if(['Jump','Spin','Safety Grab'].includes(state))action.time=Math.max(0,p.jumpTime-dt);
   if(state==='Skate glide')action.setEffectiveTimeScale(clamp(p.speed/3.1,.38,1.55));
   mixer.update(dt);
+    rig.updateFace(model.userData.faceWeights,action?.time||0,action?.getClip().duration||1);
   if(t-lastDraw>=(context?(compact72()?32:15):40)){const elapsed=lastDraw===-Infinity?dt:Math.min(.10,(t-lastDraw)/1000);lastDraw=t;draw(elapsed,t)}
   const label=p.trick||({Idle:'Explore',Walk:'Walking',Run:'Running','Skate glide':p.stance?'Fakie':'Skating',Jump:'Jumping'}[state]||state);
   const text=(t<feedbackUntil?feedback:label)+' · Tokens '+p.score+'/6'+(p.trickScore?' · '+p.trickScore+' pts':'')+(p.score===6?' · All collected!':'');

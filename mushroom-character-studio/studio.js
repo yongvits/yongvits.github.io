@@ -1,3 +1,4 @@
+import {expressionPanel76} from './expressions76.js?v=76.0';
 import {applyAO75} from './ao75.js?v=75.2';
 let hairCards75={},hairCardsLoad75;
 function loadHairCards75(){
@@ -11,7 +12,7 @@ import {volumeMouths} from './face70.js?v=70.0';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=72.0';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=75.2';
+import {aim65,preview65} from './light65.js?v=76.0';
 import {paint64} from './paint64.js?v=65.0';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -23,7 +24,7 @@ import hairCards from './hair-cards55.js?v=55.0';
 import cards63 from './cards63.js?v=63.0';
 import {portraits} from './faces63.js?v=63.0';
 import {eyeNames,gardenEyes,meadowEyes,cinemaEyes} from './features.js?v=70.0';
-import {reactions} from './blend.js?v=55.0';
+import {reactions} from './blend.js?v=76.0';
 import eyeCards from './meadow-cards.js?v=54.0';
 import skate62 from './skate62.js?v=62.0';
 import previews53 from './preview53.js?v=53.2';
@@ -33,12 +34,12 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=75.2';
+import {gearTile,clearGearTiles} from './gear50.js?v=76.0';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=75.2';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=75.2';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=76.0';
 import {fabrics,collection} from './fabric.js?v=32';
 import baseLooks from './looks.js?v=31';
 
@@ -47,22 +48,22 @@ import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=56.2';
 import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js';
-import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
+import {presets,controls as channels,applyPreset} from './blend.js?v=76.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=75.2';
+import {readProject} from './project.js?v=76.0';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=75.2';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=76.0';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=75.2';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=75.2';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=76.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=75.2';
-import {panels} from './options.js?v=75.2';
+import {panels} from './options.js?v=76.0';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -188,7 +189,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label',city?'Street Toon City. Move, skate, jump and grind. Drag or pinch to orbit and zoom.':'Mushroom Planet. Move with WASD or arrows. Drag or pinch to orbit and zoom.');
     try{
-      const open=city?(await import('./city-play68.js?v=75.2')).openCity:(await import('./planet-play.js?v=75.2')).openPlanet;
+      const open=city?(await import('./city-play68.js?v=76.0')).openCity:(await import('./planet-play.js?v=76.0')).openPlanet;
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:true,
@@ -309,6 +310,7 @@ function start(){
     music.locate(a.time);music.mark(a.time,clip.duration);mixer.update(0);draw()
   });
   byId('pause53').onclick=()=>{if(motion.value===mixName)playback(!playing);else choose53(mixName)};
+  let expressionTween76=null;
   let lastGaze54=0;
   let lastDanceTime=performance.now();
   function tick(now){
@@ -325,7 +327,7 @@ function start(){
     if(playing&&motion.value===danceName)syncDance();
     const dueVideo=videoRecorder.due(now),dueMotion=motionRecorder.active();
     const activeLive=live.active(now,state.live);
-    const moving=playing||state.Talk||activeLive||dueMotion;
+    const moving=playing||state.Talk||activeLive||dueMotion||!!expressionTween76;
     const interval=compact?(moving?32:78):moving?0:50;
     if(dueVideo||now-lastGaze54>=interval&&(moving||(!motion.value&&state.naturalEyes)))draw(true,now);
     frame=requestAnimationFrame(tick);
@@ -492,6 +494,7 @@ function start(){
     el.onchange=()=>streetChange({[key]:el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value});
   }
   function rebuild(time=0,shapeState=state){
+    expressionTween76=null;
     clearTimeout(rebuildTimer72);rebuildTimer72=0;
     syncStreet();
     if(motionRecorder.active())void motionRecorder.stop();
@@ -516,7 +519,7 @@ function start(){
     // Hair Lab rotates the model under fixed lights. Match that in the orbit view.
 
     aim65(portraitLights,camera,renderer,+angle.value,state.pitch65??47);
-    live.render(state,rig,!motion.value&&!editing,(f,tracked)=>{
+    live.render(expressionState76(captureTime),rig,!motion.value&&!editing,(f,tracked)=>{
       rig.roundJoints();
       if(clip)rig.updateFace(f,mixer.existingAction(clip)?.time||0,clip.duration);
       motionRecorder.frame(rig,tracked);
@@ -945,11 +948,27 @@ function start(){
   }
   let eyeSide='Both',eyeGroup='Garden',fineEyes=false;
   const selectedEye=()=>eyeSide==='Both'?((state.eyeL||state.eyeShape)===(state.eyeR||state.eyeShape)?state.eyeL||state.eyeShape:null):state['eye'+eyeSide[0]]||state.eyeShape;
+  function expressionState76(now=performance.now()){
+    const t=expressionTween76;
+    if(!t||t.state!==state){expressionTween76=null;return state}
+    const p=Math.max(0,Math.min(1,(now-t.start)/300));
+    if(p>=1){expressionTween76=null;return state}
+    const ease=p*p*(3-2*p),f={...state};
+    for(const k of Object.keys(channels))f[k]=t.from[k]+((state[k]||0)-t.from[k])*ease;
+    return f;
+  }
+  function commitExpression76(values,meta,smooth){
+    const from=expressionState76();
+    const original=Object.fromEntries(Object.keys(channels).map(k=>[k,from[k]||0]));
+    Object.assign(state,values,{expr76:meta,mood:'Base',expression:'Mix'});
+    expressionTween76=smooth?{state,from:original,start:performance.now()}:null;
+    syncReactions();draw();
+  }
   function reactionControls(box){
     box.replaceChildren();
     const grid=document.createElement('div');grid.className='chips54';box.append(grid);
     for(const key of Object.keys(reactions)){
-      const b=button(key,grid,()=>{state.mood=key;syncReactions();draw();record()});
+      const b=button(key,grid,()=>{state.mood=key;state.expr76=null;expressionTween76=null;syncReactions();draw();record()});
       b.dataset.mood=key;
     }
     const label=document.createElement('label'),range=document.createElement('input'),out=document.createElement('output');
@@ -1026,16 +1045,12 @@ function start(){
     if(panels[active][0]==='Face'){sculptTools(area);faceTools(area)}
     else {mode='';undo=null}
     if(panels[active][0]==='Expressions'){
-      const mood=section(area,'Expression');mood.className='reactions54';reactionControls(mood);
-      live.panel(area,state,(save=true)=>{draw();if(save)record()},()=>{if(closeUp||shoeClose){closeUp=shoeClose=false;setView(orbit.getAzimuthalAngle());draw()}},motionRecorder.view);
-      const box=document.createElement('fieldset'),legend=document.createElement('legend'),row=document.createElement('div');
-      legend.textContent='Blend Shapes';row.className='hair-filters';box.append(legend,row);area.append(box);
-      for(const [key,label] of Object.entries(presets)){
-        if(key==='Mix')continue;
-        const btn=button(label,row,()=>{applyPreset(state,key);state.mood='Base';syncReactions();controls();draw();record()});
-        btn.setAttribute('aria-pressed',key===state.expression);
-      }
-      const hint=document.createElement('p');hint.textContent='Mix sliders on your current face. Base Face resets only these sliders. Talk cycles through vowels.';box.append(hint);
+      expressionPanel76(area,{get:()=>state,keys:Object.keys(channels),labels:channels,button,commit:commitExpression76,
+        paint:()=>{expressionTween76=null;syncReactions();draw()},record});
+      const liveBox=document.createElement('details');liveBox.className='expr-fine76';
+      const liveSum=document.createElement('summary');liveSum.textContent='Live performance · Camera & mic';liveBox.append(liveSum);area.append(liveBox);
+      live.panel(liveBox,state,(save=true)=>{draw();if(save)record()},()=>{if(closeUp||shoeClose){closeUp=shoeClose=false;setView(orbit.getAzimuthalAngle());draw()}},motionRecorder.view);
+      return;
     }
     if(panels[active][0]==='Face Draw')return editor(area,state,()=>{rebuild(mixer.time);record()},{step:stepHistory,can:d=>!!timeline[cursor+d]});
     if(panels[active][0]==='Skin details'){
@@ -1385,7 +1400,7 @@ function start(){
       const keys=['Smile','JawOpen','Talk','A','E','I','O','U'];
       function test(name){
         for(const k of keys)state[k]=name===k?100:0;
-        state.mood='Base';state.expression='Mix';syncReactions();draw();record();refreshControls();
+        state.mood='Base';state.expression='Mix';state.expr76=null;expressionTween76=null;syncReactions();draw();record();refreshControls();
       }
       for(const [name,label] of [['Reset','Neutral'],['Smile','Smile'],['JawOpen','Open'],['A','A'],['E','E'],['I','I'],['O','O'],['U','U'],['Talk','Talk']]){
         const b=button(label,row,()=>test(name));b.dataset.mouthPose70=name;
@@ -1394,7 +1409,7 @@ function start(){
       for(const key of ['Smile','JawOpen','A','E','I','O','U']){
         const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');
         label.className='range';label.textContent=key==='JawOpen'?'Jaw open':key;input.type='range';input.min='0';input.max='100';input.value=state[key]||0;input.setAttribute('aria-label','Mouth '+key);out.textContent=input.value;
-        input.oninput=()=>{state[key]=Number(input.value);state.mood='Base';state.expression='Mix';syncReactions();out.textContent=input.value;draw();refreshControls()};input.onchange=record;
+        input.oninput=()=>{state[key]=Number(input.value);state.mood='Base';state.expression='Mix';state.expr76=null;expressionTween76=null;syncReactions();out.textContent=input.value;draw();refreshControls()};input.onchange=record;
         label.append(out,input);detail.append(label);sliders.set(key,[input,out]);
       }
       function refreshControls(){
@@ -1882,6 +1897,11 @@ function start(){
 
   });
   setView(.13);refresh();record();
+  if(new URLSearchParams(location.search).has('perf'))window.studioExpression76=()=>{
+    const weights=[];model.traverse(m=>{if(m.morphTargetDictionary)weights.push({name:m.name,side:m.userData.liveEyeSide,values:Object.fromEntries(Object.entries(m.morphTargetDictionary).map(([k,i])=>[k,m.morphTargetInfluences[i]]))})});
+    return {state:Object.fromEntries(Object.keys(channels).map(k=>[k,state[k]])),mood:state.mood,meta:state.expr76,weights};
+  };
+
   if(new URLSearchParams(location.search).has('city')||new URLSearchParams(location.search).has('planet'))requestAnimationFrame(()=>playTest.click());
   const styleParam=new URLSearchParams(location.search).get('style');
   if(Object.hasOwn(styles64,styleParam)){byId('style61').open=true;apply64(styleParam)}

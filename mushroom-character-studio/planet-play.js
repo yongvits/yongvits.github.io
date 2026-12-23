@@ -336,6 +336,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     pose(state);
     if(state==='Jump')action.time=Math.max(0,p.jumpTime-dt);
     mixer.update(dt);
+    rig.updateFace(model.userData.faceWeights,action?.time||0,action?.getClip().duration||1);
     if(t-lastDraw>=(context?(compact72()?32:15):40)){
       lastDraw=t;draw(dt);
     }
@@ -394,6 +395,6 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     disposeGame72(renderer,context,canvas);scene.clear();onClose?.();
   },{signal});
   const resize=new ResizeObserver(sizeCanvas);resize.observe(canvas);
-  dialog.showModal();sizeCanvas();pose('Idle');mixer.update(0);draw(1,true);
+  dialog.showModal();sizeCanvas();pose('Idle');mixer.update(0);rig.updateFace(model.userData.faceWeights,0,1);draw(1,true);
   canvas.focus({preventScroll:true});raf=requestAnimationFrame(tick);
 }

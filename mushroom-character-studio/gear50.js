@@ -1,7 +1,7 @@
 import {compact72} from './perf72.js?v=72.0';
 import * as T from 'three';
 import {headwear,carry} from './accessories.js?v=47';
-import {material,sphere,stroke,disposeCharacter} from './character33.js?v=75.2';
+import {material,sphere,stroke,disposeCharacter} from './character33.js?v=76.0';
 import {makeFootwear} from './footwear.js?v=73.0';
 import {SoftwareRenderer} from './software-renderer.js?v=75.2';
 const cache=new Map(),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);

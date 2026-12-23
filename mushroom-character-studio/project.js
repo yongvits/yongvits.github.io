@@ -1,3 +1,4 @@
+import {clean76} from './expressions76.js?v=76.0';
 import {library} from './hair-studio.js?v=56.0';
 import {cleanMix} from './choreo.js?v=53.2';
 import {settings} from './personality.js?v=37';
@@ -5,10 +6,10 @@ import {fabrics} from './fabric.js?v=32';
 import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v=56.2';
 import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=70.0';
-import {presets,applyPreset,reactions} from './blend.js?v=55.0';
-import {panels} from './options.js?v=75.2';
-import {defaults} from './character33.js?v=75.2';
-import {poses,motions} from './rig.js?v=75.2';
+import {presets,applyPreset,reactions} from './blend.js?v=76.0';
+import {panels} from './options.js?v=76.0';
+import {defaults} from './character33.js?v=76.0';
+import {poses,motions} from './rig.js?v=76.0';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -30,6 +31,7 @@ export function readProject(text){
  for(const k of ['rim60','shadow60'])if(hex(state[k]))clean[k]=state[k];
  for(const [key,min,max] of [['tempo',50,150],['stride',65,115]])if(range(state[key],min,max))clean[key]=state[key];
  for(const id of ['eyeL','eyeR'])if(Object.hasOwn(eyeNames,state[id]))clean[id]=state[id];
+ const expr76=clean76(state.expr76);if(expr76)clean.expr76=expr76;
  if(Object.hasOwn(reactions,state.mood))clean.mood=state.mood;
  if(range(state.moodPower,0,100))clean.moodPower=state.moodPower;
  if(typeof state.naturalEyes==='boolean')clean.naturalEyes=state.naturalEyes;
