@@ -1,3 +1,5 @@
+import {hairPartAngle782,hairPartTitle782} from './hair-part-views782.js?v=78.2';
+import hairPartCards782 from './hair-part-cards782.js?v=78.2';
 import {mouthCards772} from './mouth-cards772.js?v=77.2';
 import {irisFinishes77,irisDefaults77,catchlights77} from './iris77.js?v=77.0';
 import {hairFinishes77,applyHairDetail752} from './hair-detail752.js?v=77.0';
@@ -5,7 +7,7 @@ import {expressionPanel76} from './expressions76.js?v=77.2';
 import {applyAO75} from './ao75.js?v=75.2';
 let hairCards75={},hairCardsLoad75;
 function loadHairCards75(){
- if(!hairCardsLoad75)hairCardsLoad75=import('./hair-cards75.js?v=75.0').then(m=>{hairCards75=m.default;for(const img of document.querySelectorAll('[data-card75]')){const src=hairCards75[img.dataset.card75];if(src)img.src=src;}}).catch(()=>{hairCardsLoad75=null;});
+ if(!hairCardsLoad75)hairCardsLoad75=import('./hair-cards75.js?v=75.0').then(m=>{hairCards75=m.default;for(const img of document.querySelectorAll('[data-card75]')){const src=hairCards75[img.dataset.card75];if(src&&!img.dataset.part782)img.src=src;}}).catch(()=>{hairCardsLoad75=null;});
 }
 import {isSoft75,softSpecs75} from './hair-specs75.js?v=75.0';
 import {dyeState,selectedDye,dyeList} from './hair-colors.js?v=1';
@@ -559,7 +561,7 @@ function start(){
   }
   function selectPanel(i,side='print'){
     if(panels[i][0]!=='Expressions'){void motionRecorder.stop();live.stopMic();live.stopCamera()}
-    scrollByPanel.set(active,scroller().scrollTop);printSide=side;active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:0);controls();if(phoneLayout.matches)alignStudioDock();else scrollToPanel(scrollByPanel.get(i)??0);
+    scrollByPanel.set(active,scroller().scrollTop);printSide=side;active=i;shoeClose=panels[i][0]==='Footwear';closeUp=!panels[i][2].some(f=>['build','outfit','footwear','hat'].includes(f.key));setView(shoeClose?.95:panels[i][0]==='Hair'?(hairPartAngle782[hairTab]??0):0);controls();if(phoneLayout.matches)alignStudioDock();else scrollToPanel(scrollByPanel.get(i)??0);
   }
   const phoneLayout=matchMedia('(max-width:760px)');
   const tabletLayout=matchMedia('(min-width:761px) and (orientation:landscape) and (any-pointer:coarse)');
@@ -787,12 +789,13 @@ function start(){
     }
   }
   let hairTab='looks';
+  function focusHairPart782(){closeUp=true;shoeClose=false;setView(hairPartAngle782[hairTab]??0);}
   function hairStudio(area){
     loadHairCards75();
     const tabs=document.createElement('div');tabs.className='chips54 hair55';area.append(tabs);
-    for(const [key,title] of Object.entries({lowpoly:'Soft 40',looks:'Looks',front:'Front',back:'Back',sides:'Sides',classic:'Classic'})){
+    for(const [key,title] of Object.entries(hairPartTitle782)){
       const b=button(title,tabs,()=>{
-        hairTab=key==='lowpoly'?'classic':key;if(key==='lowpoly')hairFilter='softWS';else if(key==='classic')hairFilter='all';controls();closeUp=true;setView(key==='back'?-1.94:key==='sides'?-.78:0);draw();
+        hairTab=key==='lowpoly'?'classic':key;if(key==='lowpoly')hairFilter='softWS';else if(key==='classic')hairFilter='all';controls();focusHairPart782();
       });
       b.setAttribute('aria-pressed',key==='lowpoly'?hairTab==='classic'&&(hairFilter.startsWith('soft')||hairFilter==='feather'):key===hairTab&&(key!=='classic'||!hairFilter.startsWith('soft')&&hairFilter!=='feather'));
     }
@@ -808,10 +811,10 @@ function start(){
       const choice=looks?preset55(id):{...(mix||{front:'open',back:'crop',sides:'none'}),[hairTab]:id};
       const selected=mix&&Object.keys(library55).every(k=>choice[k]===mix[k]);
       const b=button(looks?id:label,grid,()=>{
-        if(selected)return;
-        state.hairMix=choice;controls();updateModel();record();
+        if(selected){focusHairPart782();return;}
+        state.hairMix=choice;controls();updateModel();focusHairPart782();record();
       });
-      const img=new Image(144,104);img.dataset.card75='mix-'+(looks?id:hairTab+id);img.src=hairCards75[img.dataset.card75]||hairCards[looks?id:hairTab+id];img.alt='';img.loading='lazy';img.decoding='async';img.width=img.height=192;img.style.cssText='aspect-ratio:1;background:#efeade;height:auto;border-radius:12px;object-fit:contain';b.prepend(img);
+      const img=new Image(144,104);img.dataset.card75='mix-'+(looks?id:hairTab+id);img.dataset.part782='true';img.src=hairPartCards782[img.dataset.card75]||hairCards75[img.dataset.card75]||hairCards[looks?id:hairTab+id];img.alt='';img.loading='lazy';img.decoding='async';img.width=img.height=192;img.style.cssText='aspect-ratio:1;background:#efeade;height:auto;border-radius:12px;object-fit:contain';b.prepend(img);
       b.dataset.key='part55';b.dataset.value=id;b.setAttribute('aria-pressed',Boolean(selected));
     }
     if(mix){
