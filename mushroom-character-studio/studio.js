@@ -1,3 +1,4 @@
+import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=64.0';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
 import {aim65,preview65} from './light65.js?v=65.0';
@@ -981,26 +982,6 @@ function start(){
       clear.disabled=state.freckles==='off'&&state.mole==='off'&&skinBlush(state)==='off';
     }
     const hairKeys=['ombre','blendStart','strandDetail','hairVolume','crownHeight','hairLength'];
-    if(panels[active][0]==='Clothing'){
-      const rail=section(area,'Tokyo · 1980–99');rail.className='choices tile-grid';
-      for(const [name,outfit,shirt,bottom,pants,fabric,outer,coat] of [
-        ['Ginza · 1982','salary','#26384a','full','#344358','plain','off','#26384a'],
-        ['Kobe · 1985','secretary','#f0b7a9','midi','#563b51','cotton','off','#563b51'],
-        ['City Jazz · 1988','pullover','#fae2be','full','#603040','knit','vest','#285256'],
-        ['Shibuya · 1992','varsity','#812e44','pleat','#28364d','cotton','off','#28364d'],
-        ['Koenji · 1995','denim','#487194','seven','#e4c795','denim','off','#487194'],
-        ['Harajuku · 1998','tee','#e9efc9','flare','#64456d','stripe','jacket','#dd7053']
-      ]){
-        const b=button(name,rail,()=>{
-          Object.assign(state,{outfit,shirt,bottom,pants,bottomColor:pants,fabric,outer,outerColor:coat,trouserCut:'auto'});
-          delete state.sleeveColor;delete state.accentColor;
-          theme='All';controls();updateModel();record()
-        });
-        const img=new Image(144,104);img.alt='';img.src=wardrobeCards['tokyo-'+outfit];b.prepend(img);
-        b.dataset.key='tokyo';b.dataset.value=outfit;
-        b.setAttribute('aria-pressed',state.outfit===outfit&&state.bottom===bottom&&state.shirt===shirt)
-      }
-    }
     const hairPanel=panels[active][0]==='Hair';
     if(hairPanel){
       hairStudio(area);
@@ -1121,6 +1102,7 @@ function start(){
           mobile.append('Hair collection',select);group.insertBefore(mobile,row);
         }
         if(key==='outfit'){
+          legend.textContent='Wardrobe';
           const filters=document.createElement('div');filters.className='hair-filters wardrobe-themes';group.insertBefore(filters,row);
           const fit=document.createElement('details');fit.className='wardrobe-fit';fit.open=fitOpen;fit.ontoggle=()=>{fitOpen=fit.open};
           const fitTitle=document.createElement('summary');fitTitle.textContent='Fit & fabric';fit.append(fitTitle);
@@ -1189,9 +1171,30 @@ function start(){
             const hint=document.createElement('p');hint.textContent='One-piece outfit · Your layers return when you select a separate top.'
             if(fit.parentNode)fit.append(hint)
           }
-          for(const title of ['All',...Object.keys(themes)]){
+          for(const title of ['All',TOKYO_THEME,...Object.keys(themes)]){
             const filter=button(title,filters,()=>{theme=title;controls();});
+            filter.dataset.wardrobeTheme=title;
             filter.setAttribute('aria-pressed',theme===title);
+            if(theme===title)requestAnimationFrame(()=>{
+              if(!filter.isConnected)return;
+              const a=filter.getBoundingClientRect(),b=filters.getBoundingClientRect();
+              if(a.right>b.right)filters.scrollLeft+=a.right-b.right+4;
+              if(a.left<b.left)filters.scrollLeft-=b.left-a.left+4;
+            });
+          }
+          if(theme==='All'||theme===TOKYO_THEME){
+            const selected=selectedTokyo(state);
+            for(const preset of tokyoPresets){
+              const b=button(preset.name,row,()=>{
+                applyTokyo(state,preset);const angle=orbit.getAzimuthalAngle();
+                closeUp=shoeClose=false;printSide='print';
+                controls();updateModel();setView(angle);record();
+                area.querySelector('[data-key="tokyo"][data-value="'+preset.outfit+'"]')?.focus({preventScroll:true});
+              });
+              const img=new Image(144,104);img.alt='';img.loading='lazy';img.decoding='async';img.src=wardrobeCards['tokyo-'+preset.outfit];b.prepend(img);
+              b.dataset.key='tokyo';b.dataset.value=preset.outfit;
+              b.setAttribute('aria-pressed',String(selected===preset));
+            }
           }
         }
         if(kind==='color'){
@@ -1204,13 +1207,14 @@ function start(){
         const visible=key==='hair'?(hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.revival,...hairGroups.studio34,...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
         for(const [value,name] of Object.entries(visible)){
           if(key==='eyeShape'&&eyeGroup!=='All'&&eyeGroup!==(cinemaEyes[value]?'Cinema':gardenEyes[value]?'Garden':meadowEyes[value]?'Meadow':'Classic'))continue;
-          if(key==='outfit'&&theme!=='All'&&!(value in themes[theme]))continue;
+          if(key==='outfit'&&theme!=='All'&&(theme===TOKYO_THEME||!Object.hasOwn(themes[theme]||{},value)))continue;
           const b=button(kind==='color'?'':key==='hair'?cuts[value]||name:name,row,()=>{
             if(key==='outfit'){
               if(!(value in themes.Custom && state.outfit in themes.Custom)){
                 state.shirt=catalog[value][1];if(value!==state.outfit&&!(state.outfit in themes.Custom&&value in themes.Custom)){delete state.fabric;delete state.fabricSize;}
                 if(state.bottom&&state.bottom!=='auto'||value in collection||!pantsAllowed(value)||!pantsAllowed(state.outfit)||!trouserCuts[state.trouserCut]?.[1])state.pants=catalog[value][2];printSide='print';
               }
+              closeUp=shoeClose=false;
               if(value in themes.Custom)setView(printSide==='print'?0:Math.PI);
             }
             const time=['hair','bag'].includes(key)?(mixer.existingAction(clip)?.time??0):0;
@@ -1230,6 +1234,7 @@ function start(){
             }else controls();
             if(keepChoices&&pending){cancelAnimationFrame(pending);pending=0;}
             rebuild(time);
+            if(key==='outfit')setView(orbit.getAzimuthalAngle());
             if(key==='hair')record();
             if(key==='hat'){closeUp=true;shoeClose=false;setView(value==='none'?0:.52)}
             if(key==='bag'){
@@ -1263,7 +1268,7 @@ function start(){
             
             b.prepend(img);
           }
-          b.dataset.key=key;b.dataset.value=value;b.setAttribute('aria-pressed',(key==='hair'&&state.hairMix?null:key==='eyeShape'?selectedEye():key==='blush'?skinBlush(state):state[key])===value);
+          b.dataset.key=key;b.dataset.value=value;b.setAttribute('aria-pressed',(key==='outfit'&&theme==='All'&&selectedTokyo(state)?null:key==='hair'&&state.hairMix?null:key==='eyeShape'?selectedEye():key==='blush'?skinBlush(state):state[key])===value);
           if(kind==='color'){b.className='swatch';b.style.background=value;b.setAttribute('aria-label',label+' '+name);b.title=name;}
         }
       }
@@ -1635,7 +1640,7 @@ function start(){
     if(state.print)state.print.data=item.front;
     if(state.teeArt)state.teeArt.data=item.art;
     if(state.backPrint)state.backPrint.data=item.rear;
-    if(oldOutfit!==state.outfit&&theme!=='All'&&!(state.outfit in themes[theme]))theme='All';
+    if(oldOutfit!==state.outfit&&!themeFits(theme,state,themes))theme='All';
     pose.value=data.pose;motion.value=data.motion;playing=item.playing;angle.value=data.light;
     titleField.value=item.title;applyRig(data.rig);
     undo=previous=null;cursor+=delta;
@@ -1781,6 +1786,7 @@ try{start();}catch(error){
   byId('status').textContent='Unable to open the 3D view. Please try a browser with WebGL 2 support.';
   document.querySelectorAll('button').forEach(b=>b.disabled=true);console.error(error);
 }
+
 
 
 

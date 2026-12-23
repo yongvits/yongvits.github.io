@@ -178,3 +178,17 @@ main .stage .view button{min-width:34px;padding-inline:7px}
 @media (min-width:761px) and (max-width:950px) and (orientation:landscape) and (any-pointer:coarse){
   #panel .tile-grid,#panel .shoe-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* v69: taller portrait preview while retaining a usable lower tool area.
+   Use one height token for the canvas and both sticky editor navigation bars. */
+@media(max-width:760px) and (orientation:portrait){
+  main{--studio-mobile-stage:clamp(260px,52dvh,470px)}
+  main .stage canvas{top:48px;height:calc(100% - 106px)}
+  main .stage .stage-tools{top:40px}
+  main .stage .view{bottom:8px}
+}
+@media(max-width:760px) and (orientation:portrait) and (max-height:660px){
+  main{--studio-mobile-stage:clamp(220px,47dvh,310px)}
+  main .stage canvas{top:42px;height:calc(100% - 98px)}
+}
+
