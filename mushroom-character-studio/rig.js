@@ -3,7 +3,7 @@ import {makeBend} from './bend56.js?v=56.0';
 import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.2';
 import {danceName,danceFrame} from './dance.js';
 import {faceWeights,setFace} from './blend.js?v=55.0';
-import {ground} from './ground.js?v=52.15';
+import {ground} from './ground.js?v=66.0';
 import {gaits,gaitFrame} from './gait.js?v=52.15';
 import {sportMotions,sportFrame} from './sport.js?v=53.2';
 export {sportMotions};
@@ -56,6 +56,9 @@ export function autoRig(root){
     const shoe=parts.find(m=>m.name==='Shoe'&&m.position.x*sign>0);
     const shoulder=center(arm),wrist=center(hand),ankle=center(shoe),thigh=ankle.clone();
     thigh.z=0;thigh.y=hipPos.y;ankle.z=0;
+    // Rotate a skate from its ankle, not the center of the wheel/sole.
+    const skate=Number.isFinite(shoe.userData.skateAnkle);
+    if(skate)ankle.y+=shoe.userData.skateAnkle;
     const upper=joint('UpperArm_'+side,spine,shoulder);
     const lower=joint('Forearm_'+side,upper,shoulder.clone().lerp(wrist,.48));
     const palm=joint('Hand_'+side,lower,wrist);
@@ -64,7 +67,7 @@ export function autoRig(root){
     const foot=joint('Foot_'+side,shin,ankle);
     arms.push({side:sign,arm:upper,elbow:lower,palm});
     // Support envelope in ankle space, including the toes and claws.
-    const sole=new Map(),v=new T.Vector3();
+    const sole=new Map(),contact=new Map(),v=new T.Vector3();
     for(const piece of parts){
       if(piece!==shoe&&piece.userData.joint!==foot.name)continue;
       const pos=piece.geometry.attributes.position;
@@ -72,9 +75,13 @@ export function autoRig(root){
         v.fromBufferAttribute(pos,i).applyMatrix4(piece.matrixWorld).sub(ankle);
         const key=Math.round(v.z*1000);
         if(!sole.has(key)||sole.get(key).y>v.y)sole.set(key,{y:v.y,z:v.z});
+        if(skate&&piece.userData.skateSupport){
+          const bin=Math.round(v.x*500)+','+Math.round(v.z*500);
+          if(!contact.has(bin)||contact.get(bin).y>v.y)contact.set(bin,v.clone());
+        }
       }
     }
-    legs.push({side:sign,thigh:femur,shin,foot,sole:[...sole.values()]});
+    legs.push({side:sign,thigh:femur,shin,foot,sole:[...sole.values()],skate,contact:[...contact.values()]});
     bindings.set(arm,[upper,lower]);bindings.set(hand,[palm,palm]);
     for(const item of parts){
       const suffix=side==='L'?'.L':'.R';

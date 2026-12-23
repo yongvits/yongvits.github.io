@@ -1,4 +1,4 @@
-import {MathUtils,Vector3 as V,Quaternion} from 'three';
+import {MathUtils,Vector3 as V,Quaternion,Euler} from 'three';
 const down=new V(0,-1,0);
 // Average nearby support samples in slope space to round the switch
 // between heel and toe. The convex support envelope stays above the sole.
@@ -90,6 +90,8 @@ export function ground(legs,hips,rest,g,name,t,sportFeet){
   const margin=.025*length0;
   hips.position.y=softMin(hips.position.y,softMin(limits[0],limits[1],margin),margin);
  }else hips.position.y=Math.min(hips.position.y,...limits);
+ // Keep the existing gait solver unchanged for ordinary footwear.
+ if(!legs.some(l=>l.skate)){
  legs.forEach(({thigh,shin,foot},i)=>{
   const origin=hips.position.clone().add(thigh.position.clone().applyQuaternion(hips.quaternion)),axis=targets[i].clone().sub(origin);
   const d=axis.length(),a=shin.position.length(),b=foot.position.length();
@@ -103,5 +105,67 @@ export function ground(legs,hips,rest,g,name,t,sportFeet){
   thigh.quaternion.premultiply(hips.quaternion.clone().invert());
   foot.quaternion.copy(lower).invert().multiply(new Quaternion().setFromAxisAngle(new V(1,0,0),pitches[i]));
  });
+  return;
+ }
+ // First solve against the authored heel/toe pitch. Then use that shin
+ // direction to aim the raised skate while allowing supported wheels to bank.
+ const solve=(i,desired)=>{
+  const {thigh,shin,foot}=legs[i];
+  const origin=hips.position.clone().add(thigh.position.clone().applyQuaternion(hips.quaternion));
+  const axis=targets[i].clone().sub(origin);
+  const a=shin.position.length(),b=foot.position.length();
+  const d=MathUtils.clamp(axis.length(),.0001,a+b-.000001);
+  if(axis.lengthSq()<1e-10)axis.copy(down);
+  axis.normalize();
+  const target=origin.clone().addScaledVector(axis,d);
+  const along=(a*a-b*b+d*d)/(2*d);
+  const pole=new V(0,0,1).addScaledVector(axis,-axis.z).normalize();
+  const knee=origin.clone().addScaledVector(axis,along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)));
+  thigh.quaternion.setFromUnitVectors(down,knee.clone().sub(origin).normalize());
+  const lower=new Quaternion().setFromUnitVectors(down,target.sub(knee).normalize());
+  shin.quaternion.copy(thigh.quaternion).invert().multiply(lower);
+  thigh.quaternion.premultiply(hips.quaternion.clone().invert());
+  foot.quaternion.copy(lower).invert().multiply(desired||new Quaternion().setFromAxisAngle(new V(1,0,0),pitches[i]));
+  return lower;
+ };
+ const lower=legs.map((_,i)=>solve(i));
+ const adjusted=[];
+ const moving=Boolean(g||sportFeet||name==='Hop'||name==='Side step');
+ if(moving){
+  legs.forEach(({side,thigh,shin,foot,skate,contact,sole},i)=>{
+   if(!skate||!contact.length)return;
+   const length=shin.position.length()+foot.position.length();
+   const authored=new Quaternion().setFromAxisAngle(new V(1,0,0),pitches[i]);
+   const resting=rest.y+thigh.position.y+shin.position.y+foot.position.y;
+   const oldSupport=(g||sportFeet||pitches[i])&&sole.length?soleSupport(sole,pitches[i],Boolean(g||sportFeet)):resting;
+   const airHeight=Math.max(0,targets[i].y-oldSupport);
+   const airborne=MathUtils.smoothstep(airHeight,.012*length,.08*length);
+   const e=new Euler().setFromQuaternion(lower[i],'YXZ');
+   // Plant the four wheels on support; follow the shin more during
+   // recovery. Let the planted skate edge naturally with the push.
+   const glide=name==='Skate glide';
+   const follow=glide?.18+.65*airborne:.12+.52*airborne;
+   const pitch=MathUtils.clamp(MathUtils.lerp(pitches[i],e.x,follow),-.47,.47);
+   const roll=MathUtils.clamp(e.z*(.56+.34*airborne),-.32,.32);
+   const yaw=glide?side*(.045+.10*(1-side*s)*.5):0;
+   const aim=new Quaternion().setFromEuler(new Euler(pitch,yaw,roll,'YXZ'));
+   // Actual 3-D wheel contact, not the 2-D toe envelope, supports bank.
+   const v=new V();
+   const support=q=>{let min=Infinity;for(const p of contact)min=Math.min(min,v.copy(p).applyQuaternion(q).y);return -min};
+   targets[i].y+=support(aim)-support(authored);
+   adjusted[i]=aim;
+  });
+  if(adjusted.some(Boolean)){
+   // Recompute pelvis clearance after banking so the planted skate
+   // doesn't float or pull the knee beyond its reach.
+   for(let i=0;i<legs.length;i++){
+    const {thigh,shin,foot}=legs[i];
+    const o=thigh.position.clone().applyQuaternion(hips.quaternion);
+    const delta=targets[i].clone().sub(o).sub(hips.position);
+    const length=shin.position.length()+foot.position.length();
+    hips.position.y=Math.min(hips.position.y,targets[i].y-o.y+Math.sqrt(Math.max(0,length*length-delta.x*delta.x-delta.z*delta.z)));
+   }
+   legs.forEach((_,i)=>solve(i,adjusted[i]));
+  }
+ }
 }
-

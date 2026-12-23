@@ -1,4 +1,4 @@
-import {styled,wheels} from './street60.js?v=63.0';
+import {styled,wheels} from './street60.js?v=66.0';
 import {originalFoot} from './foot58.js?v=58.0';
 import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
 import {refineArm} from './bend56.js?v=56.0';

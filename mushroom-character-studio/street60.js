@@ -24,10 +24,18 @@ export function wheels(body,x,start){
  }
  const k=(box.max.z-box.min.z)*body.scale.z/.348;
  const center=(box.max.z+box.min.z)/2;
- for(const m of parts)m.position.y+=.077*k/body.scale.y-box.min.y;
+ for(const m of parts){
+  m.position.y+=.077*k/body.scale.y-box.min.y;
+  // Roller hardware and the low boot are one rigid assembly. A tall
+  // boot's existing shin/ankle transition remains flexible above it.
+  if(m.name==='Shoe')m.userData.skateAnkle=.060*k;
+  else if(!/Boot shaft|Boot band|Boot buckle|Buckle inset/.test(m.name)){
+   m.userData.joint=joint;delete m.userData.ankleBlend;
+  }
+ }
  const add=(geo,color,y,z)=>{
   const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.68}));
-  m.name='Inline';m.userData.joint=joint;
+  m.name='Inline';m.userData.joint=joint;m.userData.skateSupport=true;
   m.position.set(x,y*k/body.scale.y,center+(z-.046)*k/body.scale.z);
   m.scale.set(k/body.scale.x,k/body.scale.y,k/body.scale.z);body.add(m);
  };
