@@ -1,10 +1,11 @@
+import {mouthNames} from './face70.js?v=70.0';
 import {ends} from './limbs57.js?v=57.0';
 import {footwear} from './footwear.js?v=50';
 import {lashNames} from './lashes.js';
 import {styles} from './beard.js?v=53.0';
 import {labels,colors} from './wardrobe.js?v=32';
 import {faceNames} from './faces.js?v=53.0';
-import {eyeNames,noseNames} from './features.js?v=63.0';
+import {eyeNames,noseNames} from './features.js?v=70.0';
 import {controls} from './blend.js?v=54.0';
 import {hairNames} from './hairstyles.js?v=53.0';
 import {browNames} from './brows.js';
@@ -28,12 +29,15 @@ export const panels=[
  pick('lashStyle','Eyelashes',lashNames),range('lashLength','Lash length'),range('lashWeight','Lash thickness'),
  pick('pupil','Pupil shape',{round:'Round',slit:'Slender',wide:'Large'}),
  range('eyes','Eye size'),range('eyeAngle','Eye tilt'),range('spacing','Eye spacing'),range('eyeY','Eye height'),
- palette('iris','Eye color',{'#382b28':'Espresso','#48796c':'Green','#563c31':'Brown','#7194b0':'Blue','#82729a':'Purple','#c18a3e':'Amber'})]],
- ['Brows & mouth','⌣',[
- palette('browColor','Brow color',colors),palette('lipColor','Lip color',colors),pick('brows','Brow shape',browNames),
- range('browSize','Brow size'),range('browAngle','Brow rotation'),range('browX','Brow horizontal position'),range('browGap','Brow spacing'),range('browY','Brow height'),
- pick('mouth','Mouth shape',{jetKick:'Kick',jetDash:'Dash',jetTilt:'Tilt',hillDawn:'Dawn',hillCalm:'Quiet',hillWish:'Wish',smile:'Smile',neutral:'Neutral',pout:'Pout',open:'Open',gasp:'Gasp',cat:'Cat smile',grin:'Toothy grin',wavy:'Wavy'}),
- range('mouthY','Mouth height'),range('mouthWidth','Mouth width')]],
+ palette('iris','Iris color',{'#382b28':'Espresso','#48796c':'Green','#563c31':'Brown','#7194b0':'Blue','#82729a':'Purple','#c18a3e':'Amber'}),
+ palette('pupilColor','Pupil / solid eye color',{'#2b232a':'Black','#653d30':'Chestnut','#286c70':'Teal','#4b75aa':'Blue','#7a5196':'Purple','#b65f55':'Rose','#b58736':'Gold'})]],
+ ['Brows','⌣',[
+ palette('browColor','Brow color',colors),pick('brows','Brow shape',browNames),
+ range('browSize','Brow size'),range('browAngle','Brow rotation'),range('browX','Brow horizontal position'),range('browGap','Brow spacing'),range('browY','Brow height')]],
+ ['Mouth','◡',[
+ pick('mouth','Mouth shape',mouthNames),
+ palette('lipColor','Lip color',{'#b86c69':'Rose','#bb8175':'Nude','#8e514d':'Muted red','#c44c53':'Cherry','#9b4c77':'Berry',...colors}),
+ range('mouthY','Mouth height'),range('mouthWidth','Mouth width'),range('lipFullness','Lip thickness'),range('lipDepth','Lip depth 3D')]],
  ['Expressions','☺',[
  ...Object.entries(controls).map(([key,label])=>range(key,label)) ]],
  ['Skin details','∴',[

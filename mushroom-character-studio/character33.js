@@ -1,3 +1,4 @@
+import {volumeMouths,volumeLipRig,volumeLipNormals} from './face70.js?v=70.0';
 import {styled,wheels} from './street60.js?v=66.0';
 import {originalFoot} from './foot58.js?v=58.0';
 import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
@@ -18,7 +19,7 @@ import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=63.0';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=70.0';
 import {addHaircut,fringe} from './hairstyles.js?v=53.0';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=55.0';
@@ -28,7 +29,7 @@ import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
     for(const part of parent.children.slice(start))part.traverse(m=>{if(m.isMesh)m.userData.editKey=key|| (m.userData.bagPart?'bag':'chain')});
   }
 
-export const defaults = {armTop:50,armEnd:50,legTop:50,legEnd:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72,side:T.DoubleSide});
@@ -74,7 +75,7 @@ export function character(state) {
   if(!separates(state.outfit))state.outer='off';
   const root=new T.Group(); root.name='Mushroom Character';
   const skin=material(state.skin),hair=material(state.hairColor), iris=material(state.iris);
-  const dark=material('#2b232a'),white=material('#fff4e5'), jersey=material('#5f78be'), collar=material('#465c97');
+  const dark=material('#2b232a'),pupilInk=state.pupilColor&&state.pupilColor!=='#2b232a'?material(state.pupilColor):dark,white=material('#fff4e5'), jersey=material('#5f78be'), collar=material('#465c97');
   const body=new T.Group();root.add(body);body.name='Chibi body';
   const cloth=material(state.shirt),pants=material(state.bottomColor||state.pants),shoe=material('#423a48');
   const d=dimensions(state);
@@ -379,7 +380,7 @@ export function character(state) {
   const freckleInk=freckleCount?material(new T.Color(state.skin).lerp(new T.Color('#73452f'),.48)):null;
   for(const side of [-1,1]){
     const firstEyeMesh=skull.children.length;
-    if(!inkMesh(state,'eyeShape',side,skull,faceDepth,stroke,material))drawEye(skull,{...state,eyeShape:(side>0?state.eyeL:state.eyeR)||state.eyeShape},side,faceDepth,dark,white,iris);
+    if(!inkMesh(state,'eyeShape',side,skull,faceDepth,stroke,material))drawEye(skull,{...state,eyeShape:(side>0?state.eyeL:state.eyeR)||state.eyeShape},side,faceDepth,dark,white,iris,pupilInk);
     const lashStart=skull.children.length;
     addLashes(skull,skull.children.slice(firstEyeMesh),state,side,faceDepth,dark);
     const eyeBox=new T.Box3();
@@ -482,19 +483,21 @@ export function character(state) {
     }
   }
   const noseStart=skull.children.length;
-  if(inkMesh(state,'noseType',1,skull,faceDepth,stroke,material)){}else if(['bead','pebble','triangle'].includes(state.noseType)){
-    const width=state.noseType==='pebble'?.081:.061;
-    const height=state.noseType==='pebble'?.034:state.noseType==='triangle'?.078:.049;
-    const ny=1.312+(state.noseY-50)*.0018;
+  if(inkMesh(state,'noseType',1,skull,faceDepth,stroke,material)){}else if(['bead','pebble','triangle','snub','bridge'].includes(state.noseType)){
+    const width=state.noseType==='snub'?.079:state.noseType==='bridge'?.052:state.noseType==='pebble'?.081:.061;
+    const height=state.noseType==='bridge'?.126:state.noseType==='snub'?.045:state.noseType==='pebble'?.034:state.noseType==='triangle'?.078:.049;
+    const ny=1.312+(state.noseY-50)*.0018+(state.noseType==='bridge'?.043:0);
     const factor=.62+state.nose*.008;
-    const tint=new T.Color(state.skin).lerp(new T.Color('#e18169'),.47);
+    const tint=new T.Color(state.skin).lerp(new T.Color('#e18169'),['snub','bridge'].includes(state.noseType)?.20:.47);
     const nose=sphere(skull,'Sculpted nose',material(tint),0,ny,faceDepth(0,ny)+.012,
-      width*factor,height*factor,.075*factor);
-    if(state.noseType==='triangle'){
+      width*factor,height*factor,(state.noseType==='bridge'?.069:state.noseType==='snub'?.088:.075)*factor);
+    if(['triangle','bridge','snub'].includes(state.noseType)){
       const attr=nose.geometry.attributes.position;
       for(let i=0;i<attr.count;i++){
         const y=attr.getY(i);
-        attr.setX(i,attr.getX(i)*(1.03-.62*y));
+        attr.setX(i,attr.getX(i)*(state.noseType==='triangle'?1.03-.62*y:state.noseType==='bridge'?.85-.30*y:1.04-.22*y));
+        if(state.noseType==='bridge')attr.setZ(i,attr.getZ(i)*(.86-.25*y));
+        if(state.noseType==='snub')attr.setZ(i,attr.getZ(i)*(.98+.16*y));
       }
       nose.geometry.computeVertexNormals();
     }
@@ -508,8 +511,10 @@ export function character(state) {
   const mouthShift=(state.mouthY-50)*.0018;
   const mw=.12+state.mouthWidth*.0018;
   const mouthY=1.06+mouthShift;
-  const lip=material(state.lipColor||'#8e514d');
-  if(inkMesh(state,'mouth',1,skull,faceDepth,stroke,material)){}else if(state.mouth==='open'||state.mouth==='gasp'||state.mouth==='grin'){
+  const volumetric=Object.hasOwn(volumeMouths,state.mouth);
+  const lip=material(state.lipColor||(volumetric?'#b86c69':'#8e514d'));
+  let volume=false;
+  if(inkMesh(state,'mouth',1,skull,faceDepth,stroke,material)){}else if(volumetric){volumeLipRig(skull,state,faceDepth,mw,mouthY,lip,dark);volume=true;}else if(state.mouth==='open'||state.mouth==='gasp'||state.mouth==='grin'){
     const size=state.mouth==='gasp'?.056:state.mouth==='grin'?mw:mw*.72;
     const height=state.mouth==='grin'?.056:.074;
     const z=faceDepth(0,mouthY);
@@ -535,8 +540,10 @@ export function character(state) {
     const lipLine=stroke(skull,'Mouth',lip,points,state.mouth.startsWith('hill')?.010:.015);
     lipLine.userData.roundLip=true;
   }
-  mouthRig(skull,firstLip,faceDepth,mw,mouthY,dark);
-  fitFeatures(skull.children.slice(firstLip));mark(skull,firstLip,'mouth');
+  if(!volume)mouthRig(skull,firstLip,faceDepth,mw,mouthY,dark);
+  const lipParts=skull.children.slice(firstLip);fitFeatures(lipParts);
+  if(volume)lipParts.forEach(volumeLipNormals);
+  mark(skull,firstLip,'mouth');
   if(state.mole!=='off'){
     const [mx,my]={left:[.43,1.27],right:[-.43,1.27],lip:[.22,1.06],eye:[-.33,1.33]}[state.mole];
     const x=mx+(state.moleX-50)*.002,r=.016+state.moleSize*.00047;
