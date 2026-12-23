@@ -5,7 +5,7 @@ export class SoftwareRenderer {
   constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext('2d');}
   setPixelRatio(){}
   setSize(w,h){
-    const scale=Math.min(1,780/Math.max(w,h));
+    const scale=Math.min(1,(this.maxEdge??780)/Math.max(w,h));
     this.canvas.width=Math.max(1,Math.round(w*scale));this.canvas.height=Math.max(1,Math.round(h*scale));
   }
   render(scene,camera){

@@ -1,8 +1,8 @@
-import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=72.0';
+import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=77.3';
 import * as T from 'three';
-import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=77.2';
-import {makeCity,cityMotion,buildings,rail,TRICKS} from './city68.js?v=77.2';
-import {jumpTiming} from './planet-play.js?v=77.2';
+import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=77.3';
+import {makeCity,cityMotion,buildings,rail,TRICKS} from './city68.js?v=77.3';
+import {jumpTiming} from './planet-play.js?v=77.3';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);
 // Use the same skeletal joint names and rig as the editor. These are sampled
 // variations of its game jump, with smooth envelopes and a fixed landing pose.
@@ -76,7 +76,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  const trickSelect=dialog.querySelector('[data-play-trick-select]'),trickButton=dialog.querySelector('[data-play-trick]');
  const context=canvas.getContext('webgl2',{alpha:true,antialias:!compact72(),powerPreference:compact72()?'low-power':'default'});
  const renderer=context?new T.WebGLRenderer({context,canvas,alpha:true}):new SoftwareRenderer(canvas);
- if(!context)renderer.clipNear=true;
+ if(!context){renderer.clipNear=true;renderer.maxEdge=1000;}
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,1,.05,140);
  const world=makeCity(scene),motion=cityMotion();
  const frame=new T.Group(),holder=new T.Group();frame.add(holder);scene.add(frame);
@@ -86,7 +86,9 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  const view=planetCameraControls(canvas,signal);
  let orbit=view.step(0);
  const cameraAim=new T.Vector3(),target=new T.Vector3(),desired=new T.Vector3(),heading=new T.Vector3(0,0,1);
- let snapped=false,feedback='',feedbackUntil=0;
+ let snapped=false,feedback='',feedbackUntil=0,lost=false;
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;status.textContent='Graphics paused · restoring…'},{signal});
+ canvas.addEventListener('webglcontextrestored',()=>{lost=false;lastDraw=-Infinity;size();draw(1,performance.now(),true)},{signal});
  const blockers=buildings.map(b=>new T.Box3(new T.Vector3(b.x-b.w/2-.12,0,b.z-b.d/2-.12),new T.Vector3(b.x+b.w/2+.12,b.h+.64,b.z+b.d/2+.12)));
  const ray=new T.Ray(),hit=new T.Vector3();
  function clear(){input.clear();pointers.clear();view.clear()}
@@ -117,7 +119,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  function size(){
   const {width:w,height:h}=canvas.getBoundingClientRect();if(w<=0||h<=0)return;
   if(context){renderer.setPixelRatio(gameBuffer72(w,h,window.devicePixelRatio||1));renderer.setSize(w,h,false)}
-  else{const s=Math.min(1,520/Math.max(w,h));renderer.setSize(w*s,h*s,false)}
+  else{const s=Math.min(1.2,1000/Math.max(w,h),Math.sqrt(620000/(w*h)));renderer.setSize(w*s,h*s,false)}
   camera.aspect=w/h;camera.updateProjectionMatrix();
  }
  function draw(dt,t,immediate=false){
@@ -140,7 +142,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   renderer.angle=24;renderer.render(scene,camera);
  }
  function tick(t){
-  if(closed||document.hidden)return;const dt=last?Math.min(.055,(t-last)/1000):1/60;last=t;
+  if(closed||document.hidden)return;if(lost){last=t;raf=requestAnimationFrame(tick);return;}const dt=last?Math.min(.055,(t-last)/1000):1/60;last=t;
   const held=(...a)=>a.some(n=>input.has(n)||[...pointers.values()].includes(n));
   const x=Number(held('keyd','arrowright','right'))-Number(held('keya','arrowleft','left'));
   const z=Number(held('keyw','arrowup','up'))-Number(held('keys','arrowdown','down'));
@@ -152,7 +154,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   if(state==='Skate glide')action.setEffectiveTimeScale(clamp(p.speed/3.1,.38,1.55));
   mixer.update(dt);
     rig.updateFace({...model.userData.faceWeights,tearClock77:t/1000},action?.time||0,action?.getClip().duration||1);
-  if(t-lastDraw>=(context?(compact72()?32:15):40)){const elapsed=lastDraw===-Infinity?dt:Math.min(.10,(t-lastDraw)/1000);lastDraw=t;draw(elapsed,t)}
+  if(t-lastDraw>=(context?(compact72()?32:15):48)){const elapsed=lastDraw===-Infinity?dt:Math.min(.10,(t-lastDraw)/1000);lastDraw=t;draw(elapsed,t)}
   const label=p.trick||({Idle:'Explore',Walk:'Walking',Run:'Running','Skate glide':p.stance?'Fakie':'Skating',Jump:'Jumping'}[state]||state);
   const text=(t<feedbackUntil?feedback:label)+' · Tokens '+p.score+'/6'+(p.trickScore?' · '+p.trickScore+' pts':'')+(p.score===6?' · All collected!':'');
   if(status.textContent!==text)status.textContent=text;

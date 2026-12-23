@@ -1,4 +1,4 @@
-import {compact72} from './perf72.js?v=72.0';
+import {compact72} from './perf72.js?v=77.3';
 // Keep recent edits and favorites local. The Project collection is separate.
 export function shelf64(capture,restore){
  const $=id=>document.getElementById(id),grid=$('grid64'),note=$('note64');

@@ -1,4 +1,4 @@
-import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=72.0';
+import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=77.3';
 import * as T from 'three';
 
 export const radius=4.8;
@@ -134,10 +134,10 @@ function makeWorld(scene){
     if(!g.index)g.setIndex(Array.from({length:g.getAttribute('position').count},(_,i)=>i));
     const o=new T.Mesh(g,m);o.position.set(x,y,z);return o;
   };
-  const planet=mesh(new T.SphereGeometry(radius,40,24),land);scene.add(planet);
+  const planet=mesh(new T.SphereGeometry(radius,64,36),land);scene.add(planet);
   const cone=new T.ConeGeometry(.38,.75,8),treeTop=new T.IcosahedronGeometry(.37,0);
   const trunk=new T.CylinderGeometry(.075,.13,.57,7),stem=new T.CylinderGeometry(.07,.105,.24,8);
-  const cap=new T.SphereGeometry(.225,10,6,0,Math.PI*2,0,Math.PI*.55);
+  const cap=new T.SphereGeometry(.225,20,12,0,Math.PI*2,0,Math.PI*.55);
   const dot=new T.IcosahedronGeometry(.035,0),rock=new T.IcosahedronGeometry(.23,0);
   const norm=(x,y,z)=>new T.Vector3(x,y,z).normalize();
   function site(n){
@@ -146,10 +146,10 @@ function makeWorld(scene){
   }
   function trail(n,w,m,raise=.025){
     const pos=[...n.clone().multiplyScalar(radius+raise)],idx=[],u=new T.Vector3().crossVectors(n,Math.abs(n.y)<.94?top:north0).normalize(),v=new T.Vector3().crossVectors(n,u);
-    for(let i=0;i<12;i++){
-      const a=i*Math.PI/6;
+    for(let i=0;i<24;i++){
+      const a=i*Math.PI/12;
       const q=n.clone().addScaledVector(u,w*Math.cos(a)).addScaledVector(v,w*.77*Math.sin(a)).normalize().multiplyScalar(radius+raise);
-      pos.push(q.x,q.y,q.z);idx.push(0,i+1,(i+1)%12+1);
+      pos.push(q.x,q.y,q.z);idx.push(0,i+1,(i+1)%24+1);
     }
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
@@ -255,6 +255,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   let overview=false;zoomButton?.setAttribute('aria-pressed','false');runButton.setAttribute('aria-pressed','false');
   const context=canvas.getContext('webgl2',{alpha:true,antialias:!compact72(),powerPreference:compact72()?'low-power':'default'});
   const renderer=context?new T.WebGLRenderer({context,canvas,alpha:true}):new SoftwareRenderer(canvas);
+  if(!context){renderer.maxEdge=1000;renderer.clipNear=true;}
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(46,1,.025,100),motion=planetMotion();
   makeWorld(scene);
   const {model,rig}=makeAvatar();
@@ -273,8 +274,10 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   // Consume those only in Play Test; keep clicks and keyboard activation intact.
   for(const type of ['contextmenu','selectstart'])
     dialog.addEventListener(type,e=>e.preventDefault(),{signal});
-  let sprint=false,raf=0,last=0,lastDraw=-Infinity,previous=null,action=null,closed=false;
-  const shadow=new T.Mesh(new T.CircleGeometry(.22,16),new T.MeshBasicMaterial({color:'#335340',transparent:true,opacity:.25,depthWrite:false}));
+  let sprint=false,raf=0,last=0,lastDraw=-Infinity,previous=null,action=null,closed=false,lost=false;
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;status.textContent='Graphics paused · restoring…'},{signal});
+  canvas.addEventListener('webglcontextrestored',()=>{lost=false;lastDraw=-Infinity;sizeCanvas();status.dataset.mode='';draw(1,true)},{signal});
+  const shadow=new T.Mesh(new T.CircleGeometry(.22,32),new T.MeshBasicMaterial({color:'#335340',transparent:true,opacity:.25,depthWrite:false}));
   scene.add(shadow);
   const shadowUp=new T.Vector3(0,0,1),viewUp=new T.Vector3(),viewNorth=new T.Vector3(),heading=new T.Vector3(),farCamera=new T.Vector3();
   const followTilt=Math.atan2(2.08,4.45),followDistance=Math.hypot(2.08,4.45),overviewTilt=Math.asin(.78);
@@ -289,7 +292,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     const {width:w,height:h}=canvas.getBoundingClientRect();
     if(w<=0||h<=0)return;
     if(context){renderer.setPixelRatio(gameBuffer72(w,h,window.devicePixelRatio||1));renderer.setSize(w,h,false)}
-    else{const s=Math.min(1,680/Math.max(w,h));renderer.setSize(w*s,h*s,false)}
+    else{const s=Math.min(1.2,1000/Math.max(w,h),Math.sqrt(620000/(w*h)));renderer.setSize(w*s,h*s,false)}
     camera.aspect=w/h;camera.updateProjectionMatrix();
   }
   function draw(dt,snap=false){
@@ -324,6 +327,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   }
   function tick(t){
     if(closed||document.hidden)return;
+    if(lost){last=t;raf=requestAnimationFrame(tick);return;}
     const dt=last?Math.min(.055,(t-last)/1000):1/60;last=t;
     const held=(...names)=>names.some(n=>keys.has(n)||[...pointers.values()].includes(n));
     const x=Number(held('keyd','arrowright','right'))-Number(held('keya','arrowleft','left'));
@@ -337,8 +341,8 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     if(state==='Jump')action.time=Math.max(0,p.jumpTime-dt);
     mixer.update(dt);
     rig.updateFace({...model.userData.faceWeights,tearClock77:t/1000},action?.time||0,action?.getClip().duration||1);
-    if(t-lastDraw>=(context?(compact72()?32:15):40)){
-      lastDraw=t;draw(dt);
+    if(t-lastDraw>=(context?(compact72()?32:15):48)){
+      const elapsed=lastDraw===-Infinity?dt:Math.min(.10,(t-lastDraw)/1000);lastDraw=t;draw(elapsed);
     }
     // Readable mode feedback; no announce spam for the fixed-rate frame loop.
     if(status.dataset.mode!==state){status.dataset.mode=state;status.textContent=state==='Jump'?'Jumping':state==='Run'?'Running':state==='Walk'?'Walking':'Ready to explore'}

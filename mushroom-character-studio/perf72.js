@@ -10,14 +10,17 @@ export function buffer72(width,height,dpr,{compact=false,video=false,photo=false
  return compact?Math.min(dpr,1.45,840/longest,Math.sqrt(420000/pixels)):Math.min(dpr,2);
 }
 export function gameBuffer72(w,h,dpr,compact=compact72()){
- return Math.min(dpr,compact?1.12:1.35,(compact?720:1000)/Math.max(w,h));
+ // Game canvas can use a larger bounded buffer than the editor. Keep one
+ // 30fps active renderer, cap total pixels as well as the longest edge.
+ const tablet=compact&&Math.min(w,h)>=650;
+ const edge=compact?(tablet?1440:1120):1800;
+ const pixels=compact?(tablet?1320000:760000):1800000;
+ return Math.min(dpr,compact?1.5:1.75,edge/Math.max(w,h),Math.sqrt(pixels/Math.max(1,w*h)));
 }
 export function disposeGame72(renderer,context,canvas){
  renderer.dispose?.();
  // The next session gets its own canvas rather than keeping a second GPU
  // context and its back buffers alive while the editor is visible.
- if(context&&compact72()){
-  renderer.forceContextLoss?.();
-  canvas.replaceWith(canvas.cloneNode(false));
- }
+ if(context)renderer.forceContextLoss?.();
+ canvas.replaceWith(canvas.cloneNode(false));
 }

@@ -13,7 +13,7 @@ export function paint64(root,s,live=false){
   if(mode==='vinyl'){m.roughness=.26;m.metalness=.03}
   if(live&&m.studioParams){for(const key in params)m.studioParams[key].value=params[key];return}
   m.studioParams=Object.fromEntries(Object.entries(params).map(([key,value])=>[key,{value}]));
-  m.customProgramCacheKey=()=>'studio64';
+  m.customProgramCacheKey=()=>'studio64-r77.3';
   m.onBeforeCompile=shader=>{
    let decl='';
    for(const [key,value] of Object.entries(params)){
@@ -22,7 +22,10 @@ export function paint64(root,s,live=false){
    shader.fragmentShader=decl+shader.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 view64=normalize(vViewPosition);
     float facing64=abs(dot(normal,view64));
-    vec3 key64=normalize(directionalLights[0].direction);
+    vec3 key64=vec3(.4,.7,.5);
+    #if NUM_DIR_LIGHTS > 0
+      key64=normalize(directionalLights[0].direction);
+    #endif
     float lit64=dot(normal,key64);
     float light64=smoothstep(cut65-soft64,cut65+soft64,lit64);
     vec3 tone64=mix(vec3(.29)+.69*tint64,vec3(.96-.12*third64),light64);
@@ -31,7 +34,11 @@ export function paint64(root,s,live=false){
     outgoingLight=mix(base64,outgoingLight,.12+.53*plastic64);
     outgoingLight+=plastic64*.24*pow(max(0.,dot(normal,normalize(view64+key64))),48.);
     float edge64=1.-smoothstep(width64+.04,width64+.28,facing64);
-    outgoingLight+=strength64*glow64*edge64*smoothstep(-.2,.45,dot(normal,directionalLights[1].direction)+.38);
+    vec3 rimDir64=normalize(vec3(-key64.x,.45,-key64.z));
+    #if NUM_DIR_LIGHTS > 1
+      rimDir64=directionalLights[1].direction;
+    #endif
+    outgoingLight+=strength64*glow64*edge64*smoothstep(-.2,.45,dot(normal,rimDir64)+.38);
     vec2 paper64=floor(gl_FragCoord.xy*.75);
     float noise64=fract(52.982*fract(dot(paper64,vec2(.06711056,.00583715))));
     outgoingLight*=1.+texture64*(noise64-.5);

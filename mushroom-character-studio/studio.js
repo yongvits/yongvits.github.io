@@ -9,14 +9,14 @@ function loadHairCards75(){
 }
 import {isSoft75,softSpecs75} from './hair-specs75.js?v=75.0';
 import {dyeState,selectedDye,dyeList} from './hair-colors.js?v=1';
-import {compact72,buffer72} from './perf72.js?v=72.0';
+import {compact72,buffer72} from './perf72.js?v=77.3';
 import {faceCards70} from './face-cards72.js?v=72.0';
 import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
-import {shelf64} from './shelf64.js?v=72.0';
+import {shelf64} from './shelf64.js?v=77.3';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=77.2';
-import {paint64} from './paint64.js?v=65.0';
+import {aim65,preview65} from './light65.js?v=77.3';
+import {paint64} from './paint64.js?v=77.3';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
 import {ends,percent} from './limbs57.js?v=57.0';
@@ -37,12 +37,12 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=77.2';
+import {gearTile,clearGearTiles} from './gear50.js?v=77.3';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=77.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=77.2';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=77.3';
 import {fabrics,collection} from './fabric.js?v=77.0';
 import baseLooks from './looks.js?v=31';
 
@@ -59,7 +59,7 @@ import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardr
 import {gaits} from './gait.js?v=52.15';
 import {autoRig,poses,motions,sportMotions} from './rig.js?v=77.2';
 import * as T from 'three';
-import {SoftwareRenderer} from './software-renderer.js?v=77.0';
+import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
 import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=77.2';
@@ -198,7 +198,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label',city?'Street Toon City. Move, skate, jump and grind. Drag or pinch to orbit and zoom.':'Mushroom Planet. Move with WASD or arrows. Drag or pinch to orbit and zoom.');
     try{
-      const open=city?(await import('./city-play68.js?v=77.2')).openCity:(await import('./planet-play.js?v=77.2')).openPlanet;
+      const open=city?(await import('./city-play68.js?v=77.3')).openCity:(await import('./planet-play.js?v=77.3')).openPlanet;
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:true,

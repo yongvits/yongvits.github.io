@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {jumpSample,jumpTiming} from './planet-play.js?v=77.2';
+import {jumpSample,jumpTiming} from './planet-play.js?v=77.3';
 const clamp=T.MathUtils.clamp,TAU=2*Math.PI;
 export const CITY_LIMIT=17.4;
 export const TRICKS=['180 Spin','360 Spin','Safety Grab','Powerslide','Frontside Grind','Soul Grind'];
@@ -235,6 +235,7 @@ export function makeCity(scene){
   city.add(group);return group;
  });
  scene.add(new T.HemisphereLight('#fff9df','#8794b3',2.0));const sun=new T.DirectionalLight('#fff1ce',2.5);sun.position.set(-6,11,7);scene.add(sun);
+ const rim=new T.DirectionalLight('#d8edff',.55);rim.position.set(6,4,-8);scene.add(rim);
  return {city,tokens,signMeshes};
 }
 
