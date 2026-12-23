@@ -1,7 +1,8 @@
 import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=77.3';
 import * as T from 'three';
 import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=77.3';
-import {makeCity,cityMotion,buildings,rail,TRICKS} from './city68.js?v=77.3';
+import {makeCity,cityMotion,buildings,rail,TRICKS} from './city68.js?v=78.0';
+import {globePoint78,globeFrame78,tangent78,worldBox78,globeRadius78} from './thai-globe78.js?v=78.0';
 import {jumpTiming} from './planet-play.js?v=77.3';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);
 // Use the same skeletal joint names and rig as the editor. These are sampled
@@ -85,11 +86,11 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  const input=new Set(),pointers=new Map(),events=new AbortController(),{signal}=events;
  const view=planetCameraControls(canvas,signal);
  let orbit=view.step(0);
- const cameraAim=new T.Vector3(),target=new T.Vector3(),desired=new T.Vector3(),heading=new T.Vector3(0,0,1);
+ const cameraAim=new T.Vector3(),target=new T.Vector3(),desired=new T.Vector3(),heading=new T.Vector3(0,0,1),north=new T.Vector3(0,1,0),basis=new T.Matrix4(),right=new T.Vector3(),forward=new T.Vector3(),origin=new T.Vector3(0,-globeRadius78,0),planeNormal=new T.Vector3(0,0,1);let worldMix=0;
  let snapped=false,feedback='',feedbackUntil=0,lost=false;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;status.textContent='Graphics paused · restoring…'},{signal});
  canvas.addEventListener('webglcontextrestored',()=>{lost=false;lastDraw=-Infinity;size();draw(1,performance.now(),true)},{signal});
- const blockers=buildings.map(b=>new T.Box3(new T.Vector3(b.x-b.w/2-.12,0,b.z-b.d/2-.12),new T.Vector3(b.x+b.w/2+.12,b.h+.64,b.z+b.d/2+.12)));
+ const blockers=buildings.map(worldBox78);
  const ray=new T.Ray(),hit=new T.Vector3();
  function clear(){input.clear();pointers.clear();view.clear()}
  function disposePlayer(){
@@ -124,22 +125,46 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  }
  function draw(dt,t,immediate=false){
   const p=motion.state;
-  frame.position.copy(p.pos);const grindYaw=p.grinding?(p.grindStyle==='Soul Grind'?.35:Math.PI/2)*(1-Math.exp(-16*p.trickAge)):0;
-  frame.rotation.y=Math.atan2(p.facing.x,p.facing.z)+p.trickYaw+grindYaw;
-  shadow.position.set(p.pos.x,p.ground+.018,p.pos.z);shadow.scale.setScalar(1+p.height*.42);shadow.material.opacity=.3/(1+2*p.height);
-  for(const [i,token] of world.tokens.entries()){token.visible=!p.picked.has(i);token.rotation.y=t*.0018+i;token.position.y=.56+.08*Math.sin(t*.003+i)}
+  const coord=globeFrame78(p.pos.x,p.pos.z),globeUp=coord.up;
+  const grindYaw=p.grinding?(p.grindStyle==='Soul Grind'?.35:Math.PI/2)*(1-Math.exp(-16*p.trickAge)):0;
+  globePoint78(p.pos.x,p.pos.y,p.pos.z,frame.position);
+  forward.copy(tangent78(p.pos.x,p.pos.z,p.facing.x,p.facing.z,globeUp)).applyAxisAngle(globeUp,p.trickYaw+grindYaw);
+  right.crossVectors(globeUp,forward).normalize();
+  frame.quaternion.setFromRotationMatrix(basis.makeBasis(right,globeUp,forward));
+  globePoint78(p.pos.x,p.ground+.022,p.pos.z,shadow.position);shadow.quaternion.setFromUnitVectors(planeNormal,globeUp);
+  shadow.scale.setScalar(1+p.height*.42);shadow.material.opacity=.3/(1+2*p.height);
+  for(const [i,token] of world.tokens.entries()){
+   const anchor=token.userData.anchor78??(token.userData.anchor78={x:token.position.x,z:token.position.z});
+   token.visible=!p.picked.has(i);
+   globePoint78(anchor.x,.56+.08*Math.sin(t*.003+i),anchor.z,token.position);
+   const tb=globeFrame78(anchor.x,anchor.z);
+   token.quaternion.setFromRotationMatrix(basis.makeBasis(tb.east,tb.up,tb.north));token.rotateY(t*.0018+i);
+  }
   const blend=immediate||!snapped?1:1-Math.exp(-10*dt);snapped=true;
-  cameraAim.lerp(new T.Vector3(p.pos.x,p.pos.y*.36,p.pos.z),blend);
-  heading.set(Math.sin(orbit.yaw+.30),0,Math.cos(orbit.yaw+.30));
-  const distance=(overview?Math.max(16,18/Math.sqrt(camera.aspect)):5.7)/Math.exp(orbit.zoom),tilt=clamp((overview?.98:.26)+orbit.tilt,.14,1.30);
-  target.copy(cameraAim).addScaledVector(heading,overview?1.0:1.05).addScaledVector(up,overview?.72:.90);
-  desired.copy(target).addScaledVector(up,Math.sin(tilt)*distance).addScaledVector(heading,-Math.cos(tilt)*distance);
+  const goal=globePoint78(p.pos.x,p.pos.y*.36,p.pos.z);
+  cameraAim.lerp(goal,blend);
+  north.lerp(globeUp,blend).normalize();
+  heading.copy(tangent78(p.pos.x,p.pos.z,Math.sin(orbit.yaw+.30),Math.cos(orbit.yaw+.30),globeUp));heading.addScaledVector(north,-heading.dot(north)).normalize();
+  const distance=7.0/Math.exp(orbit.zoom),tilt=clamp(.74+orbit.tilt,.24,1.24);
+  target.copy(cameraAim).addScaledVector(heading,.55).addScaledVector(north,.92);
+  desired.copy(target).addScaledVector(north,Math.sin(tilt)*distance).addScaledVector(heading,-Math.cos(tilt)*distance);
+  // Keep the follow camera outside the curved ground even when zoomed out.
   const offset=desired.clone().sub(target);
   ray.origin.copy(target);ray.direction.copy(offset).normalize();
   let dist=offset.length();
-  for(const b of blockers){const h=ray.intersectBox(b,hit);if(h)dist=Math.min(dist,Math.max(1.4,h.distanceTo(target)-.25))}
-  camera.position.copy(target).addScaledVector(ray.direction,dist);camera.up.copy(up);camera.lookAt(target);
+  for(const box of blockers){const h=ray.intersectBox(box,hit);if(h)dist=Math.min(dist,Math.max(1.8,h.distanceTo(target)-.3))}
+  desired.copy(target).addScaledVector(ray.direction,dist);
+  worldMix+=(Number(overview)-worldMix)*(immediate?1:1-Math.exp(-5*dt));
+  if(worldMix>.0001){
+   const halfV=T.MathUtils.degToRad(camera.fov*.5),half=Math.min(halfV,Math.atan(Math.tan(halfV)*camera.aspect));
+   const range=(globeRadius78+5.7)/Math.sin(half)*1.06/Math.exp(orbit.zoom*.28);
+   const angle=clamp(1.07+orbit.tilt,.48,1.28),yaw=orbit.yaw+.38;
+   const far=origin.clone().add(new T.Vector3(range*Math.cos(angle)*Math.sin(yaw),range*Math.sin(angle),-range*Math.cos(angle)*Math.cos(yaw)));
+   desired.lerp(far,worldMix);target.lerp(origin,worldMix);
+  }
+  camera.position.copy(desired);camera.up.copy(north).lerp(up,worldMix).normalize();camera.lookAt(target);
   renderer.angle=24;renderer.render(scene,camera);
+  if(new URLSearchParams(location.search).has('perf'))window.thaiWorld78=()=>({chart:p.pos.toArray(),surface:frame.position.toArray(),up:globeUp.toArray(),radius:globeRadius78,overview,triangles:renderer.info?.render?.triangles??null,buffer:[canvas.width,canvas.height]});
  }
  function tick(t){
   if(closed||document.hidden)return;if(lost){last=t;raf=requestAnimationFrame(tick);return;}const dt=last?Math.min(.055,(t-last)/1000):1/60;last=t;
@@ -187,12 +212,12 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  actionButton(trickButton,doTrick);
  trickSelect.addEventListener('change',()=>canvas.focus({preventScroll:true}),{signal});
  zoom.addEventListener('click',()=>{overview=!overview;zoom.setAttribute('aria-pressed',String(overview));canvas.focus({preventScroll:true})},{signal});
- reset.addEventListener('click',()=>{clear();feedbackUntil=0;motion.reset();view.reset();sprint=false;run.setAttribute('aria-pressed','false');run.textContent='Boost';draw(1,performance.now(),true);canvas.focus({preventScroll:true})},{signal});
+ reset.addEventListener('click',()=>{clear();feedbackUntil=0;motion.reset();view.reset();overview=false;zoom.setAttribute('aria-pressed','false');sprint=false;run.setAttribute('aria-pressed','false');run.textContent='Boost';draw(1,performance.now(),true);canvas.focus({preventScroll:true})},{signal});
  dialog.querySelector('[data-play-close]').addEventListener('click',()=>dialog.close(),{signal});
  dialog.addEventListener('close',()=>{
   if(closed)return;closed=true;events.abort();resize.disconnect();cancelAnimationFrame(raf);disposePlayer();
   const seen=new Set();scene.traverse(o=>{for(const r of [o.geometry,o.material,o.material?.map])if(r&&!seen.has(r)){r.dispose();seen.add(r)}});
-  disposeGame72(renderer,context,canvas);scene.clear();onClose?.();
+  disposeGame72(renderer,context,canvas);scene.clear();delete window.thaiWorld78;onClose?.();
  },{signal});
  const resize=new ResizeObserver(size);resize.observe(canvas);
  run.setAttribute('aria-pressed','false');zoom.setAttribute('aria-pressed','false');

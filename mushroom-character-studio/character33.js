@@ -37,7 +37,7 @@ import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
     for(const part of parent.children.slice(start))part.traverse(m=>{if(m.isMesh)m.userData.editKey=key|| (m.userData.bagPart?'bag':'chain')});
   }
 
-export const defaults = {...irisDefaults77,hairFinish77:'classic',hairGroove77:50,fabricFinish77:'classic',fabricDetail77:0,stitch77:0,ao75:false,aoAmount75:55,armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {...irisDefaults77,hairFinish77:'classic',hairGroove77:50,fabricFinish77:'classic',fabricDetail77:0,stitch77:0,ao75:false,aoAmount75:55,armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',mouthInteriorColor:'#efa9ba',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72,side:T.DoubleSide});
@@ -525,7 +525,7 @@ export function character(state) {
   const mw=.12+state.mouthWidth*.0018;
   const mouthY=1.06+mouthShift;
   const volumetric=Object.hasOwn(volumeMouths,state.mouth);
-  const lip=material(state.lipColor||(volumetric?'#b86c69':'#8e514d')),insideMouth=material('#efa9ba');
+  const lip=material(state.lipColor||(volumetric?'#b86c69':'#8e514d')),insideMouth=material(state.mouthInteriorColor||'#efa9ba');
   let volume=false;
   if(inkMesh(state,'mouth',1,skull,faceDepth,stroke,material)){}else if(volumetric){volumeLipRig(skull,state,faceDepth,mw,mouthY,lip,insideMouth);volume=true;}else if(state.mouth==='open'||state.mouth==='gasp'||state.mouth==='grin'){
     const size=state.mouth==='gasp'?.056:state.mouth==='grin'?mw:mw*.72;
@@ -536,7 +536,7 @@ export function character(state) {
       cavity.rotation.z=.08;
       sphere(skull,'Teeth',white,0,mouthY+.014,z+.028,size*.83,height*.44,.009).rotation.z=.08;
     }else if(state.mouth==='open'){
-      sphere(skull,'Tongue',material('#f5c0cb'),0,mouthY-.030,z+.027,size*.57,.026,.010);
+      sphere(skull,'Tongue',material(new T.Color(state.mouthInteriorColor||'#efa9ba').lerp(new T.Color('#fff0e7'),.24)),0,mouthY-.030,z+.027,size*.57,.026,.010);
     }
   }else{
     const curves={

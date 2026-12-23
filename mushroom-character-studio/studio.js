@@ -15,7 +15,7 @@ import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=77.3';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=77.3';
+import {aim65,preview65} from './light65.js?v=78.0';
 import {paint64} from './paint64.js?v=77.3';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -37,12 +37,12 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=77.3';
+import {gearTile,clearGearTiles} from './gear50.js?v=78.0';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=77.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=77.3';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=78.0';
 import {fabrics,collection} from './fabric.js?v=77.0';
 import baseLooks from './looks.js?v=31';
 
@@ -53,7 +53,7 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js?v=77.1';
 import {presets,controls as channels,applyPreset} from './blend.js?v=77.2';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=77.2';
+import {readProject} from './project.js?v=78.0';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=77.0';
 import {gaits} from './gait.js?v=52.15';
@@ -62,11 +62,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=77.2';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=78.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=77.0';
-import {panels} from './options.js?v=77.2';
+import {panels} from './options.js?v=78.0';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -178,27 +178,20 @@ function start(){
     }
   });
   const playTest=byId('playTest'),playTestStatus=byId('playTestStatus'),playDialog=byId('planetDialog');
-  const worldSelect=playDialog.querySelector('[data-play-world]');
-  let selectedWorld=new URLSearchParams(location.search).has('planet')?'planet':'city',switchWorld=null;
-  worldSelect.value=selectedWorld;
-  worldSelect.addEventListener('change',()=>{
-    selectedWorld=worldSelect.value;
-    if(playDialog.open){switchWorld=selectedWorld;playDialog.close()}
-  });
   playTest.onclick=async()=>{
     if(playTestOpen)return;
     if(videoRecorder.busy()||motionRecorder.busy()){playTestStatus.textContent='Stop recording before opening Play Test.';return}
-    const city=selectedWorld==='city';
-    playTestOpen=true;playTest.disabled=true;playTestStatus.textContent=city?'Opening Street Toon City…':'Opening Mushroom Planet…';
+    const city=true;
+    playTestOpen=true;playTest.disabled=true;playTestStatus.textContent='Opening Mushroom Thai Town…';
     const title=byId('planetTitle'),skate=playDialog.querySelector('[data-play-skate]'),zoom=playDialog.querySelector('[data-play-zoom]'),run=playDialog.querySelector('[data-play-run]');
-    title.textContent=city?'Street Toon City':'Mushroom Planet';
+    title.textContent='Mushroom Thai Town';
     playDialog.classList.toggle('city67',city);
-    skate.hidden=!city;playDialog.querySelector('[data-play-tricks]').hidden=!city;zoom.textContent=city?'City view':'Planet view';run.textContent=city?'Boost':'Run';
+    skate.hidden=!city;playDialog.querySelector('[data-play-tricks]').hidden=!city;zoom.textContent='World view';run.textContent=city?'Boost':'Run';
     playDialog.querySelector('[data-play-status]').textContent=city?'Explore · Tokens 0/6':'Ready to explore';
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
-    playDialog.querySelector('canvas').setAttribute('aria-label',city?'Street Toon City. Move, skate, jump and grind. Drag or pinch to orbit and zoom.':'Mushroom Planet. Move with WASD or arrows. Drag or pinch to orbit and zoom.');
+    playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const open=city?(await import('./city-play68.js?v=77.3')).openCity:(await import('./planet-play.js?v=77.3')).openPlanet;
+      const {openCity:open}=await import('./city-play68.js?v=78.0');
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:true,
@@ -212,8 +205,7 @@ function start(){
         disposeAvatar(copy,pr){pr.skeleton.dispose();disposeCharacter(copy)},
         onClose(){
           playTestOpen=false;playTest.disabled=false;playTestStatus.textContent='';
-          if(switchWorld){selectedWorld=switchWorld;switchWorld=null;requestAnimationFrame(()=>playTest.click())}
-          else{playTest.focus({preventScroll:true});draw()}
+          playTest.focus({preventScroll:true});draw();
         }
       });
       playTestStatus.textContent='';
@@ -1357,7 +1349,7 @@ function start(){
         }
         if(kind==='color'){
           const picker=document.createElement('input');picker.type='color';
-          picker.value=state[key]||({browColor:state.hairColor,beardColor:state.hairColor,lipColor:Object.hasOwn(volumeMouths,state.mouth)?'#b86c69':'#8e514d',pupilColor:'#2b232a',shoeColor:'#423a48',sleeveColor:state.shirt,accentColor:catalog[state.outfit][3]})[key]||'#333333';
+          picker.value=state[key]||({browColor:state.hairColor,beardColor:state.hairColor,lipColor:Object.hasOwn(volumeMouths,state.mouth)?'#b86c69':'#8e514d',pupilColor:'#2b232a',mouthInteriorColor:'#efa9ba',shoeColor:'#423a48',sleeveColor:state.shirt,accentColor:catalog[state.outfit][3]})[key]||'#333333';
           picker.setAttribute('aria-label','Custom '+label);picker.title='Custom '+label;
           // Safari emits changes while its native color sheet is still open.
           // Keep this exact input mounted; updating the entire panel here

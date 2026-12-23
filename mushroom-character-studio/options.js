@@ -37,6 +37,7 @@ export const panels=[
  ['Mouth','◡',[
  pick('mouth','Mouth shape',mouthNames),
  palette('lipColor','Lip color',{'#b86c69':'Rose','#bb8175':'Nude','#8e514d':'Muted red','#c44c53':'Cherry','#9b4c77':'Berry',...colors}),
+ palette('mouthInteriorColor','Interior color',{'#efa9ba':'Soft pink','#f6c6d2':'Baby pink','#d88a9e':'Rose','#ba6e86':'Berry','#f2a18d':'Peach','#ad789d':'Mauve','#ecd1cb':'Pale nude','#8d4f6a':'Deep plum'}),
  range('mouthY','Mouth height'),range('mouthWidth','Mouth width'),range('lipFullness','Lip thickness'),range('lipDepth','Lip depth 3D')]],
  ['Expressions','☺',[
  ...Object.entries(controls).map(([key,label])=>range(key,label)) ]],
