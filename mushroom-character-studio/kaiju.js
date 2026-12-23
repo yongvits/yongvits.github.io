@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {catalog} from './wardrobe.js?v=studio20';
+import {catalog} from './wardrobe.js?v=77.0';
 // Hip, midsection, shoulder, bicep, forearm, thigh, ankle, foot and reach.
 const cuts={
  lava:[.43,.46,.51,.164,.205,.189,.135,.20,.88],

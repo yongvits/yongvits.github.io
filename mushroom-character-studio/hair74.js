@@ -1,4 +1,4 @@
-import {hairMaps752,applyHairDetail752} from './hair-detail752.js?v=75.2';
+import {hairMaps752,applyHairDetail752} from './hair-detail752.js?v=77.0';
 import * as T from 'three';
 import {crossSection} from './faces.js?v=53.0';
 import {fitHairMesh,closeHairline} from './hair-fit.js?v=53.0';
@@ -25,7 +25,7 @@ function pack(meshes,material,name,loose=false){
 }
 export function featherHair74(head,state,source){
  const pieces=[],tail=[],base=source.color.clone(),tip=new T.Color(state.hairTip||'#e1a34f'),amount=(state.ombre??0)/100,detail=(state.strandDetail??50)/50;
- const mat=source.clone();mat.color.set(0xffffff);mat.vertexColors=true;mat.roughness=.65;mat.normalMap=fibers();mat.normalScale.setScalar(.25+.45*detail);mat.map=albedoTexture;mat.userData.hair74=true;applyHairDetail752(mat,detail);
+ const mat=source.clone();mat.color.set(0xffffff);mat.vertexColors=true;mat.roughness=.65;mat.normalMap=fibers();mat.normalScale.setScalar(.25+.45*detail);mat.map=albedoTexture;mat.userData.hair74=true;applyHairDetail752(mat,detail,state);
  const pony=state.hair==='featherPony74',volume=((state.hairVolume??50)-50)/50,lift=((state.crownHeight??50)-50)/50,length=((state.hairLength??50)-50)/50;
  function adjust(g,freeLength=false){
    const a=g.attributes.position;

@@ -1,9 +1,10 @@
+import {irisDefaults77} from './iris77.js?v=77.0';
 import {prepareAO75,applyAO75} from './ao75.js?v=75.2';
 import {hairLOD75} from './lod75.js?v=75.0';
-import {softHair75} from './soft-hair75.js?v=75.2';
+import {softHair75} from './soft-hair75.js?v=77.0';
 import {softSpecs75,isSoft75} from './hair-specs75.js?v=75.0';
 import {scalpTexture75,legacyScalp75} from './scalp75.js?v=75.0';
-import {featherCuts,featherHair74} from './hair74.js?v=75.2';
+import {featherCuts,featherHair74} from './hair74.js?v=77.0';
 import {volumeMouths,volumeLipRig,volumeLipNormals} from './face70.js?v=70.0';
 import {styled,wheels} from './street60.js?v=66.0';
 import {originalFoot} from './foot58.js?v=58.0';
@@ -11,22 +12,22 @@ import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
 import {refineArm} from './bend56.js?v=56.0';
 import {lipStroke} from './lips55.js?v=55.0';
 import {headwear,carry} from './accessories.js?v=47';
-import {sculpt} from './sculpture.js?v=75.2';
+import {sculpt} from './sculpture.js?v=77.0';
 import {makeFootwear,cuffY} from './footwear.js?v=73.0';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=76.0';
-import {dressSpirit} from './yokai.js?v=studio20';
-import {suit} from './kaiju.js?v=studio20';
+import {dressSpirit} from './yokai.js?v=77.0';
+import {suit} from './kaiju.js?v=77.0';
 import {inkMesh} from './ink.js?v=59.0';
 import {beard} from './beard.js?v=53.0';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
-import {collection,sleeves,costumeWeave} from './fabric.js?v=32';
-import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
+import {collection,sleeves,costumeWeave,bottomFabric77} from './fabric.js?v=77.0';
+import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=77.0';
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=70.0';
-import {addHaircut,fringe} from './hairstyles.js?v=75.2';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=77.0';
+import {addHaircut,fringe} from './hairstyles.js?v=77.0';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=55.0';
 import {drawGlasses} from './glasses.js';
@@ -35,7 +36,7 @@ import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
     for(const part of parent.children.slice(start))part.traverse(m=>{if(m.isMesh)m.userData.editKey=key|| (m.userData.bagPart?'bag':'chain')});
   }
 
-export const defaults = {ao75:false,aoAmount75:55,armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {...irisDefaults77,hairFinish77:'classic',hairGroove77:50,fabricFinish77:'classic',fabricDetail77:0,stitch77:0,ao75:false,aoAmount75:55,armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72,side:T.DoubleSide});
@@ -640,6 +641,10 @@ export function character(state) {
   if(state.outfit in themes.Yokai||state.outfit in themes.Kaiju){
     for(const part of body.children)if(['Torso','Arm.L','Arm.R'].includes(part.name))
       costumeWeave(part,state,catalog[state.outfit][3]);
+  }
+  if(!(state.outfit in themes.Kaiju||state.outfit in themes.Yokai)){
+    const bottoms=new Set();for(const part of body.children)if(part.isMesh&&part.geometry.attributes.uv&&(part.material===pants||part.name==='Pleated skirt'))bottoms.add(part.material);
+    for(const mat of bottoms)bottomFabric77(mat,state);
   }
   if(state.labBody&&!(state.outfit in themes.Kaiju))shapeLimbs(body,state);
   body.userData.hem=[y(.44),y(.82)].map(h=>h*body.scale.y);

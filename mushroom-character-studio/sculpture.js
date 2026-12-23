@@ -1,5 +1,5 @@
 import {hairClearance} from './hair-fit.js?v=53.0';
-import {applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=75.2';
+import {applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=77.0';
 import {hairLOD75} from './lod75.js?v=75.0';
 import {looseSoft75} from './hair-specs75.js?v=75.0';
 import {crossSection} from './faces.js?v=53.0';
@@ -196,6 +196,6 @@ function comb(mesh,state){
  mesh.geometry.setAttribute('color',new T.BufferAttribute(c,3));
  mesh.material=mesh.material.clone();mesh.material.vertexColors=true;mesh.material.color.set(0xffffff);
  unwrapHair752(mesh.geometry,(x,y,z)=>{const a=Math.atan2(x,z);return [(a+(sweep?.72:.11)*(2.32-y)*cos(a)+(wave?.22:.036)*sin(6*y+3*a)+Math.PI)/(2*Math.PI),1-(box.max.y-y)/Math.max(.01,box.max.y-box.min.y)];});
- applyHairDetail752(mesh.material,detail);
- mesh.material.normalScale.setScalar(.22+.22*detail);
+ applyHairDetail752(mesh.material,detail,state);
+ if(!state.hairFinish77||state.hairFinish77==='classic')mesh.material.normalScale.setScalar((.22+.22*detail)*(.45+1.1*(state.hairGroove77??50)/100));
 }

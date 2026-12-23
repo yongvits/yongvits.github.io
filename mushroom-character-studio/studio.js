@@ -1,3 +1,5 @@
+import {irisFinishes77,irisDefaults77,catchlights77} from './iris77.js?v=77.0';
+import {hairFinishes77,applyHairDetail752} from './hair-detail752.js?v=77.0';
 import {expressionPanel76} from './expressions76.js?v=76.0';
 import {applyAO75} from './ao75.js?v=75.2';
 let hairCards75={},hairCardsLoad75;
@@ -12,7 +14,7 @@ import {volumeMouths} from './face70.js?v=70.0';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=72.0';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=76.0';
+import {aim65,preview65} from './light65.js?v=77.0';
 import {paint64} from './paint64.js?v=65.0';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -23,7 +25,7 @@ import {library as library55,looks55,preset55,loose} from './hair-studio.js?v=56
 import hairCards from './hair-cards55.js?v=55.0';
 import cards63 from './cards63.js?v=63.0';
 import {portraits} from './faces63.js?v=63.0';
-import {eyeNames,gardenEyes,meadowEyes,cinemaEyes} from './features.js?v=70.0';
+import {eyeNames,gardenEyes,meadowEyes,cinemaEyes} from './features.js?v=77.0';
 import {reactions} from './blend.js?v=76.0';
 import eyeCards from './meadow-cards.js?v=54.0';
 import skate62 from './skate62.js?v=62.0';
@@ -34,13 +36,13 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=76.0';
+import {gearTile,clearGearTiles} from './gear50.js?v=77.0';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
-import {hasLengths} from './sculpture.js?v=75.2';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=76.0';
-import {fabrics,collection} from './fabric.js?v=32';
+import {hasLengths} from './sculpture.js?v=77.0';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=77.0';
+import {fabrics,collection} from './fabric.js?v=77.0';
 import baseLooks from './looks.js?v=31';
 
 const looks=baseLooks;
@@ -50,20 +52,20 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=76.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=76.0';
+import {readProject} from './project.js?v=77.0';
 import {editor} from './ink.js?v=59.1';
-import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
+import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=77.0';
 import {gaits} from './gait.js?v=52.15';
 import {autoRig,poses,motions,sportMotions} from './rig.js?v=76.0';
 import * as T from 'three';
-import {SoftwareRenderer} from './software-renderer.js?v=75.2';
+import {SoftwareRenderer} from './software-renderer.js?v=77.0';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=76.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=77.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
-import {hairGroups} from './hairstyles.js?v=75.2';
-import {panels} from './options.js?v=76.0';
+import {hairGroups} from './hairstyles.js?v=77.0';
+import {panels} from './options.js?v=77.0';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -86,6 +88,10 @@ const roundChibi = {labBody:true,
 import {expressions,skinBlush,headSize} from './retro.js?v=clean-skin-1';
 const roundChibiDefaults={...defaults,...roundChibi};
 let state={...defaults,...roundChibi};
+const query77=new URLSearchParams(location.search);
+if(Object.hasOwn(irisFinishes77,query77.get('iris77'))){state.irisFinish77=query77.get('iris77');state.catchlight77='Double';state.iris='#456c9c';state.irisAccent77='#9bd8ee';state.irisAccentPower77=85;state.irisSize77=80;state.pupilSize=36;}
+if(Object.hasOwn(hairFinishes77,query77.get('finish77'))){state.hairFinish77=query77.get('finish77');state.hairGroove77=85;}
+if(query77.has('fabric77')){state.fabric='twill';state.fabricFinish77='soft';state.fabricDetail77=75;state.stitch77=80;}
 if(new URLSearchParams(location.search).get('hair74')==='1')state.hair='feather74';
 const hair75Param=new URLSearchParams(location.search).get('hair75');if(isSoft75(hair75Param)){state.hair=hair75Param;}
 const canvas=document.querySelector('canvas');
@@ -837,7 +843,7 @@ function start(){
     let tuning=duplicates.shift();
     if(!tuning){
       tuning=document.createElement('details');
-      tuning.className='hair-tuning';tuning.open=hairTuningOpen;
+      tuning.className='hair-tuning';tuning.open=hairTuningOpen||query77.has('finish77');
       tuning.ontoggle=()=>{if(tuning.isConnected)hairTuningOpen=tuning.open;};
       const label=document.createElement('summary');label.textContent='Hair shape & ombre';
       tuning.append(label);
@@ -857,6 +863,9 @@ function start(){
       r.value=state.hairSway??50;o.textContent=r.value+'%';
       tuning.querySelector('summary').after(sway);
     }else if(sway)sway.remove();
+    let finish=tuning.querySelector('[data-hair-finish77]');
+    if(!finish){finish=document.createElement('div');finish.dataset.hairFinish77='1';choice77(finish,'Hair Studio · Surface finish',hairFinishes77,'hairFinish77',()=>{refreshHair77();record()});slider77(finish,'Groove depth','hairGroove77',50,'hair');tuning.append(finish)}
+    finish.hidden=bald;
     // Move existing controls (and their listeners), then discard any stale
     // disclosure wrappers from earlier selections. Keep only one summary.
     tuning.append(...settings);
@@ -988,6 +997,30 @@ function start(){
     }
   }
   reactionControls(byId('moodBox54'));
+  function choice77(parent,label,options,key,onChange=()=>{updateModel();record()}){
+    const row=section(parent,label);
+    for(const [id,name] of Object.entries(options)){
+      const b=button(name,row,()=>{state[key]=id;for(const btn of row.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.value77===id));onChange()});
+      b.dataset.value77=id;b.setAttribute('aria-pressed',String(state[key]===id));
+    }
+    return row;
+  }
+  function slider77(parent,label,key,d=50,mode='live'){
+    const row=document.createElement('label'),r=document.createElement('input'),o=document.createElement('output');
+    row.className='range';r.type='range';r.min=0;r.max=100;r.value=state[key]??d;r.setAttribute('aria-label',label);o.textContent=r.value+'%';
+    r.oninput=()=>{state[key]=+r.value;o.textContent=r.value+'%';if(mode==='hair')refreshHair77();else if(mode==='live')liveRebuild72()};r.onchange=mode==='hair'?record:mode==='commit'?()=>{updateModel();record()}:finishRebuild72;
+    row.append(label,o,r);parent.append(row);return row;
+  }
+  function refreshHair77(){
+    const detail=(state.strandDetail??50)/50,materials=new Set();
+    model?.traverse(m=>{
+      if(!m.isMesh||!m.material?.userData?.hair74||materials.has(m.material))return;
+      materials.add(m.material);applyHairDetail752(m.material,detail,state);
+      if(state.hairFinish77==='classic'&&!m.userData.softHair75&&!m.userData.hairRig752)
+        m.material.normalScale.setScalar((.22+.22*detail)*(.45+1.1*(state.hairGroove77??50)/100));
+    });
+    draw();
+  }
   function eyeMenu(area){
     const box=document.createElement('div');box.className='eye54';
     const bar=(items,current,change)=>{
@@ -1020,7 +1053,19 @@ function start(){
     const note=document.createElement('small');note.textContent='Details apply to both eyes where visible.';fine.append(note);
     bar(['Garden','Meadow','Cinema','Classic','All'],eyeGroup,v=>eyeGroup=v);
     area.append(box);
-    const bottom=document.createElement('div');bottom.className='eye54 eye-fine71';bottom.append(fine);return bottom;
+    const bottom=document.createElement('div');bottom.className='eye54 eye-fine71';
+    const studio=document.createElement('details');studio.className='eye-studio77';studio.open=query77.has('iris77');const title=document.createElement('summary');title.textContent='Eye Studio · Iris & highlights';studio.append(title);bottom.append(studio,fine);
+    choice77(studio,'Iris finish',irisFinishes77,'irisFinish77');
+    choice77(studio,'Catchlights',Object.fromEntries(catchlights77.map(x=>[x,x])),'catchlight77');
+    const colors=section(studio,'Iris gradient accent');
+    const picker=document.createElement('input');picker.type='color';picker.value=state.irisAccent77||'#83b9e5';picker.setAttribute('aria-label','Iris gradient accent');picker.oninput=()=>{state.irisAccent77=picker.value;liveRebuild72()};picker.onchange=finishRebuild72;colors.append(picker);
+    for(const [id,label] of Object.entries({'#83b9e5':'Sky','#a889d8':'Lilac','#eead68':'Honey','#78c9ab':'Mint','#f1a6ba':'Rose'})){
+      const b=button(label,colors,()=>{state.irisAccent77=id;picker.value=id;updateModel();record()});b.style.borderBottom='4px solid '+id;
+    }
+    slider77(studio,'Iris size','irisSize77');slider77(studio,'Iris gradient strength','irisAccentPower77');slider77(studio,'Iris depth','irisDepth77');slider77(studio,'Iris edge ring','irisRing77');
+    const info=document.createElement('small');info.textContent='Designed for visible irises; vintage ink, closed and dot eyes retain their original shapes. Settings are shared across both eyes.';studio.append(info);
+    button('Reset Eye Studio',studio,()=>{Object.assign(state,irisDefaults77);controls();updateModel();record()});
+    return bottom;
   }
   function controls(){
     syncNav();
@@ -1211,7 +1256,7 @@ function start(){
         if(key==='outfit'){
           legend.textContent='Wardrobe';
           const filters=document.createElement('div');filters.className='hair-filters wardrobe-themes';group.insertBefore(filters,row);
-          const fit=document.createElement('details');fit.className='wardrobe-fit';fit.open=fitOpen;fit.ontoggle=()=>{fitOpen=fit.open};
+          const fit=document.createElement('details');fit.className='wardrobe-fit';fit.open=fitOpen||query77.has('fabric77');fit.ontoggle=()=>{fitOpen=fit.open};
           const fitTitle=document.createElement('summary');fitTitle.textContent='Fit & fabric';fit.append(fitTitle);
           if(separates(state.outfit)||!(state.outfit in themes.Yokai||state.outfit in themes.Kaiju))group.insertBefore(fit,row);
           if(!(state.outfit in themes.Yokai||state.outfit in themes.Kaiju)){
@@ -1230,7 +1275,10 @@ function start(){
             button('Zoom on front',tools,()=>focus(0));
             button('Zoom on back',tools,()=>focus(Math.PI));
             const type=select.value==='auto'?collection[state.outfit]?.[4]||({campus:'knit',vest:'knit',plaid:'tartan',pullover:'knit',knit:'knit',scarf:'knit'})[state.outfit]:select.value;
-            if(['stripe','knit','gingham','tartan'].includes(type)){
+            choice77(fit,'Outfit Studio · Fabric finish',{classic:'Classic',matte:'Matte',soft:'Soft finish',satin:'Satin'},'fabricFinish77');
+            slider77(fit,'Fabric weave detail','fabricDetail77',0,'commit');
+            slider77(fit,'Stitch contrast','stitch77',0,'commit');
+            if(['stripe','knit','gingham','tartan','twill','fleece','satin','corduroy'].includes(type)){
               const size=document.createElement('label');size.className='range';size.textContent='Pattern size';
               const slider=document.createElement('input'),value=document.createElement('output');
               slider.type='range';slider.min=0;slider.max=100;slider.value=state.fabricSize??50;

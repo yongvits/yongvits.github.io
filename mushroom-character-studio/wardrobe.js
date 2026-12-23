@@ -2,7 +2,7 @@ import {badge} from './studio-logo.js?v=56.1';
 import * as T from 'three';
 export const colors={'#28364d':'Midnight','#454852':'Graphite','#e9dfc7':'Ivory','#903d44':'Wine','#365b50':'Pine','#c89138':'Mustard','#54759a':'Denim','#846546':'Chestnut','#839070':'Olive','#e4af9a':'Peach','#477e88':'Teal','#b2b9c0':'Silver','#5f78be':'Indigo','#55938b':'Mint','#d37670':'Coral','#c1a253':'Ochre','#89679e':'Purple','#525363':'Charcoal','#926d56':'Brown','#738472':'Green','#a77988':'Pink'};
 const [navy,grey,cream,red,green,gold,blue,brown,olive,pink,teal,silver]=Object.keys(colors);
-import {collection,textile} from './fabric.js?v=32';
+import {collection,textile,roughness77} from './fabric.js?v=77.0';
 export const themes={
  'Studio 29':collection,
  Custom:{printTee:['Custom T-shirt','#f5efe2',navy,'#dfd5c3'],printLong:['Long sleeve','#f5efe2',navy,'#dfd5c3']},
@@ -328,7 +328,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
  const map=new T.DataTexture(raw,W,H);
  map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
  map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;
- torso.material=material('#ffffff');torso.material.map=map;
+ torso.material=material('#ffffff');torso.material.map=map;const finish=roughness77(s);if(finish!==null)torso.material.roughness=finish;
  if(id in themes.Custom||id==='fieldTee')map.repaint=prints=>{paint(prints);map.needsUpdate=true};
  torso.material.addEventListener('dispose',()=>map.dispose());
 }

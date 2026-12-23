@@ -1,4 +1,4 @@
-import {hairMaps752,applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=75.2';
+import {hairMaps752,applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=77.0';
 import {fuseSoft} from './hair-union75.js?v=75.0'
 import {hairLOD75} from './lod75.js?v=75.0';
 import {softSpecs75} from './hair-specs75.js?v=75.0';
@@ -314,6 +314,6 @@ export function softHair75(head,state,source){
    }
    geometry.setAttribute('color',new T.BufferAttribute(colors,3));
    const mat=piece.material.clone();mat.color.set(0xffffff);mat.vertexColors=true;mat.normalMap=fibers();mat.normalScale.setScalar(.10+.28*(state.strandDetail??50)/50);mat.map=albedoTexture;mat.userData.hair74=true;
-   const m=new T.Mesh(geometry,mat);m.name=piece.name;m.userData={...piece.userData,softHair75:true,hairRig752:(piece.userData.hairPart||(spec.end??1.4)<1.15)?'length':'crown',hairTie752:piece.name.includes('braids')?'braid':spec.tie||''}; applyHairDetail752(mat,(state.strandDetail??50)/50);head.add(m);
+   const m=new T.Mesh(geometry,mat);m.name=piece.name;m.userData={...piece.userData,softHair75:true,hairRig752:(piece.userData.hairPart||(spec.end??1.4)<1.15)?'length':'crown',hairTie752:piece.name.includes('braids')?'braid':spec.tie||''}; applyHairDetail752(mat,(state.strandDetail??50)/50,state);head.add(m);
  }
 }

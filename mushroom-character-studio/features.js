@@ -1,3 +1,4 @@
+import {applyIris77} from './iris77.js?v=77.0';
 import * as T from 'three';
 import {browProfile} from './brows.js';
 
@@ -72,7 +73,7 @@ function strip(parent,name,mat,project,section,layer,n=32){
     const [a,b,c]=idx.slice(i,i+3).map(k=>k*3);
     if((pos[b]-pos[a])*(pos[c+1]-pos[a+1])<(pos[b+1]-pos[a+1])*(pos[c]-pos[a]))[idx[i+1],idx[i+2]]=[idx[i+2],idx[i+1]];
   }
-  geom.setIndex(idx);geom.computeVertexNormals();const mesh=new T.Mesh(geom,mat);mesh.name=name;parent.add(mesh);
+  geom.setIndex(idx);geom.computeVertexNormals();const mesh=new T.Mesh(geom,mat);mesh.name=name;parent.add(mesh);return mesh;
 }
 function pen(parent,name,mat,project,path,r,layer){
   strip(parent,name,mat,project,t=>{
@@ -119,6 +120,9 @@ export function drawEye(head,s,side,depth,ink,white,iris,pupilInk=ink){
     const X=side*(cx+scale*(x*Math.cos(angle)-y*Math.sin(angle))),Y=cy+scale*(x*Math.sin(angle)+y*Math.cos(angle));
     return [X,Y,depth(X,Y)+z];
   };
+  const local=(X,Y)=>{const dx=(side*X-cx)/scale,dy=(Y-cy)/scale;return [dx*Math.cos(angle)+dy*Math.sin(angle),dy*Math.cos(angle)-dx*Math.sin(angle)]};
+  const newCatch=s.catchlight77||'Classic';
+  const irisScale=1+((s.irisSize77??50)-50)*.006;
   const [w,top,bottom,power]=cute?.slice(1,5)||({
     pieTall:[.092,.15,.14,.48],pieWide:[.17,.137,.125,.50],pieSleep:[.163,.025,.119,.48],
     pieBean:[.078,.125,.113,.61],pieLash:[.122,.14,.121,.48],pieSide:[.149,.122,.112,.56],
@@ -154,21 +158,23 @@ export function drawEye(head,s,side,depth,ink,white,iris,pupilInk=ink){
       const inset=(name,mat,f,g,z)=>band(name,mat,w*f,
         x=>curve(x)-bottom*g*contour(x/f),x=>curve(x)+top*g*contour(x/f),z);
       if(!solid)inset('Eye white',white,.925,.89,.007);
-      const rx=solid?.90:({jetFlash:.37,jetRush:.43,jetRazor:.32,hillFern:.56,hillRain:.51,hillStar:.66,moonlet:.52,scout:.48,soda:.79,melon:.56,minty:.47,taffy:.44}[type]??.72),ry=solid?.94:.89;
-      inset('Iris',customSolid?pupilInk:iris,rx,ry,.009);
+      const rx=solid?.90:Math.min(.95,irisScale*({jetFlash:.37,jetRush:.43,jetRazor:.32,hillFern:.56,hillRain:.51,hillStar:.66,moonlet:.52,scout:.48,soda:.79,melon:.56,minty:.47,taffy:.44}[type]??.72)),ry=solid?.94:Math.min(.98,.89*irisScale);
+      const irisMesh=inset('Iris',customSolid?pupilInk:iris,rx,ry,.009);
+      if(!solid)applyIris77(irisMesh,s,local,w*rx,Math.max(top,bottom)*ry,0,curve(0));
       const size={slit:.39,round:.74,wide:.88}[s.pupil]??.74;
       inset('Pupil',pupilInk,rx*Math.min(.99,size*pupilScale),ry*Math.min(.98,(type==='honey'?.68:.83)*Math.sqrt(pupilScale)),.011);
       function gleam(name,ox,oy,r){
         strip(head,name,white,project,t=>{
           const u=2*t-1,x=ox+r*u,y=curve(x)+oy;
           const h=['twinkle','soda','velvet'].includes(type)?r*1.24*(1-Math.sqrt(Math.abs(u)))**1.35:r*ellipse(u);
-          return [[x,y-h],[x,y+h]];
+          return [[x,T.MathUtils.clamp(y-h,lo(x),hi(x))],[x,T.MathUtils.clamp(y+h,lo(x),hi(x))]];
         },.014,20);
       }
       if(!['nap','melon','mist','rice'].includes(type)){
         const r=Math.min(w,top)*(type==='pebble'?.18:type==='puddle'?.25:.21);
-        gleam('Glint',side*w*(shineX-.23),top*(.37+shineY),r*(type==='twinkle'?1.56:1));
-        if(['hillStar','puddle','daisy','honey','cocoa','plum','soda','pansy','velvet','dew','butter'].includes(type))gleam('Second glint',side*w*.21,-bottom*.23,r*.47);
+        gleam('Glint',side*w*(shineX-.23),top*(.37+shineY),r*(newCatch==='Minimal'?.65:newCatch==='Studio'?1.25:type==='twinkle'?1.56:1));
+        if(!solid&&['Double','Studio'].includes(newCatch))gleam('Second glint',side*w*.28,-bottom*.28,r*.56);
+        if(newCatch==='Classic'&&['hillStar','puddle','daisy','honey','cocoa','plum','soda','pansy','velvet','dew','butter'].includes(type))gleam('Second glint',side*w*.21,-bottom*.23,r*.47);
       }
     }
     if(['daisy','bliss','pansy','velvet','dream','sunny'].includes(type))for(const f of [.62,.87])lash(w*f,hi(w*f)-.004);
@@ -176,10 +182,10 @@ export function drawEye(head,s,side,depth,ink,white,iris,pupilInk=ink){
     line('Spiral',t=>{const r=.122*t,a=t*4.5*Math.PI;return [Math.cos(a)*r,Math.sin(a)*r];},.017,pupilInk);
   }else{
     strip(head,'Eye white',type==='dot'?(s.pupilColor&&s.pupilColor!=='#2b232a'?pupilInk:iris):white,project,t=>{const x=w*(2*t-1);return [[x,lo(x)],[x,hi(x)]];},.004);
-    const ry=type==='dot'?.061:Math.min(.102,(top+bottom)*.60),rx=type==='dot'?.048:Math.min(.086,w*.56);
+    const ry=type==='dot'?.061:Math.min(.102,(top+bottom)*.60)*irisScale,rx=type==='dot'?.048:Math.min(.086,w*.56)*irisScale;
     const center=(top-bottom)*.42;
     function disc(name,mat,ox,oy,dx,dy,z){
-      strip(head,name,mat,project,t=>{const k=2*t-1,x=ox+dx*k,span=dy*ellipse(k);
+      return strip(head,name,mat,project,t=>{const k=2*t-1,x=ox+dx*k,span=dy*ellipse(k);
         return [[x,T.MathUtils.clamp(oy-span,lo(x),hi(x))],[x,T.MathUtils.clamp(oy+span,lo(x),hi(x))]];},z);
     }
     const gaze=type==='glance'?-side*.046:0;
@@ -193,9 +199,14 @@ export function drawEye(head,s,side,depth,ink,white,iris,pupilInk=ink){
       },.012);
       if(type==='pieLash')for(const f of [.5,.75,.93])lash(w*f,hi(w*f));
     }else{
-    disc('Iris',iris,gaze,center,rx,ry,.0065);
+    const irisMesh=disc('Iris',iris,gaze,center,rx,ry,.0065);
+    if(type!=='dot')applyIris77(irisMesh,s,local,rx,ry,gaze,center);
     disc('Pupil',pupilInk,gaze,center,rx*Math.min(.99,pupilScale*({slit:.40,wide:.85,round:.65}[s.pupil])),ry*Math.min(.98,.77*Math.sqrt(pupilScale)),.009);
-    if(type!=='dot')disc('Glint',white,gaze+side*rx*(shineX-.25),center+ry*(.42+shineY),.014,.012,.011);
+    if(type!=='dot'){
+      const glow=newCatch==='Minimal'?.65:newCatch==='Studio'?1.35:1;
+      disc('Glint',white,gaze+side*rx*(shineX-.25),center+ry*(.42+shineY),.014*glow,.012*glow,.012);
+      if(['Studio','Double'].includes(newCatch))disc('Second glint',white,gaze-side*rx*.32,center-ry*.28,.009,.010,.012);
+    }
     if(type==='star'){
       const gold=new T.MeshStandardMaterial({color:'#ffc867',roughness:.70,side:T.DoubleSide});
       for(const [w,h] of [[.039,.010],[.011,.048]]){
@@ -212,7 +223,7 @@ export function drawEye(head,s,side,depth,ink,white,iris,pupilInk=ink){
         return [[x,center-.033+.063*edge],[x,center+top]];
       },.013);
     }
-    if(type==='spark')disc('Second glint',white,side*.028,center-.029,.018,.018,.011);
+    if(type==='spark'&&newCatch==='Classic')disc('Second glint',white,side*.028,center-.029,.018,.018,.011);
     }
     if(type!=='dot')line('Upper contour',t=>{const x=w*(2*t-1);return [x,hi(x)];},type==='heavy'?.024:.015);
     if(type.startsWith('pie')||['round','almond','heavy','oval','lower','flat','half','star','heart','glance','kitten'].includes(type))
