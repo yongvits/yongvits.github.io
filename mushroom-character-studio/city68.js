@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {bendGeometry78,planetBase78} from './thai-globe78.js?v=78.0';
+import {bendGeometry78,planetBase78,globePoint78,globeFrame78} from './thai-globe78.js?v=78.0';
+import {streetGraphic781,townToon781} from './thai-street-art781.js?v=78.1';
 import {jumpSample,jumpTiming} from './planet-play.js?v=77.3';
 const clamp=T.MathUtils.clamp,TAU=2*Math.PI;
 export const CITY_LIMIT=17.4;
@@ -16,7 +17,15 @@ export const buildings=[
  {x:-7.0,z:15.3,w:4.5,d:3.3,h:3.1,c:'#ecd46e',name:'สเก็ตช็อป',trim:'#236d77'},
  {x:7.0,z:15.3,w:4.5,d:3.3,h:3.3,c:'#84bdb1',name:'มะชรูม สตูดิโอ',trim:'#2c456b'}
 ];
-export const props78=[{x:-5.65,z:-12.2,w:1.55,d:2.05,h:1.95},{x:5.5,z:-10.9,w:1.45,d:2,h:1.9},{x:5.55,z:4.5,w:1.5,d:1.6,h:1.8},{x:-5.5,z:5.0,w:1.4,d:1.6,h:1.8}];
+export const props78=[{x:-5.65,z:-12.2,w:1.55,d:2.05,h:1.95},{x:5.55,z:4.5,w:1.5,d:1.6,h:1.8},{x:-5.5,z:5.0,w:1.4,d:1.6,h:1.8}];
+export const market781=[{x:3.85,z:-10.9,w:.95,d:1.65,h:1.7,name:'ก๋วยเตี๋ยว',c:'#477d75',vendor:'udon'},{x:4.15,z:-7.65,w:.95,d:1.65,h:1.7,name:'หมูปิ้ง',c:'#bc7254',vendor:'takoyaki'},{x:-4.2,z:-8.15,w:.95,d:1.65,h:1.7,name:'น้ำเต้าหู้',c:'#ae9060',vendor:'ramen'}];
+export const smallHomes781=[
+ {x:-11.8,z:-14.45,w:2.8,d:1.8,h:1.6,c:'#c1c4ae',trim:'#687c73',name:'ซอย ๑'},{x:-8.4,z:-14.55,w:2.8,d:1.7,h:1.9,c:'#dec19a',trim:'#856e5c',name:'ร้านของชำ'},
+ {x:9.0,z:-14.65,w:2.7,d:1.8,h:1.6,c:'#c7d1b5',trim:'#6f8981',name:'บ้านสวน'},{x:12.5,z:-14.55,w:2.5,d:1.8,h:2.1,c:'#c29d8b',trim:'#745c54',name:'ซอย ๒'},
+ {x:12.8,z:15.2,w:2.35,d:1.8,h:1.8,c:'#b6c7b6',trim:'#5f777c',name:'ร้านดอกไม้'},{x:-12.8,z:15.25,w:2.55,d:1.9,h:1.8,c:'#d3ba90',trim:'#816c55',name:'บ้านริมน้ำ'}
+];
+export const bridge781={z:-5.15,outer:6.65,inner:3.38,half:.72,height:1.95};
+export function bridgeLevel781(x){const b=bridge781;return b.height*clamp((b.outer-Math.abs(x))/(b.outer-b.inner),0,1)}
 export const rail={a:-3.1,b:3.1,z:7.0,height:.54};
 export const ramp={x:-4.5,z:3,w:2.6,d:4.0,h:.54};
 export const spots=[[-3.5,-10.3],[3.5,-7.5],[-4.4,-2.6],[4.6,3.2],[-3.8,10.7],[3.7,14.4]];
@@ -26,13 +35,13 @@ export function surfaceHeight(x,z){
 }
 export function collides(x,z,pad=.28){
  return Math.abs(x)>CITY_LIMIT-pad||Math.abs(z)>CITY_LIMIT-pad||
-  [...buildings,...props78].some(b=>Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad);
+  [...buildings,...props78,...smallHomes781,...market781].some(b=>Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad);
 }
 export function cityMotion(){
- const pos=new T.Vector3(0,0,-13.4),facing=new T.Vector3(0,0,1),velocity=new T.Vector2();
- const state={pos,facing,speed:0,ground:0,jumpTime:-1,jumpPhase:'ground',height:0,grinding:false,skate:false,score:0,picked:new Set(),grinds:0,trick:'',trickYaw:0,trickLean:0,trickAge:0,trickScore:0,trickCount:0,lastTrick:'',stance:0,grindStyle:'Frontside Grind'};
+ const pos=new T.Vector3(1.70,0,-13.0),facing=new T.Vector3(.31,0,.951),velocity=new T.Vector2();
+ const state={pos,facing,speed:0,ground:0,jumpTime:-1,jumpPhase:'ground',height:0,grinding:false,skate:false,score:0,picked:new Set(),grinds:0,trick:'',trickYaw:0,trickLean:0,trickAge:0,trickScore:0,trickCount:0,lastTrick:'',stance:0,bridge:false,grindStyle:'Frontside Grind'};
  let railDir=1,railCooldown=0,jumpBase=0,jumpLift=0,jumpBoost=1,slideAge=-1,slideSide=1,spinBase=0,railRequest='Frontside Grind';
- const reset=()=>{pos.set(0,0,-13.4);facing.set(0,0,1);velocity.set(0,0);Object.assign(state,{speed:0,ground:0,jumpTime:-1,jumpPhase:'ground',height:0,grinding:false,score:0,grinds:0,trick:'',trickYaw:0,trickLean:0,trickAge:0,trickScore:0,trickCount:0,lastTrick:'',stance:0,grindStyle:'Frontside Grind'});slideAge=-1;spinBase=0;railRequest='Frontside Grind';state.picked.clear();railCooldown=jumpBase=jumpLift=0;jumpBoost=1};
+ const reset=()=>{pos.set(1.70,0,-13.0);facing.set(.31,0,.951);velocity.set(0,0);Object.assign(state,{speed:0,ground:0,jumpTime:-1,jumpPhase:'ground',height:0,grinding:false,score:0,grinds:0,trick:'',trickYaw:0,trickLean:0,trickAge:0,trickScore:0,trickCount:0,lastTrick:'',stance:0,bridge:false,grindStyle:'Frontside Grind'});slideAge=-1;spinBase=0;railRequest='Frontside Grind';state.picked.clear();railCooldown=jumpBase=jumpLift=0;jumpBoost=1};
  function setSkate(on){state.skate=!!on;if(!on){state.trick='';state.trickYaw=state.trickLean=state.stance=0;slideAge=-1;if(state.grinding){state.grinding=false;state.height=0;railCooldown=.4}}}
  function reward(name,points){state.lastTrick=name;state.trickCount++;state.trickScore+=points}
  function clearTrick(){state.trick='';state.trickAge=0;state.trickYaw=state.stance;state.trickLean=0}
@@ -51,7 +60,7 @@ export function cityMotion(){
   if(slideAge>=0)return false;
   if(state.grinding){state.grinding=false;clearTrick();railCooldown=.65;jumpLift=rail.height;state.height=jumpLift;jumpBase=0;jumpBoost=1;state.jumpTime=jumpTiming.plant;return true}
   if(state.jumpTime>=0)return false;
-  jumpBase=surfaceHeight(pos.x,pos.z);jumpLift=0;jumpBoost=1;railRequest='Frontside Grind';state.jumpTime=0;return true;
+  jumpBase=state.ground;jumpLift=0;jumpBoost=1;railRequest='Frontside Grind';state.jumpTime=0;return true;
  }
  function step(x,z,run,dt){
   dt=clamp(dt,0,.055);railCooldown=Math.max(0,railCooldown-dt);
@@ -74,14 +83,18 @@ export function cityMotion(){
    // Axis-by-axis slide prevents clipping through a shop or trapping a diagonal input.
    const nx=pos.x+velocity.x*dt,nz=pos.z+velocity.y*dt;
    if(!collides(nx,pos.z))pos.x=nx;else velocity.x=0;
-   if(!collides(pos.x,nz))pos.z=nz;else velocity.y=0;
+   const b=bridge781,railBlocks=state.bridge&&bridgeLevel781(pos.x)>.25&&Math.abs(nz-b.z)>b.half-.14;
+   if(!collides(pos.x,nz)&&!railBlocks)pos.z=nz;else velocity.y=0;
    if(velocity.length()>.035){
     const goal=Math.atan2(velocity.x,velocity.y),angle=Math.atan2(facing.x,facing.z);
     const delta=Math.atan2(Math.sin(goal-angle),Math.cos(goal-angle));
     const a=angle+delta*(1-Math.exp(-(state.skate?10:17)*dt));
     facing.set(Math.sin(a),0,Math.cos(a));
    }
-   state.ground=surfaceHeight(pos.x,pos.z);
+   const inBridge=Math.abs(pos.z-b.z)<b.half-.08&&Math.abs(pos.x)<b.outer+.15;
+   if(!inBridge)state.bridge=false;
+   else if(Math.abs(pos.x)>b.outer-.45)state.bridge=true;
+   state.ground=state.bridge?Math.max(surfaceHeight(pos.x,pos.z),bridgeLevel781(pos.x)):surfaceHeight(pos.x,pos.z);
    if(state.jumpTime>=0){
     state.jumpTime+=dt;
     const sample=jumpSample(state.jumpTime),f=clamp((state.jumpTime-jumpTiming.plant)/jumpTiming.flight,0,1);
@@ -118,16 +131,20 @@ export function cityMotion(){
 // Compact static geometry batches: dozens of facade pieces share one draw call.
 export function makeCity(scene){
  const city=new T.Group();city.name='Mushroom Thai Town';scene.add(city);planetBase78(scene);
- const batches=new Map(),palette=new Map(),matrix=new T.Matrix4(),q=new T.Quaternion();let buildingScale78=1;
- function mat(color){if(!palette.has(color))palette.set(color,new T.MeshStandardMaterial({color,roughness:.93}));return palette.get(color)}
+ const batches=new Map(),palette=new Map(),matrix=new T.Matrix4(),q=new T.Quaternion(),inkPositions=[],toonMap=townToon781();let buildingScale78=1;
+ function mat(color){if(!palette.has(color))palette.set(color,new T.MeshToonMaterial({color,gradientMap:toonMap,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));return palette.get(color)}
  function add(g,color,x,y,z,rot=0){
   q.setFromAxisAngle(new T.Vector3(0,1,0),rot);matrix.compose(new T.Vector3(x,y*buildingScale78,z),q,new T.Vector3(1,buildingScale78,1));
   g.applyMatrix4(matrix);if(!g.index)g.setIndex([...Array(g.attributes.position.count).keys()]);bendGeometry78(g);
+  // Only accent substantial geometry; skip ground tessellation and tiny parts.
+  if(y>.11&&g.attributes.position.count>=8&&g.type!=='SphereGeometry'&&g.type!=='CylinderGeometry'){
+   const e=new T.EdgesGeometry(g,39),a=e.attributes.position.array;for(let k=0;k<a.length;k++)inkPositions.push(a[k]);e.dispose();
+  }
   if(!batches.has(color))batches.set(color,[]);batches.get(color).push(g);
  }
  const box=(w,h,d,c,x,y,z,rot=0)=>add(new T.BoxGeometry(w,h,d,Math.max(1,Math.ceil(w/1.7)),Math.max(1,Math.ceil(h/2)),Math.max(1,Math.ceil(d/1.7))),c,x,y,z,rot);
  const tube=(r1,r2,h,c,x,y,z)=>add(new T.CylinderGeometry(r1,r2,h,10),c,x,y,z);
- const ink='#29394e',ivory='#fff1ce',asphalt='#65747a',sidewalk='#d3c3a0',glow='#ffe35f',rasp='#e36b79',mint='#66d4ca';
+ const ink='#354a4c',ivory='#ece2c8',asphalt='#738b8d',sidewalk='#d6d6c1',glow='#e6bb65',rasp='#b77b79',mint='#86bba9';
  // Tile large horizontal surfaces so the CPU fallback can clip individual
  // cells at the near plane rather than dropping the whole street triangle.
  function tiles(w,d,c,x,y,z){
@@ -135,10 +152,19 @@ export function makeCity(scene){
   for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)
    box(w/nx,.022,d/nz,c,x-w/2+(i+.5)*w/nx,y,z-d/2+(j+.5)*d/nz);
  }
- tiles(36,36,'#a2bf8e',0,-.035,0);
+ tiles(36,36,'#81a77c',0,-.035,0);
  // Main cross street and public plaza, with broad contrasting paint strips.
  tiles(7.2,35.6,asphalt,0,-.009,0);tiles(35.6,5.8,asphalt,0,-.006,3.0);
- for(const x of [-4.05,4.05]){
+ for(const side of [-1,1]){
+  tiles(12.2,1.55,'#b8bdb1',side*9.7,.008,-5.15);
+  tiles(1.12,30.4,'#c6cabb',side*14.75,.009,.1);
+  tiles(10.3,1.5,'#b8bdb1',side*9.15,.009,13.65);
+ }
+ // Broken lane markings and small patches add graphic rhythm, not geometry-heavy detail.
+ for(let i=0;i<16;i++){const z=-15.2+i*1.85;box(.11,.018,.82,'#e1e2ce',-3.25,.028,z);box(.11,.018,.82,'#e1e2ce',3.25,.028,z);}
+ for(let i=0;i<10;i++){const x=-7+i*1.48;box(.22,.021,.34,'#526d70',x,.028,-16.0);}
+
+ for(const x of [-3.68,3.68]){
   for(let z=-16.5;z<17;z+=1.5){box(.7,.035,1.5,sidewalk,x,.006,z);box(.11,.041,1.5,'#f2d7a2',x+Math.sign(x)*.29,.012,z);}
  }
  tiles(31,1.6,'#b6c2aa',0,.006,-16.35);tiles(31,1.6,'#b6c2aa',0,.006,16.35);
@@ -152,17 +178,10 @@ export function makeCity(scene){
   tube(r,r,.014,c,x,.018,z);tube(r*.72,r*.72,.015,asphalt,x,.025,z);
  }
  const signMeshes=[];
- function sign(label,w,h,b,x,y,z,rot){
-  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
-  const ctx=canvas.getContext('2d');ctx.fillStyle=b.trim;ctx.fillRect(0,0,512,128);
-  ctx.fillStyle='#fff1ce';ctx.fillRect(9,9,494,11);ctx.fillRect(9,109,494,10);
-  ctx.font='700 58px "Noto Sans Thai", "Thonburi", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,65,464);
-  const image=ctx.getImageData(0,0,512,128),pixels=new Uint8Array(image.data.length);
-  // Pack bottom row first for both GPU and CPU UV sampling.
-  for(let y=0;y<128;y++)pixels.set(image.data.subarray(y*2048,(y+1)*2048),(127-y)*2048);
-  const tex=new T.DataTexture(pixels,512,128);
-  tex.colorSpace=T.SRGBColorSpace;tex.flipY=false;tex.needsUpdate=true;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;
-  const geo=new T.PlaneGeometry(w,h,Math.max(1,Math.ceil(w/1.0)),1);geo.rotateY(rot);geo.scale(1,buildingScale78,1);geo.translate(x,y*buildingScale78,z);bendGeometry78(geo);const m=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));city.add(m);signMeshes.push(m);
+ function sign(label,w,h,b,x,y,z,rot,kind='sign'){
+  const scale=buildingScale78;w=Math.min(w,kind==='sign'?3.25:1.4);h*=scale;
+  // Offset slightly toward the readable face, not radially across the large board.
+  const margin=.095;return streetGraphic781(city,signMeshes,label,w,h,b,x+Math.sin(rot)*margin,y*scale,z+Math.cos(rot)*margin,rot,kind);
  }
  // Two overhead arcade gates frame the road and make the district readable.
  for(const [z,label,c] of [[-.6,'มะชรูม • เมืองไทย','#2c6263'],[14.7,'ลานสเก็ต','#53466e']]){
@@ -221,9 +240,26 @@ export function makeCity(scene){
    if(k!==0){box(.22,.32,.42,'#e4dfcf',face+dir*.22,1.43,zz);box(.24,.18,.24,'#7b9290',face+dir*.35,1.43,zz);}
   }
   for(let k=-2;k<=2;k++)box(.18,.024,d*.74,ivory,face+dir*.16,.54+k*.13,z);
+  for(let i=-1;i<=1;i++){
+   const zz=z+i*d*.27;
+   box(.18,.80,.06,ink,face+dir*.19,.76,zz-.21);
+   box(.19,.05,.39,ivory,face+dir*.21,1.0,zz);
+   box(.08,.43,.06,'#8c9e93',face+dir*.31,1.42,zz+.16);
+  }
+  sign('เปิดทุกวัน',.45,.63,b,face+dir*.20,1.15,z-d*.29,dir*Math.PI/2,'poster');
+  sign('เมนู',.47,.75,b,face+dir*.21,1.16,z+d*.31,dir*Math.PI/2,'menu');
+
 
  }
  buildingScale78=1;
+ for(const b of smallHomes781){
+  const {x,z,w,d,h,c,trim}=b;
+  box(w,h,d,c,x,h*.5,z);box(w+.16,.13,d+.18,trim,x,h+.05,z);
+  const roof=new T.CylinderGeometry(0,w*.62,.65,4);roof.rotateY(Math.PI/4);add(roof,'#846d60',x,h+.35,z);
+  for(const dx of [-w*.25,w*.25]){box(.58,.55,.065,'#526b6c',x+dx,h*.64,z-d*.51);box(.46,.43,.08,'#a6c3b9',x+dx,h*.64,z-d*.52);}
+  box(.51,.93,.08,trim,x,.53,z-d*.52);sign(b.name,1.08,.25,{trim},x,1.26,z-d*.56,Math.PI);
+  box(.82,.24,.45,'#b3ad92',x+w*.43,.13,z-d*.65);
+ }
  // Lamp posts and street decorations are set clear of the movement lane.
  for(const [x,z] of [[-5,-12],[5,-9],[-5,-5],[5,-1],[-5,6],[5,9],[-4.8,14],[4.8,14]]){
   tube(.075,.095,2.3,ink,x,1.16,z);box(.18,.15,.62,ink,x,2.30,z);box(.18,.08,.48,glow,x,2.22,z);
@@ -251,15 +287,36 @@ export function makeCity(scene){
   box(.29,.14,.06,'#f4d77c',x,.45,z+.95);
  }
  tuk(-5.65,-12.2,'#39969b');tuk(5.55,4.5,'#d9665a');
- function stall(x,z,c){
-  box(1.25,.68,.72,'#eacfa1',x,.54,z);box(1.32,.08,.83,'#f7eed8',x,.92,z);
-  wheel(x-.63,.23,z-.04,.21);wheel(x+.63,.23,z-.04,.21);
-  for(const dx of [-.57,.57])for(const dz of [-.35,.35])tube(.025,.025,.78,ink,x+dx,1.27,z+dz);
-  for(let i=0;i<6;i++)box(.23,.075,1.0,i%2?ivory:c,x-.57+i*.23,1.70,z);
-  tube(.15,.19,.18,'#b7beb8',x-.29,1.05,z);tube(.12,.14,.16,'#b7beb8',x+.17,1.05,z);
-  sign('อาหารตามสั่ง',1.15,.24,{trim:c},x,1.48,z-.46,Math.PI);
+ function stall(item){
+  const {x,z,c,name}=item,dir=x>0?-1:1;
+  box(.78,.68,1.52,'#c4b69b',x,.54,z);box(.89,.09,1.58,'#e3e0c9',x,.92,z);
+  for(const dz of [-.62,.62]){const g=new T.CylinderGeometry(.21,.21,.115,12);g.rotateZ(Math.PI/2);add(g,ink,x+dir*.43,.22,z+dz);}
+  for(const dx of [-.36,.36])for(const dz of [-.66,.66])tube(.024,.024,.8,ink,x+dx,1.28,z+dz);
+  for(let i=0;i<7;i++)box(1.05,.075,.23,i%2?ivory:c,x,1.72,z-.69+i*.23);
+  sign(name,1.32,.27,{trim:c},x+dir*.55,1.47,z,dir*Math.PI/2);
+  sign(name,.67,.52,{trim:c},x+dir*.46,.61,z,dir*Math.PI/2,'poster');
+  sign('เมนู',.34,.47,{trim:c},x+dir*.52,1.18,z+.51,dir*Math.PI/2,'menu');
+  if(name==='หมูปิ้ง'){
+   box(.33,.09,.69,ink,x,1.01,z-.16);
+   for(let i=0;i<6;i++){box(.09,.05,.37,'#b47b50',x-.13+i*.048,1.09,z-.16);box(.035,.035,.52,'#dbc39a',x-.13+i*.048,1.06,z-.16);}
+  }else if(name==='น้ำเต้าหู้'){
+   for(let j=0;j<3;j++){tube(.085,.10,.24,'#ece2bf',x+dir*.08,1.08,z-.36+j*.24);tube(.09,.09,.025,'#b8c8ba',x+dir*.08,1.215,z-.36+j*.24);}
+   tube(.16,.18,.27,'#b1bdba',x-dir*.12,1.10,z+.52);
+  }else{
+   for(let j=0;j<2;j++){tube(.16,.18,.24,'#aabcb7',x,1.08,z-.31+j*.37);tube(.17,.17,.04,ivory,x,1.22,z-.31+j*.37);}
+   for(let j=0;j<3;j++)tube(.078,.05,.10,'#e4d1af',x+dir*.10,1.01,z+.34+j*.10);
+  }
+  const tableX=x+dir*.95,tableZ=z+1.30;
+  tube(.28,.28,.055,'#ac9275',tableX,.56,tableZ);
+  tube(.035,.06,.51,ink,tableX,.25,tableZ);
+  for(const offset of [-.34,.34]){box(.22,.06,.24,c,tableX,.27,tableZ+offset);for(const dx of [-.08,.08])box(.036,.26,.036,ink,tableX+dx,.13,tableZ+offset);}
  }
- stall(5.5,-10.9,'#d86e60');stall(-5.5,5.0,'#398c83');
+ for(const item of market781)stall(item);
+ // Night market bunting strung across the outside of the shopfronts.
+ for(const side of [-1,1])for(let i=0;i<12;i++){
+  const z=-13+i*.56,x=side*5.6,y=2.02-.19*Math.sin(i/11*Math.PI);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,0,-.12,0,0,.12,0,-.26,0],3));g.setIndex([0,1,2,2,1,0]);g.computeVertexNormals();add(g,['#bb7d70','#d7b36b','#7ba79d','#d2d2b3'][i%4],x,y,z);
+ }
  // Telecom cables run between utility poles, hanging naturally in short segments.
  function segment(a,b,r,c){const g=new T.CylinderGeometry(r,r,a.distanceTo(b),6);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize()));const mid=a.clone().lerp(b,.5);add(g,c,mid.x,mid.y,mid.z)}
  for(const x of [-5.05,5.05]){
@@ -270,6 +327,44 @@ export function makeCity(scene){
    const a=i/6,b=(i+1)/6,end=Math.min(z+6,16),point=t=>new T.Vector3(x+dx,3.1-.27*Math.sin(Math.PI*t),z+(end-z)*t);
    segment(point(a),point(b),.009,ink);
   }
+ }
+ // Walkable Thai pedestrian overpass: continuous deck, 12 actual steps on each side.
+ const bridge=bridge781,steps=12,stepW=(bridge.outer-bridge.inner)/steps;
+ for(const side of [-1,1]){
+  for(let i=0;i<steps;i++){
+   const xx=side*(bridge.outer-(i+.5)*stepW),top=(i+1)*bridge.height/steps;
+   box(stepW+.012,.12,bridge.half*2,'#98b5ac',xx,top-.06,bridge.z);
+   box(stepW+.013,.035,bridge.half*2,'#dce3cc',xx,top+.018,bridge.z);
+   if(i%3===0)for(const zz of [bridge.z-bridge.half,bridge.z+bridge.half])tube(.025,.025,.62,ink,xx,top+.30,zz);
+  }
+  for(const zz of [bridge.z-bridge.half,bridge.z+bridge.half]){
+   segment(new T.Vector3(side*bridge.outer,.62,zz),new T.Vector3(side*bridge.inner,bridge.height+.62,zz),.035,ink);
+   segment(new T.Vector3(side*bridge.outer,.33,zz),new T.Vector3(side*bridge.inner,bridge.height+.33,zz),.022,ink);
+  }
+  for(const zz of [bridge.z-.55,bridge.z+.55])box(.15,bridge.height-.11,.18,'#8eaaa3',side*bridge.inner,(bridge.height-.11)*.5,zz);
+ }
+ for(let x=-bridge.inner+.27;x<bridge.inner;x+=.54){
+  box(.555,.16,bridge.half*2,'#9ebbb3',x,bridge.height-.08,bridge.z);
+  for(const zz of [bridge.z-bridge.half,bridge.z+bridge.half]){
+   box(.555,.065,.065,ink,x,bridge.height+.63,zz);
+   box(.555,.046,.046,ink,x,bridge.height+.33,zz);
+   tube(.022,.022,.64,ink,x,bridge.height+.32,zz);
+  }
+ }
+ sign('สะพานลอย',1.6,.25,{trim:'#467b73'},0,bridge.height+.29,bridge.z-.78,Math.PI);
+ // Elevated rail line with curved track; pylons outside the center crossing.
+ const trainZ=2.25,trainY=3.25;
+ for(let x=-16;x<=16;x+=.65){
+  box(.665,.25,1.38,'#a2aaa0',x,trainY-.15,trainZ);
+  for(const dz of [-.43,.43])box(.667,.055,.075,'#454d4c',x,trainY+.022,trainZ+dz);
+ }
+ for(const x of [-14,-9,-4.25,4.25,9,14]){
+  box(.42,trainY-.26,.46,'#9ba79d',x,(trainY-.26)*.5,trainZ);
+  box(.85,.21,.91,'#778c85',x,trainY-.38,trainZ);
+ }
+ // A handful of graphic wayfinding markers at street entrances.
+ for(const [x,z,label] of [[-4.3,-12.6,'ตลาด'],[4.1,-3.8,'ซอย ๒'],[-4.2,3.8,'คลอง'],[4.1,11.8,'สวน']]){
+  tube(.035,.06,1.3,'#8d9a90',x,.65,z);sign(label,.62,.31,{trim:'#497d74'},x,1.42,z,Math.PI);
  }
  // Canal and small Thai pavilion at the far end of the island.
  for(let z=-14;z<17;z+=1.4)box(1.72,.022,1.40,'#71aab0',-16.0,.027,z);
@@ -313,7 +408,17 @@ export function makeCity(scene){
    for(const i of g.index.array)idx.push(i+off);
    off+=g.attributes.position.count;g.dispose();
   }
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('normal',new T.Float32BufferAttribute(n,3));geo.setIndex(idx);city.add(new T.Mesh(geo,mat(color)));
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('normal',new T.Float32BufferAttribute(n,3));geo.setIndex(idx);const mesh=new T.Mesh(geo,mat(color));mesh.receiveShadow=true;mesh.castShadow=true;city.add(mesh);
+ }
+ if(inkPositions.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(inkPositions,3));const line=new T.LineSegments(g,new T.LineBasicMaterial({color:'#35474b',transparent:true,opacity:.63,depthWrite:false}));line.renderOrder=2;line.name='Illustration outline';city.add(line);}
+ const trainCars=[];
+ for(let i=0;i<3;i++){
+  const car=new T.Group();scene.add(car);
+  const put=(w,h,d,c,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),mat(c));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;car.add(o)};
+  put(2.15,.68,.88,'#eee6ce',0,.40,0);put(2.18,.12,.90,'#718989',0,.75,0);put(2.16,.11,.895,'#b66963',0,.18,0);
+  for(const side of [-1,1])for(let j=-1;j<=1;j++)put(.43,.26,.035,'#577779',j*.62,.47,side*.455);
+  put(.04,.32,.65,'#577779',1.09,.47,0);put(.04,.32,.65,'#577779',-1.09,.47,0);
+  car.userData.offset=i*2.25;trainCars.push(car);
  }
  const tokens=spots.map(([x,z])=>{
   const group=new T.Group();group.position.set(x,.55,z);
@@ -321,8 +426,8 @@ export function makeCity(scene){
   const core=new T.Mesh(new T.OctahedronGeometry(.12),mat('#fff4ce'));if(!core.geometry.index)core.geometry.setIndex([...Array(core.geometry.attributes.position.count).keys()]);group.add(core);
   city.add(group);return group;
  });
- scene.add(new T.HemisphereLight('#fff9df','#8794b3',2.0));const sun=new T.DirectionalLight('#fff1ce',2.5);sun.position.set(-6,11,7);scene.add(sun);
+ scene.add(new T.HemisphereLight('#ecf9e2','#7c9c9a',1.15));const sun=new T.DirectionalLight('#fff2d6',1.8);sun.position.set(-6,11,7);scene.add(sun,sun.target);
  const rim=new T.DirectionalLight('#d8edff',.55);rim.position.set(6,4,-8);scene.add(rim);
- return {city,tokens,signMeshes};
+ return {city,tokens,signMeshes,sun,trainCars,trainZ,trainY,market:market781};
 }
 

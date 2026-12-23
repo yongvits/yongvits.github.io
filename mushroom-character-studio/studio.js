@@ -191,10 +191,10 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const {openCity:open}=await import('./city-play68.js?v=78.0');
+      const {openCity:open}=await import('./city-play68.js?v=78.1');
       live.stopCamera();live.stopMic();
       open(playDialog,{
-        SoftwareRenderer,initialSkate:true,
+        SoftwareRenderer,initialSkate:false,
         makeAvatar(options){
           const snapshot=structuredClone(state);
           if(city&&options)snapshot.skates60=options.skate;
@@ -1946,7 +1946,7 @@ function start(){
     return {state:Object.fromEntries(Object.keys(channels).map(k=>[k,state[k]])),mood:state.mood,meta:state.expr76,weights};
   };
 
-  if(new URLSearchParams(location.search).has('city')||new URLSearchParams(location.search).has('planet'))requestAnimationFrame(()=>playTest.click());
+  if(new URLSearchParams(location.search).has('city')||new URLSearchParams(location.search).has('planet')||new URLSearchParams(location.search).has('market'))requestAnimationFrame(()=>playTest.click());
   const styleParam=new URLSearchParams(location.search).get('style');
   if(Object.hasOwn(styles64,styleParam)){byId('style61').open=true;apply64(styleParam)}
   const portraitIndex=portraits.findIndex(([name])=>name===new URLSearchParams(location.search).get('face'));

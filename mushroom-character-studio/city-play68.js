@@ -1,7 +1,8 @@
 import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=77.3';
 import * as T from 'three';
 import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=77.3';
-import {makeCity,cityMotion,buildings,rail,TRICKS} from './city68.js?v=78.0';
+import {makeCity,cityMotion,buildings,smallHomes781,bridge781,rail,TRICKS} from './city68.js?v=78.1';
+import {makeVendors781} from './thai-vendors781.js?v=78.1';
 import {globePoint78,globeFrame78,tangent78,worldBox78,globeRadius78} from './thai-globe78.js?v=78.0';
 import {jumpTiming} from './planet-play.js?v=77.3';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);
@@ -79,7 +80,15 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  const renderer=context?new T.WebGLRenderer({context,canvas,alpha:true}):new SoftwareRenderer(canvas);
  if(!context){renderer.clipNear=true;renderer.maxEdge=1000;}
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,1,.05,140);
- const world=makeCity(scene),motion=cityMotion();
+ const world=makeCity(scene),motion=cityMotion(),npcs=makeVendors781(scene,world.market);
+ const marketDemo=new URLSearchParams(location.search).has('market'),cameraHeading=marketDemo?1.08:.32;
+ if(marketDemo){motion.state.pos.set(1.35,0,-11.9);motion.state.facing.set(Math.sin(cameraHeading),0,Math.cos(cameraHeading));}
+ if(context){
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
+  world.sun.castShadow=true;world.sun.shadow.mapSize.set(512,512);world.sun.shadow.camera.left=-5;world.sun.shadow.camera.right=5;world.sun.shadow.camera.top=5;world.sun.shadow.camera.bottom=-5;world.sun.shadow.camera.near=.10;world.sun.shadow.camera.far=19;world.sun.shadow.bias=-.0003;world.sun.shadow.normalBias=.022;world.sun.shadow.camera.updateProjectionMatrix();
+  scene.traverse(o=>{if(o.isMesh)o.receiveShadow=true});
+ }
+
  const frame=new T.Group(),holder=new T.Group();frame.add(holder);scene.add(frame);
  const shadow=new T.Mesh(new T.CircleGeometry(.27,24),new T.MeshBasicMaterial({color:'#273748',transparent:true,opacity:.30,depthWrite:false}));shadow.rotation.x=-Math.PI/2;scene.add(shadow);
  let model,rig,mixer,clips,action,previous,closed=false,sprint=false,overview=false,raf=0,last=0,lastDraw=-Infinity,skating=initialSkate;
@@ -90,7 +99,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  let snapped=false,feedback='',feedbackUntil=0,lost=false;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;status.textContent='Graphics paused · restoring…'},{signal});
  canvas.addEventListener('webglcontextrestored',()=>{lost=false;lastDraw=-Infinity;size();draw(1,performance.now(),true)},{signal});
- const blockers=buildings.map(worldBox78);
+ const blockers=[...buildings,...smallHomes781].map(worldBox78);
  const ray=new T.Ray(),hit=new T.Vector3();
  function clear(){input.clear();pointers.clear();view.clear()}
  function disposePlayer(){
@@ -102,12 +111,13 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   ({model,rig}=makeAvatar({skate:skating}));
   const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3());
   holder.scale.setScalar(clamp(1.30/Math.max(.15,size.y),.25,1.9));model.position.y-=clamp(box.min.y,-.35,.25);holder.add(model);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=!!context;o.receiveShadow=!!context;}});
   mixer=new T.AnimationMixer(model);
   clips=Object.fromEntries(['Idle','Walk','Run','Skate glide'].map(n=>[n,rig.clip(n,{bakeFace:false})]));
   clips.Jump=gameJumpClip(model,rig,clips.Idle);
   for(const name of ['Safety Grab','Spin','Powerslide','Frontside Grind','Soul Grind'])clips[name]=skateClip(T,clips.Jump,name,model);
   previous=action=null;pose('Idle');mixer.update(0);rig.updateFace(model.userData.faceWeights,0,1);
-  motion.setSkate(skating);trickSelect.disabled=trickButton.disabled=!skating;skate.setAttribute('aria-pressed',String(skating));skate.textContent=skating?'Skate ✓':'Skate';
+  motion.setSkate(skating);dialog.querySelector('[data-play-tricks]').hidden=!skating;trickSelect.disabled=trickButton.disabled=!skating;run.textContent=skating?(sprint?'Boost ✓':'Boost'):(sprint?'Run ✓':'Run');skate.setAttribute('aria-pressed',String(skating));skate.textContent=skating?'Skate ✓':'Skate';
  }
  function pose(name){
   if(previous===name)return;
@@ -141,12 +151,12 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
    token.quaternion.setFromRotationMatrix(basis.makeBasis(tb.east,tb.up,tb.north));token.rotateY(t*.0018+i);
   }
   const blend=immediate||!snapped?1:1-Math.exp(-10*dt);snapped=true;
-  const goal=globePoint78(p.pos.x,p.pos.y*.36,p.pos.z);
+  const goal=globePoint78(p.pos.x,p.ground+p.height*.35,p.pos.z);
   cameraAim.lerp(goal,blend);
   north.lerp(globeUp,blend).normalize();
-  heading.copy(tangent78(p.pos.x,p.pos.z,Math.sin(orbit.yaw+.30),Math.cos(orbit.yaw+.30),globeUp));heading.addScaledVector(north,-heading.dot(north)).normalize();
-  const distance=7.0/Math.exp(orbit.zoom),tilt=clamp(.74+orbit.tilt,.24,1.24);
-  target.copy(cameraAim).addScaledVector(heading,.55).addScaledVector(north,.92);
+  heading.copy(tangent78(p.pos.x,p.pos.z,Math.sin(orbit.yaw+cameraHeading),Math.cos(orbit.yaw+cameraHeading),globeUp));heading.addScaledVector(north,-heading.dot(north)).normalize();
+  const distance=(camera.aspect<.8?4.05:4.45)/Math.exp(orbit.zoom),tilt=clamp(.21+orbit.tilt,.10,1.24);
+  target.copy(cameraAim).addScaledVector(heading,.38).addScaledVector(north,.77);
   desired.copy(target).addScaledVector(north,Math.sin(tilt)*distance).addScaledVector(heading,-Math.cos(tilt)*distance);
   // Keep the follow camera outside the curved ground even when zoomed out.
   const offset=desired.clone().sub(target);
@@ -163,8 +173,16 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
    desired.lerp(far,worldMix);target.lerp(origin,worldMix);
   }
   camera.position.copy(desired);camera.up.copy(north).lerp(up,worldMix).normalize();camera.lookAt(target);
+  const trainLead=((t*.0024+8)%45)-20;for(const car of world.trainCars){const x=trainLead-car.userData.offset,z=world.trainZ;car.visible=Math.abs(x)<16;globePoint78(x,world.trainY,z,car.position);const f=globeFrame78(x,z);car.quaternion.setFromRotationMatrix(basis.makeBasis(f.east,f.up,f.north));}
+  if(context){
+   const floor=globePoint78(p.pos.x,p.ground,p.pos.z);
+   world.sun.target.position.copy(floor);world.sun.position.copy(floor).addScaledVector(globeUp,5.1).addScaledVector(coord.east,-5.5).addScaledVector(coord.north,3.5);
+   world.sun.target.updateMatrixWorld();world.sun.shadow.autoUpdate=!overview;world.sun.shadow.needsUpdate=!overview;
+   shadow.material.opacity=overview?.24:.12/(1+2*p.height);
+  }
+
   renderer.angle=24;renderer.render(scene,camera);
-  if(new URLSearchParams(location.search).has('perf'))window.thaiWorld78=()=>({chart:p.pos.toArray(),surface:frame.position.toArray(),up:globeUp.toArray(),radius:globeRadius78,overview,triangles:renderer.info?.render?.triangles??null,buffer:[canvas.width,canvas.height]});
+  if(new URLSearchParams(location.search).has('perf'))window.thaiWorld78=()=>({chart:p.pos.toArray(),surface:frame.position.toArray(),up:globeUp.toArray(),radius:globeRadius78,overview,bridge:p.bridge,ground:p.ground,vendorTriangles:npcs.counts,signCount:world.signMeshes.length,signRatios:world.signMeshes.map(m=>m.userData.signRatio781),train:world.trainCars.map(c=>c.position.toArray()),triangles:renderer.info?.render?.triangles??null,buffer:[canvas.width,canvas.height]});
  }
  function tick(t){
   if(closed||document.hidden)return;if(lost){last=t;raf=requestAnimationFrame(tick);return;}const dt=last?Math.min(.055,(t-last)/1000):1/60;last=t;
@@ -172,7 +190,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   const x=Number(held('keyd','arrowright','right'))-Number(held('keya','arrowleft','left'));
   const z=Number(held('keyw','arrowup','up'))-Number(held('keys','arrowdown','down'));
   const running=sprint||held('shiftleft','shiftright');
-  orbit=view.step(dt);const [vx,vz]=viewMove(x,z,orbit.yaw+.30);
+  orbit=view.step(dt);const [vx,vz]=viewMove(x,z,orbit.yaw+cameraHeading);
   const p=motion.step(vx,vz,running,dt);
   const state=p.grinding?p.grindStyle:p.trick==='Powerslide'?'Powerslide':p.jumpTime>=0?(p.trick==='Safety Grab'?'Safety Grab':p.trick.endsWith('Spin')?'Spin':'Jump'):p.speed>.085?(skating?'Skate glide':running?'Run':'Walk'):'Idle';
   pose(state);if(['Jump','Spin','Safety Grab'].includes(state))action.time=Math.max(0,p.jumpTime-dt);
@@ -206,18 +224,18 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   else if(ok){feedbackUntil=0}
  }
  function toggleSkate(){if(motion.state.jumpTime>=0||motion.state.grinding||motion.state.trick)return;skating=!skating;makePlayer();draw(1,performance.now(),true)}
- actionButton(run,()=>{sprint=!sprint;run.setAttribute('aria-pressed',String(sprint));run.textContent=sprint?'Boost ✓':'Boost'});
+ actionButton(run,()=>{sprint=!sprint;run.setAttribute('aria-pressed',String(sprint));run.textContent=skating?(sprint?'Boost ✓':'Boost'):(sprint?'Run ✓':'Run')});
  actionButton(jump,()=>motion.jump());
  actionButton(skate,toggleSkate);
  actionButton(trickButton,doTrick);
  trickSelect.addEventListener('change',()=>canvas.focus({preventScroll:true}),{signal});
  zoom.addEventListener('click',()=>{overview=!overview;zoom.setAttribute('aria-pressed',String(overview));canvas.focus({preventScroll:true})},{signal});
- reset.addEventListener('click',()=>{clear();feedbackUntil=0;motion.reset();view.reset();overview=false;zoom.setAttribute('aria-pressed','false');sprint=false;run.setAttribute('aria-pressed','false');run.textContent='Boost';draw(1,performance.now(),true);canvas.focus({preventScroll:true})},{signal});
+ reset.addEventListener('click',()=>{clear();feedbackUntil=0;motion.reset();view.reset();overview=false;zoom.setAttribute('aria-pressed','false');sprint=false;run.setAttribute('aria-pressed','false');run.textContent=skating?'Boost':'Run';draw(1,performance.now(),true);canvas.focus({preventScroll:true})},{signal});
  dialog.querySelector('[data-play-close]').addEventListener('click',()=>dialog.close(),{signal});
  dialog.addEventListener('close',()=>{
   if(closed)return;closed=true;events.abort();resize.disconnect();cancelAnimationFrame(raf);disposePlayer();
-  const seen=new Set();scene.traverse(o=>{for(const r of [o.geometry,o.material,o.material?.map])if(r&&!seen.has(r)){r.dispose();seen.add(r)}});
-  disposeGame72(renderer,context,canvas);scene.clear();delete window.thaiWorld78;onClose?.();
+  const seen=new Set();scene.traverse(o=>{for(const r of [o.geometry,o.material,o.material?.map,o.material?.gradientMap])if(r&&!seen.has(r)){r.dispose();seen.add(r)}});
+  world.sun.shadow.dispose();disposeGame72(renderer,context,canvas);scene.clear();delete window.thaiWorld78;onClose?.();
  },{signal});
  const resize=new ResizeObserver(size);resize.observe(canvas);
  run.setAttribute('aria-pressed','false');zoom.setAttribute('aria-pressed','false');
