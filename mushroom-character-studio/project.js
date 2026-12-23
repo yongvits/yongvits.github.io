@@ -14,7 +14,7 @@ const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
 export function readProject(text){
  const {version,state,pose,motion,light,rig,playing}=JSON.parse(text);
- check(version==='Mushroom-1'&&poses.includes(pose)&&(motion===''||Object.hasOwn(motions,motion))&&range(light,-85,85));
+ check(version==='Mushroom-1'&&poses.includes(pose)&&(motion===''||Object.hasOwn(motions,motion))&&range(light,-180,180));
  for(const [key,min] of Object.entries({armClearance:0,armSpread:-35,leftArm:-55,rightArm:-55}))check(range(rig[key],min,85));
  if(['comet','bolt','moth','gear','jade','prism'].includes(state.outfit))state.outfit='tee';
  const clean={...defaults,labBody:state.labBody===true};
@@ -93,6 +93,9 @@ export function readProject(text){
    if(clean.trouserCut && pantsAllowed(clean.outfit) && separates(clean.outfit)){clean.bottom=clean.trouserCut;clean.bottomColor=clean.pants}
  }
  clean.bottom??="auto";
- return {version,state:clean,pose,motion,light,rig,playing:!!playing};
+ if(range(state.cut65,-100,100))clean.cut65=state.cut65;
+ const modern=range(state.pitch65,-90,90);
+ clean.pitch65=modern?state.pitch65:47;
+ return {version,state:clean,pose,motion,light:modern?light:light-77,rig,playing:!!playing};
 }
 

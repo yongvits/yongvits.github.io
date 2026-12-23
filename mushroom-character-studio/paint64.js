@@ -4,7 +4,7 @@ export function paint64(root,s,live=false){
  const mode=styleOf(s);
  if(mode==='classic')return;
  const [edge,line,shade,bands,sharp,rim,power,grain]=controls64.map((k,i)=>s[k]??paints[mode][i]);
- const params={ink64:new T.Color(line),tint64:new T.Color(shade),glow64:new T.Color(rim),width64:edge*.003,soft64:.007+(100-sharp)*.0026,third64:bands===3?1:0,strength64:power*.01,texture64:grain*.0015,plastic64:mode==='vinyl'?1:0};
+ const params={cut65:.07+(s.cut65??0)*.008,ink64:new T.Color(line),tint64:new T.Color(shade),glow64:new T.Color(rim),width64:edge*.003,soft64:.007+(100-sharp)*.0026,third64:bands===3?1:0,strength64:power*.01,texture64:grain*.0015,plastic64:mode==='vinyl'?1:0};
  const seen=new Set();
  root.traverse(o=>{
   const m=o.material;
@@ -24,9 +24,9 @@ export function paint64(root,s,live=false){
     float facing64=abs(dot(normal,view64));
     vec3 key64=normalize(directionalLights[0].direction);
     float lit64=dot(normal,key64);
-    float light64=smoothstep(.07-soft64,.07+soft64,lit64);
+    float light64=smoothstep(cut65-soft64,cut65+soft64,lit64);
     vec3 tone64=mix(vec3(.29)+.69*tint64,vec3(.96-.12*third64),light64);
-    tone64+=vec3(.26*third64*smoothstep(.66-soft64,.66+soft64,lit64));
+    tone64+=vec3(.26*third64*smoothstep(min(.98,cut65+.59)-soft64,min(.98,cut65+.59)+soft64,lit64));
     vec3 base64=diffuseColor.rgb*tone64;
     outgoingLight=mix(base64,outgoingLight,.12+.53*plastic64);
     outgoingLight+=plastic64*.24*pow(max(0.,dot(normal,normalize(view64+key64))),48.);

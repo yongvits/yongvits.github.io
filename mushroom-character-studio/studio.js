@@ -1,7 +1,7 @@
 import {shelf64} from './shelf64.js?v=64.0';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import cards64 from './styles64.js?v=64.0';
-import {paint64} from './paint64.js?v=64.0';
+import {aim65,preview65} from './light65.js?v=65.0';
+import {paint64} from './paint64.js?v=65.0';
 import {styled} from './street60.js?v=63.0';
 import {historyTaps} from './gestures591.js?v=59.1';
 import {ends,percent} from './limbs57.js?v=57.0';
@@ -38,13 +38,13 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=50';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=64.0';
+import {readProject} from './project.js?v=65.0';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {gaits} from './gait.js?v=52.15';
 import {autoRig,poses,motions,sportMotions} from './rig.js?v=60.0';
 import * as T from 'three';
-import {SoftwareRenderer} from './software-renderer.js?v=61.0';
+import {SoftwareRenderer} from './software-renderer.js?v=65.0';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
 import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=63.0';
@@ -333,12 +333,14 @@ function start(){
   motion.onchange=()=>{closeUp=false;setView(orbit.getAzimuthalAngle());animate(Boolean(motion.value));};
   play.onclick=()=>playback(!playing);
   const streetDefaults={look60:'current',tall60:false};
-  let original64=null;
   const tiles64={};
+  const schedule65=preview65(()=>({state,az:+angle.value,el:state.pitch65??47}),tiles64);
+
   function syncStreet(){
+    state.pitch65??=47;
     const mode=styleOf(state);
     for(const [key,b] of Object.entries(tiles64))b.setAttribute('aria-pressed',mode===key);
-    byId('restore64').hidden=!original64;
+    byId('shadowRow65').hidden=mode==='classic';syncLight65();schedule65();
     byId('clothes64').hidden=mode!=='street';
     controls64.forEach((key,i)=>{
       const el=byId(key);el.value=state[key]??paints[mode][i];
@@ -361,37 +363,27 @@ function start(){
     rebuild();record();
   }
   function apply64(id){
-    const only=byId('only64').checked;
-    if(!original64)original64=structuredClone(state);
-    if(!only){
-      for(const k of ['eyeL','eyeR','hairMix','bottomColor','sleeveColor','accentColor','shoeColor'])delete state[k];
-      if(state.ink)for(const k of ['eyeShape','eyeOther','noseType','mouth'])delete state.ink[k];
-      theme='All';eyeSide='Both';eyeGroup='All';
-    }
-    if(only)Object.assign(state,styled(state));
-    Object.assign(state,preset64(id,only));
-    closeUp=shoeClose=false;setView(.18);controls();updateModel();record();
+    if(id===styleOf(state))return;
+    // Materialize old Street overrides once so changing the shader preserves the visible outfit.
+    if(state.toon&&(state.tall60||state.look60&&state.look60!=='current'))Object.assign(state,styled(state));
+    Object.assign(state,preset64(id,true));
+    updateModel();record();
   }
   for(const [id,[label]] of Object.entries(styles64)){
     const b=tiles64[id]=button(label,byId('styles63'),()=>apply64(id));
-    const img=new Image(180,204);img.alt='';img.src=cards64[id];b.prepend(img);
+    const img=new Image(180,204);img.alt='';b.prepend(img);
   }
-  byId('restore64').onclick=()=>{
-    if(!original64)return;
-    state=original64;original64=null;theme='All';closeUp=shoeClose=false;
-    setView(.18);controls();updateModel();record();
-  };
   for(const key of controls64){
     const el=byId(key);
     el.oninput=()=>{
       state[key]=el.type==='color'?el.value:Number(el.value);
       if(el.type==='range')el.nextElementSibling.textContent=el.value;
-      paint64(model,state,true);draw();
+      paint64(model,state,true);draw();schedule65();
     };
     el.onchange=()=>{el.oninput();record()};
   }
   byId('reset64').onclick=()=>{
-    controls64.forEach(k=>delete state[k]);syncStreet();paint64(model,state,true);draw();record();
+    controls64.forEach(k=>delete state[k]);syncStreet();paint64(model,state,true);draw();schedule65();record();
   };
   function expand64(on){
     document.body.classList.toggle('focus64',on);
@@ -416,7 +408,35 @@ function start(){
     img.alt='';img.src=cards63[label];tile.prepend(img);
   });
   byId('openShoes61').onclick=()=>{byId('style61').open=false;selectPanel(panels.findIndex(p=>p[0]==='Footwear'))};
-  byId('sun61').oninput=e=>{angle.value=e.target.value;draw()};
+  const pad65=byId('pad65');
+  function syncLight65(){
+    const az=+angle.value,el=state.pitch65??47,cut=state.cut65??0;
+    byId('sun61').value=az;byId('up65').value=byId('pitch65').value=el;
+    byId('cut65').value=cut;byId('deg61').textContent=az+'°';
+    byId('alt65').textContent=el+'°';byId('offset65').textContent=cut;
+    byId('dot65').style.left=(50+az/3.6)+'%';byId('dot65').style.top=(50-el/1.8)+'%';
+  }
+  function aimLight(az,el,cut=state.cut65??0){
+    angle.value=az;state.pitch65=el;
+    if(cut!==(state.cut65??0)){state.cut65=cut;paint64(model,state,true)}
+    syncLight65();draw();schedule65();
+  }
+  angle.oninput=byId('sun61').oninput=e=>aimLight(+e.target.value,state.pitch65??47);
+  byId('pitch65').oninput=byId('up65').oninput=e=>aimLight(+angle.value,+e.target.value);
+  byId('cut65').oninput=e=>aimLight(+angle.value,state.pitch65??47,+e.target.value);
+  byId('front65').onclick=()=>aimLight(0,0,0);
+  byId('reset65').onclick=()=>aimLight(-45,47,0);
+  let pointer65=null;
+  function move65(e){
+    if(pointer65!==e.pointerId||touching())return;
+    const r=pad65.getBoundingClientRect(),unit=x=>Math.max(0,Math.min(1,x));
+    aimLight(Math.round(360*unit((e.clientX-r.left)/r.width)-180),Math.round(90-180*unit((e.clientY-r.top)/r.height)));
+  }
+  pad65.onpointerdown=e=>{if(pointer65!==null||touching())return;pointer65=e.pointerId;pad65.setPointerCapture(pointer65);move65(e)};
+  pad65.onpointermove=move65;
+  pad65.onlostpointercapture=e=>{if(e.pointerId===pointer65){pointer65=null;record()}};
+
+
   byId('glide60').onclick=()=>streetChange({skates60:true},true);
   for(const key in streetDefaults){
     const el=byId(key);
@@ -433,12 +453,6 @@ function start(){
   function draw(showGround=true,captureTime=performance.now()){
     if(!model)return;
     lastGaze54=performance.now();
-    const a=Number(angle.value)*Math.PI/180;
-
-    renderer.angle=a;
-    byId('sun61').value=angle.value;
-    byId('deg61').textContent=angle.value+'°';
-
     const labMode=hairView();
     if(labMode){
       const half=camera.position.distanceTo(orbit.target)/framing/Math.min(.55,camera.aspect*.818);
@@ -449,8 +463,7 @@ function start(){
     }
     // Hair Lab rotates the model under fixed lights. Match that in the orbit view.
 
-    portraitLights.quaternion.copy(camera.quaternion);
-    portraitLights.rotateY((Number(angle.value)-32)*Math.PI/180);
+    aim65(portraitLights,camera,renderer,+angle.value,state.pitch65??47);
     live.render(state,rig,!motion.value&&!editing,(f,tracked)=>{
       rig.roundJoints();
       if(clip)rig.updateFace(f,mixer.existingAction(clip)?.time||0,clip.duration);
@@ -464,7 +477,7 @@ function start(){
       'radial-gradient(ellipse '+radius+'% 2% at 50% '+(50-50*floor.y)+'%, rgba(42,37,54,.18), transparent)':'none';
     if(canvas.dataset.shadow!==shadow){canvas.style.backgroundImage=shadow;canvas.dataset.shadow=shadow}
   }
-  angle.oninput=draw;
+
   orbit.addEventListener('change',draw);
   new ResizeObserver(()=>{
     const {width,height}=canvas.getBoundingClientRect();
@@ -1264,7 +1277,7 @@ function start(){
     camera.position.copy(orbit.target).add(v);orbit.update();
   }
   byId('zoomIn').onclick=()=>zoom(.85);byId('zoomOut').onclick=()=>zoom(1.18);
-  byId('reset').onclick=()=>{live.clear();angle.value=32;left.value=right.value=0;byId('leftArmValue').textContent=byId('rightArmValue').textContent='0°';armClearance.value=12;armValue.textContent='12°';armSpread.value=0;spreadValue.textContent='0°';theme='All';state={...defaults,...roundChibi};pose.value='A-pose';motion.value='';playback(false);closeUp=false;setView(.13);refresh();byId('status').textContent='Defaults restored.';};
+  byId('reset').onclick=()=>{live.clear();angle.value=-45;left.value=right.value=0;byId('leftArmValue').textContent=byId('rightArmValue').textContent='0°';armClearance.value=12;armValue.textContent='12°';armSpread.value=0;spreadValue.textContent='0°';theme='All';state={...defaults,...roundChibi};pose.value='A-pose';motion.value='';playback(false);closeUp=false;setView(.13);refresh();byId('status').textContent='Defaults restored.';};
   function download(blob,name){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
@@ -1393,7 +1406,7 @@ function start(){
     catch{notice.textContent='Choose a valid Mushroom character JSON.'}
   };
   function loadText(text,name){
-      const data=readProject(text);original64=null;
+      const data=readProject(text);
       titleField.value=String(JSON.parse(text).title||'').slice(0,40);openGallery(false);live.clear();state=data.state;angle.value=data.light;
       pose.value=data.pose;motion.value=data.motion;
       for(const el of [armClearance,armSpread,left,right]){
@@ -1419,6 +1432,7 @@ function start(){
     if(workspace==='studioMotion'&&editing)toggleIK(false);
     if(next!=='studioProject'&&photo.open){photo.open=false;updatePhoto()}
     workspace=next;
+    if(next==='studioCustomize')schedule65();
     for(const button of workspaceTabs){
       const selected=button.dataset.studioMode===workspace;
       button.setAttribute('aria-pressed',selected);
@@ -1573,7 +1587,7 @@ function start(){
     if(!size)return;
     thumb.getContext('2d').drawImage(canvas,(canvas.width-size)/2,(canvas.height-size)/2,size,size,0,0,128,128);
     return {label:styles64[styleOf(state)][0],thumb:thumb.toDataURL('image/webp',.82),data:JSON.stringify({title:titleField.value,version:'Mushroom-1',state,pose:pose.value,motion:motion.value,light:+angle.value,rig:rigSettings(),playing})};
-  },data=>{original64=null;shoeClose=false;loadText(data,'look')});
+  },data=>{shoeClose=false;loadText(data,'look')});
   function record(){
     if(touching()&&cursor>=0)return;
     const item=snapshot(),old=timeline[cursor];
@@ -1715,7 +1729,7 @@ function start(){
   if(Object.hasOwn(styles64,styleParam)){byId('style61').open=true;apply64(styleParam)}
   const portraitIndex=portraits.findIndex(([name])=>name===new URLSearchParams(location.search).get('face'));
   if(portraitIndex>=0){byId('style61').open=true;portrait63(portraitIndex)}
-  if(new URLSearchParams(location.search).has('street')){byId('style61').open=true;streetChange({...preset64('street'),skates60:true},true)}
+  if(new URLSearchParams(location.search).has('street')){byId('style61').open=true;apply64('street');streetChange({skates60:true},true)}
   if(new URLSearchParams(location.search).has('skates')){
     state.skates60=true;rebuild();record();byId('openShoes61').click()
   }
