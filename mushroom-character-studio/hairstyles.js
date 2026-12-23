@@ -1,3 +1,4 @@
+import {featherCuts} from './hair74.js?v=74.1';
 import * as T from 'three';
 import {capLock} from './hair-fit.js?v=53.0';
 import {chibiHair} from './chibi-hair.js?v=53.0';
@@ -11,6 +12,7 @@ export const fringe={
 export const studio34={commaLuxe:'Silk curtains',petalBob:'Petal flip',orbitBuns:'Orbit buns',jetCrop:'Jet crop',cloudPerm:'Cloud perm',ribbonWave:'Ribbon waves'};
 export const revival={cityQuiff:'City quiff',filmCut:'Film crop',shag53:'Studio shag',idol53:'Idol bob',twin53:'Twin ropes',hime53:'Hime wave'};
 export const hairGroups={
+  feather:featherCuts,
   revival,
   studio34,
   fringe,

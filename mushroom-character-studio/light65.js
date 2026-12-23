@@ -1,8 +1,8 @@
 import {compact72} from './perf72.js?v=72.0';
 import * as T from 'three';
-import {SoftwareRenderer} from './software-renderer.js?v=65.0';
-import {character,disposeCharacter} from './character33.js?v=73.0';
-import {lights} from './lab-view.js?v=73.0';
+import {SoftwareRenderer} from './software-renderer.js?v=74.0';
+import {character,disposeCharacter} from './character33.js?v=74.1';
+import {lights} from './lab-view.js?v=74.1';
 import {styles64,styleOf,preset64} from './looks64.js?v=64.0';
 import {paint64} from './paint64.js?v=65.0';
 import {autoRig} from './rig.js?v=73.0';

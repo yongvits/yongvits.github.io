@@ -1,3 +1,4 @@
+import {featherCuts,featherHair74} from './hair74.js?v=74.1';
 import {volumeMouths,volumeLipRig,volumeLipNormals} from './face70.js?v=70.0';
 import {styled,wheels} from './street60.js?v=66.0';
 import {originalFoot} from './foot58.js?v=58.0';
@@ -5,7 +6,7 @@ import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
 import {refineArm} from './bend56.js?v=56.0';
 import {lipStroke} from './lips55.js?v=55.0';
 import {headwear,carry} from './accessories.js?v=47';
-import {sculpt} from './sculpture.js?v=55.0';
+import {sculpt} from './sculpture.js?v=74.0';
 import {makeFootwear,cuffY} from './footwear.js?v=73.0';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=55.0';
@@ -20,7 +21,7 @@ import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
 import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=70.0';
-import {addHaircut,fringe} from './hairstyles.js?v=53.0';
+import {addHaircut,fringe} from './hairstyles.js?v=74.0';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=55.0';
 import {drawGlasses} from './glasses.js';
@@ -573,6 +574,9 @@ export function character(state) {
     mark(skull,start,'facialHair');
   }
   const firstHairMesh=skull.children.length;
+  if(!state.hairMix&&Object.hasOwn(featherCuts,state.hair)){
+    featherHair74(skull,state,hair);
+  }else{
   if(state.hairMix||Object.hasOwn(chibiHair,state.hair)){
     addChibiHair(skull,state,hair,sphere);
   }else if(state.hair!=='bald'){
@@ -613,6 +617,7 @@ export function character(state) {
     if(part.name==='Hair lengths')thickenHairSheet(part);
   }
   sculpt(skull,firstHairMesh,state.hairMix?{...state,hair:'custom55'}:state,hair);
+  }
   root.userData.hairSway=state.hairSway??50;
   mark(skull,firstHairMesh,'hair');
   const hatStart=skull.children.length;

@@ -74,7 +74,7 @@ export class SoftwareRenderer {
             const tx=Math.min(tex.width-1,Math.max(0,Math.floor((u*uv[a/2]+s*uv[b/2]+q*uv[c/2])*tex.width)));
             const ty=Math.min(tex.height-1,Math.max(0,Math.floor((u*uv[a/2+1]+s*uv[b/2+1]+q*uv[c/2+1])*tex.height)));
             const offset=(ty*tex.width+tx)*4;
-            for(let k=0;k<3;k++)rgba[j+k]=tex.data[offset+k]*light/255;
+            for(let k=0;k<3;k++)rgba[j+k]=mesh.material.userData.hair74&&shades?(u*shades[a+k]+s*shades[b+k]+q*shades[c+k])*tex.data[offset+k]*light/255:tex.data[offset+k]*light/255;
           }else if(shades){
             for(let channel=0;channel<3;channel++){
               rgba[j+channel]=(u*shades[a+channel]+s*shades[b+channel]+q*shades[c+channel])*light;

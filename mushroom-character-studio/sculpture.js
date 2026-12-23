@@ -7,7 +7,7 @@ import {loose} from './hair-studio.js?v=55.0';
 const cache=new Map();
 // A fused cap extends down to the nape even on a buzz cut. Only styles
 // with loose lengths should enter the secondary hair rig.
-const looseLengths=new Set(['shag53','idol53','twin53','hime53',
+const looseLengths=new Set(['featherPony74','shag53','idol53','twin53','hime53',
 
  'ribbonWave','thaiPlait','clayTwins','clayPony','clayBraids','clayWaves','clayLocs','clayLob',
  'straightLob','lowPony','longSide','halfUp','bangsLong','lowBraid','pony',

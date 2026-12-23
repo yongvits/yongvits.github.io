@@ -1,8 +1,8 @@
 import {compact72} from './perf72.js?v=72.0';
 import * as T from 'three';
-import {SoftwareRenderer} from './software-renderer.js?v=28.1';
+import {SoftwareRenderer} from './software-renderer.js?v=74.0';
 import {Raster} from './lab-raster.js';
-import {character,defaults,disposeCharacter} from './character33.js?v=73.0';
+import {character,defaults,disposeCharacter} from './character33.js?v=74.1';
 export const cuts={sweep:'Side sweep',spikes:'Tokyo crop',bluntBob:'Blunt bob',lob:'Soft lob',sideBraid:'Side braid',curls:'Cloud curls'};
 export const shades={'#302432':'Ink','#623b33':'Chestnut','#b54e2d':'Copper','#e1a34f':'Honey','#e98686':'Rose','#96b2d8':'Sky','#47796e':'Jade'};
 export const labColors=Object.keys(shades);
@@ -29,7 +29,7 @@ export function gallery(face,bodyDefaults=defaults){
  }
  function render(hair,color,angles,settings={},faceCard=false){
   prepare(compact?128:160,compact?128:160);
-  const bound=['fanKnot','orbitBuns','jetCrop','cloudPerm','ribbonWave'].includes(hair)?1.47:1.29;
+  const bound=['fanKnot','orbitBuns','jetCrop','cloudPerm','ribbonWave','featherPony74'].includes(hair)?1.47:1.29;
   camera.top=camera.right=bound;camera.bottom=camera.left=-bound;camera.updateProjectionMatrix();
   const m=character({...defaults,...face,browColor:'#533332',shirt:'#227d76',...settings,hair,hairColor:color,previewLite:compact});
   const head=m.getObjectByName('Head assembly');camera.position.y=head.position.y+1.53*head.scale.y;
@@ -41,7 +41,7 @@ export function gallery(face,bodyDefaults=defaults){
   }
   scene.add(m);
   try{return angles.map(a=>{
-   m.rotation.y=a;renderer.render(scene,camera);return canvas.toDataURL('image/webp',.82)
+   m.rotation.y=a;const hairRenderer=renderer instanceof Raster&&/feather(?:Pony)?74/.test(hair)?(bodyFallback??=new SoftwareRenderer(canvas)):renderer;hairRenderer.render(scene,camera);return canvas.toDataURL('image/webp',.82)
   })}finally{scene.remove(m);disposeCharacter(m)}
  }
  function renderBody(build){
@@ -89,7 +89,7 @@ export function gallery(face,bodyDefaults=defaults){
  function tile(img,hair,i){
   img.width=img.height=160;img.style.cssText='aspect-ratio:1;background:#efeade;height:auto;border-radius:12px';
   const lab=Object.keys(cuts).indexOf(hair);
-  img.dataset.shade=labColors[lab<0?i%7:[2,0,1,3,4,1][lab]];
+  img.dataset.shade=/feather(?:Pony)?74/.test(hair)?'#805a47':labColors[lab<0?i%7:[2,0,1,3,4,1][lab]];
   img.dataset.hair=hair;
   const id='hair:'+hair;
   if(cache.has(id))img.src=cache.get(id);else observer.observe(img)
