@@ -157,25 +157,39 @@ export function autoRig(root){
     secondary.push({bone:ear,type:'ear',side});
     for(const m of ears){parts.push(m);bindings.set(m,[ear,ear]);}
   }
-  // Blend roots into the skull, letting only the loose ends follow through.
-  const locks=new Map(),hairGain=(root.userData.hairSway??50)/50;
-  for(const m of head.children){
-    if(!m.userData.hairPart)continue;
-    const box=new T.Box3().setFromObject(m).applyMatrix4(headLocal);
-    const tied=/ponytail|pigtail|tail section|bubble pony/i.test(m.name);
-    if(!tied&&box.min.y>1.55)continue;
-    const mid=box.getCenter(new T.Vector3());
-    const side=m.userData.braid?-1:Math.abs(mid.x)<.5?0:Math.sign(mid.x);
-    const high=tied&&box.max.y>2.1;
-    const key=(high?'High':'Low')+(side===0?'Back':side>0?'L':'R');
-    if(!locks.has(key)){
-      const top=m.userData.braid?1.04:high?2.17:1.64;
-      const bone=joint('Hair_'+key,skull,atHead(side*.71,top,side?0:-.63));
-      const tip=joint('HairTip_'+key,bone,atHead(side*.71,top-.51,side?0:-.63));
-      locks.set(key,{bone,tip,top});
-      secondary.push({bone,type:'hair',side,delay:.35},{bone:tip,type:'hair',side,delay:.95});
+  // Hair skinning uses the actual head-local mesh, not a single bounding-box
+  // center for the entire hairstyle. Independent L/R chains and a central back
+  // chain keep two braids from swinging as one rigid piece.
+  const hairGain=(root.userData.hairSway??50)/50, hairChains=new Map();
+  function chain(key,x,y,z,span,side,short=false){
+    if(hairChains.has(key))return hairChains.get(key);
+    const bone=joint('Hair_'+key,skull,atHead(x,y,z));
+    const tip=short?null:joint('HairTip_'+key,bone,atHead(x,y-span,z));
+    const entry={bone,tip,top:y,span};
+    secondary.push({bone,type:'hair',side,delay:.32,short});
+    if(tip)secondary.push({bone:tip,type:'hair',side,delay:1.12,short});
+    hairChains.set(key,entry);return entry;
+  }
+  for(const m of [...head.children]){
+    if(!m.userData.hairPart&&!m.userData.hairRig752)continue;
+    const pos=m.geometry.attributes.position,box=new T.Box3(),v=new T.Vector3(),local=new T.Matrix4().multiplyMatrices(headLocal,m.matrixWorld);
+    for(let i=0;i<pos.count;i++)box.expandByPoint(v.fromBufferAttribute(pos,i).applyMatrix4(local));
+    const braided=/braid/i.test(m.name)||m.userData.braid;
+    const tied=/ponytail|pigtail|tail section|bubble pony/i.test(m.name)||['twin','high','low'].includes(m.userData.hairTie752);
+    const long=m.userData.hairPart||m.userData.hairRig752==='length';
+    if(!long){
+      const crown=chain('Crown',0,2.17,0,.45,0,true);
+      hairBindings.set(m,{crown,box});parts.push(m);continue;
     }
-    parts.push(m);hairBindings.set(m,locks.get(key));
+    const top=braided?Math.min(1.85,box.max.y-.07):tied?2.16:1.70;
+    const span=Math.max(.31,Math.min(.85,(top-box.min.y)*.48));
+    const sideX=braided?.72:.68;
+    const sideZ=braided?.24:tied?-.42:-.05;
+    const prefix=braided?'Braid':tied?'Tie':'Loose';
+    const left=chain(prefix+'L',sideX,top,sideZ,span,1);
+    const right=chain(prefix+'R',-sideX,top,sideZ,span,-1);
+    const back=chain(prefix+'Back',0,top,-.66,span,0);
+    hairBindings.set(m,{left,right,back,box,braided,tied});parts.push(m);
   }
   // Bind only after all accessory joints have their world-space rest transforms.
   root.updateMatrixWorld(true);
@@ -232,10 +246,32 @@ export function autoRig(root){
         continue;
       }
       if(lock){
-        const distance=lock.top-point.fromBufferAttribute(p,i).applyMatrix4(headLocal).y;
-        const base=T.MathUtils.smoothstep(distance,0,.48),end=T.MathUtils.smoothstep(distance,.48,1);
-        indices[i*4]=bones.indexOf(skull);indices[i*4+1]=bones.indexOf(lock.bone);indices[i*4+2]=bones.indexOf(lock.tip);
-        weights[i*4]=1-base;weights[i*4+1]=base-end;weights[i*4+2]=end;
+        const q=point.fromBufferAttribute(p,i).applyMatrix4(headLocal);
+        const assign=(slot,bone,w)=>{indices[i*4+slot]=bones.indexOf(bone);weights[i*4+slot]=w;};
+        if(lock.crown){
+          // Scalp and hairline remain fixed; the raised crown moves only a little.
+          const weight=.65*T.MathUtils.smoothstep(q.y,2.12,2.55);
+          assign(0,skull,1-weight);assign(1,lock.crown.bone,weight);
+        }else{
+          const chain=q.x>=0?lock.left:lock.right,back=lock.back;
+          const side=lock.braided?T.MathUtils.smoothstep(Math.abs(q.x),.07,.30):T.MathUtils.smoothstep(Math.abs(q.x),.12,.60);
+          let distance=chain.top-q.y;
+          if(lock.tied&&!lock.braided){
+            // Upper tie releases at the rear only; front fringe stays anchored.
+            distance*=T.MathUtils.smoothstep(-q.z,.21,.70)*.85+.15;
+          }
+          const base=T.MathUtils.smoothstep(distance,.02,chain.span*.83);
+          const end=T.MathUtils.smoothstep(distance,chain.span*.86,chain.span*1.8);
+          // Blend both sides continuously through the back. Root attachment is
+          // never influenced by a tip; each separate braid has its own chain.
+          if(base>.999){
+            assign(0,chain.bone,side*(1-end));assign(1,chain.tip,side*end);
+            assign(2,back.bone,(1-side)*(1-end));assign(3,back.tip,(1-side)*end);
+          }else{
+            assign(0,skull,1-base);assign(1,chain.bone,base*side);
+            assign(2,back.bone,base*(1-side));
+          }
+        }
         continue;
       }
       if(mesh.userData.bagPart&&!strapArm){
@@ -306,7 +342,7 @@ export function autoRig(root){
     g.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
     g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
     const skin=new T.SkinnedMesh(g,mesh.material);skin.name=mesh.name;
-    for(const key of ['editKey','split'])if(mesh.userData[key])skin.userData[key]=mesh.userData[key];
+    for(const key of ['editKey','split','hairRig752','hairPart','softHair75'])if(mesh.userData[key])skin.userData[key]=mesh.userData[key];
     skin.frustumCulled=false;
     root.add(skin);skin.bind(skeleton,new T.Matrix4());
   }
@@ -416,11 +452,23 @@ export function autoRig(root){
       }
       if(motions[name]){
         const power=name==='Idle'?.24:/run|hop|dance/i.test(name)?1:gaits[name]?.72:.52;
-        for(const {bone,type,delay=0,side=0,scale} of secondary){
+        for(const {bone,type,delay=0,side=0,scale,short} of secondary){
           const sway=Math.sin((longDance?phase*32:phase)-delay)*power;
           const bounce=Math.sin(phase*(longDance?128:gaits[name]?2:1)-delay-.5)*power;
           if(type==='tail')bone.rotation.set(.19*bounce*scale,.36*sway*scale,.14*sway*scale);
-          if(type==='hair'&&!list&&!longDance)bone.rotation.set(.082*bounce*hairGain,0,(.062*sway+side*.023*bounce)*hairGain);
+          if(type==='hair'){
+            // Baked secondary motion: phase lag increases down each chain.
+            // Small crown response, softer longer tails, separate side phases.
+            const strength=short?.20:delay>.5?.64:.82;
+            const offset=side*.42+delay;
+            const swing=Math.sin(phase*(longDance?64:gaits[name]?2:1)-offset);
+            const roll=Math.sin(phase*(longDance?32:1)-offset-.62);
+            const headPitch=skull.rotation.x+spine.rotation.x*.45;
+            const headRoll=skull.rotation.z+spine.rotation.z*.65;
+            bone.rotation.set((.14*swing*power-.25*headPitch)*hairGain*strength,
+              .036*roll*power*hairGain*strength,
+              (.105*roll*power+side*.044*swing*power-.27*headRoll)*hairGain*strength);
+          }
           if(type==='ear')bone.rotation.set(.058*bounce,0,side*.095*bounce);
           if(type==='tongue')bone.rotation.set(-.045+.061*bounce,0,.135*sway);
         }
@@ -480,7 +528,7 @@ export function autoRig(root){
       };
       lag(hemBone,19,.55);
       if(bagBone!==spine)lag(bagBone,15,.58);
-      for(const part of secondary)if(part.type==='hair')lag(part.bone,part.delay>.5?11:17,hairGain*(part.delay>.5?.85:.45));
+      for(const part of secondary)if(part.type==='hair')lag(part.bone,part.delay>.5?11:17,hairGain*(part.short?.09:part.delay>.5?.48:.30));
     }
     const tracks=bones.map((b,i)=>new T.QuaternionKeyframeTrack(b.name+'.quaternion',times,rotations[i]));
     helpers.forEach((b,i)=>tracks.push(new T.VectorKeyframeTrack(b.name+'.position',times,shifts[i])));

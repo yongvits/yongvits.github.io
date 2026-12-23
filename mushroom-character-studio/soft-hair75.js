@@ -1,3 +1,4 @@
+import {hairMaps752,applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=75.2';
 import {fuseSoft} from './hair-union75.js?v=75.0'
 import {hairLOD75} from './lod75.js?v=75.0';
 import {softSpecs75} from './hair-specs75.js?v=75.0';
@@ -6,28 +7,8 @@ import {crossSection} from './faces.js?v=53.0';
 import {fitHairMesh,closeHairline} from './hair-fit.js?v=53.0';
 export const featherCuts={feather74:'Feathered fringe',featherPony74:'Feathered ponytail'};
 const tau=Math.PI*2,lerp=T.MathUtils.lerp,smooth=T.MathUtils.smoothstep;
-let normalTexture,albedoTexture;
-function fibers(){
- if(normalTexture)return normalTexture;
- const w=128,h=128,p=new Uint8Array(w*h*4),albedo=new Uint8Array(w*h*4);
- // A tiny tile of combed grooves runs along each lock, not across it.
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const u=x/w,v=y/h,phase=tau*(u*19+.046*Math.sin(tau*v));
-   const dx=.16*Math.sin(phase)+.055*Math.sin(phase*2.0+.4),dy=.015*Math.cos(tau*v);
-   const n=new T.Vector3(dx,dy,1).normalize(),i=(y*w+x)*4;
-   p[i]=Math.round(127.5*(n.x+1));p[i+1]=Math.round(127.5*(n.y+1));p[i+2]=Math.round(127.5*(n.z+1));p[i+3]=255;
-   const strand=.58*Math.cos(phase)+.27*Math.sin(tau*(u*21+.09*Math.sin(tau*v)))+.15*Math.cos(tau*(u*5-.04*Math.sin(tau*v)));
-   const value=Math.round(239+13*strand);albedo[i]=albedo[i+1]=albedo[i+2]=value;albedo[i+3]=255;
- }
- normalTexture=new T.DataTexture(p,w,h,T.RGBAFormat);
- normalTexture.wrapS=normalTexture.wrapT=T.RepeatWrapping;
- normalTexture.magFilter=T.LinearFilter;normalTexture.minFilter=T.LinearMipmapLinearFilter;
- normalTexture.generateMipmaps=true;normalTexture.needsUpdate=true;
- albedoTexture=new T.DataTexture(albedo,w,h,T.RGBAFormat);albedoTexture.colorSpace=T.SRGBColorSpace;
- albedoTexture.wrapS=albedoTexture.wrapT=T.RepeatWrapping;albedoTexture.magFilter=T.LinearFilter;albedoTexture.minFilter=T.LinearMipmapLinearFilter;
- albedoTexture.generateMipmaps=true;albedoTexture.needsUpdate=true;
- return normalTexture;
-}
+let albedoTexture;
+function fibers(){const maps=hairMaps752();albedoTexture=maps.albedo;return maps.normal;}
 function pack(meshes,material,name,loose=false){
  const pos=[],norm=[],uv=[],color=[],idx=[];
  let base=0;
@@ -296,7 +277,7 @@ function buildSoft75(head,state,source,spec){
  unified.computeVertexNormals();unified.computeBoundingBox();unified.computeBoundingSphere();
  unified.setAttribute('color',new T.Float32BufferAttribute(colors,3));unified.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  mat.map=albedoTexture;mat.normalMap=null; // uniform continuous combed texture over the unified surface
- unified=hairLOD75(unified,state.previewLite?(spec.lengths?4500:3200):(spec.lengths?6800:4700));
+ unified=unwrapHair752(hairLOD75(unified,state.previewLite?(spec.lengths?4500:3200):(spec.lengths?6800:4700)));
  const mesh=new T.Mesh(unified,mat);mesh.name='Sculpted hair';mesh.userData.lowPolyHair74=true;mesh.userData.hairPart=spec.lengths&&!braidMesh;head.add(mesh);
  if(braidMesh){braidMesh.geometry=hairLOD75(braidMesh.geometry,state.previewLite?1500:2300);head.add(braidMesh);}
 
@@ -333,6 +314,6 @@ export function softHair75(head,state,source){
    }
    geometry.setAttribute('color',new T.BufferAttribute(colors,3));
    const mat=piece.material.clone();mat.color.set(0xffffff);mat.vertexColors=true;mat.normalMap=fibers();mat.normalScale.setScalar(.10+.28*(state.strandDetail??50)/50);mat.map=albedoTexture;mat.userData.hair74=true;
-   const m=new T.Mesh(geometry,mat);m.name=piece.name;m.userData={...piece.userData,softHair75:true};head.add(m);
+   const m=new T.Mesh(geometry,mat);m.name=piece.name;m.userData={...piece.userData,softHair75:true,hairRig752:(piece.userData.hairPart||(spec.end??1.4)<1.15)?'length':'crown',hairTie752:piece.name.includes('braids')?'braid':spec.tie||''}; applyHairDetail752(mat,(state.strandDetail??50)/50);head.add(m);
  }
 }

@@ -1,3 +1,5 @@
+import {hairClearance} from './hair-fit.js?v=53.0';
+import {applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=75.2';
 import {hairLOD75} from './lod75.js?v=75.0';
 import {looseSoft75} from './hair-specs75.js?v=75.0';
 import {crossSection} from './faces.js?v=53.0';
@@ -69,6 +71,19 @@ export function sculpt(head,first,state,material){
  head.add(mesh);
  styleHair(head.children.slice(first),state);
  mesh.userData.braid=state.hair==='sideBraid';
+ // Fusing and LOD can pull the exterior triangles back through the
+ // scalp. Restore clearance only on outward-facing cap surfaces.
+ const pa=mesh.geometry.attributes.position,na=mesh.geometry.attributes.normal;
+ for(let i=0;i<pa.count;i++){
+   const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),h=y-1.43;
+   const outward=x*na.getX(i)+h*na.getY(i)+z*na.getZ(i);
+   if(y<1.23||outward<=.22)continue;
+   const f=hairClearance(state,x,y,z,.055);
+   if(f>1)pa.setXYZ(i,x*f,y,z*f);
+ }
+ mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingSphere();
+ mesh.geometry.computeBoundingBox();
+ mesh.userData.hairRig752=(mesh.userData.hairPart||/bob|lob|hime|shag|wolf|braid|pony|twins|long|waves|locs/i.test(state.hair))?'length':'crown';
  comb(mesh,state);
 }
 
@@ -180,4 +195,7 @@ function comb(mesh,state){
  }
  mesh.geometry.setAttribute('color',new T.BufferAttribute(c,3));
  mesh.material=mesh.material.clone();mesh.material.vertexColors=true;mesh.material.color.set(0xffffff);
+ unwrapHair752(mesh.geometry,(x,y,z)=>{const a=Math.atan2(x,z);return [(a+(sweep?.72:.11)*(2.32-y)*cos(a)+(wave?.22:.036)*sin(6*y+3*a)+Math.PI)/(2*Math.PI),1-(box.max.y-y)/Math.max(.01,box.max.y-box.min.y)];});
+ applyHairDetail752(mesh.material,detail);
+ mesh.material.normalScale.setScalar(.22+.22*detail);
 }

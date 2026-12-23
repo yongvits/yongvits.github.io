@@ -51,15 +51,15 @@ export function prepareAO75(root){
    const localY=p.getY(i),t=clamp((localY-b.min.y)/dy,0,1);
    let w=0;
    if(isHead){
-    const under=(1-smooth(localY,-.86,-.49))*.60;
-    const fringe=near(position.x,position.y,position.z)*.92;
+    const under=(1-smooth(localY,-.93,-.58))*.42;
+    const fringe=near(position.x,position.y,position.z)*.55;
     w=Math.max(under,fringe);
    }else if(isHair){
     // Concave lock grooves and the tucked hairline, not the lit crowns.
     const h=p.getY(i)-1.43;
     const radius=Math.hypot(p.getX(i)/.79,h,p.getZ(i)/.70);
     const tucked=(1-smooth(radius,1.04,1.23))*.42;
-    w=Math.max(curve[i]*.76,tucked);
+    w=Math.max(curve[i]*.48,tucked*.8);
    }else if(isTorso&&torsoBox){
     const top=torsoBox.max.y,half=Math.max(.05,(torsoBox.max.x-torsoBox.min.x)/2);
     const ax=Math.abs(position.x-(torsoBox.max.x+torsoBox.min.x)*.5)/half;
@@ -79,7 +79,7 @@ export function prepareAO75(root){
 }
 export function applyAO75(root,state){
  if(!root||!state.ao75)return;
- const strength=clamp((state.aoAmount75??55)/100,0,1);
+ const strength=clamp((state.aoAmount75??55)/100,0,1), replaced=new Set();
  root.traverse(mesh=>{
    if(!mesh.isMesh||!mesh.geometry)return;
    const g=mesh.geometry,e=entries.get(g);if(!e)return;
@@ -87,11 +87,19 @@ export function applyAO75(root,state){
    if(!attr){attr=new T.BufferAttribute(new Float32Array(e.weight.length*3),3);g.setAttribute('color',attr);}
    const data=attr.array;
    for(let i=0;i<e.weight.length;i++){
-    const f=1-.60*strength*e.weight[i],k=i*3;
+    const f=1-.45*strength*e.weight[i],k=i*3;
     data[k]=(e.base?.[k]??1)*f;data[k+1]=(e.base?.[k+1]??1)*f;data[k+2]=(e.base?.[k+2]??1)*f;
    }
    attr.needsUpdate=true;
-   if(!mesh.material.vertexColors){mesh.material.vertexColors=true;mesh.material.needsUpdate=true;}
+   if(!mesh.material.vertexColors){
+     // Ear, hand, shoulder, and other skin meshes may share this material.
+     // Enabling vertexColors globally on a shared material makes meshes without
+     // a color attribute black on WebGL. Give only this AO receiver its own material.
+     const original=mesh.material;mesh.material=original.clone();replaced.add(original);
+     mesh.material.vertexColors=true;mesh.material.needsUpdate=true;
+   }
    mesh.material.userData.ao75=true;
  });
+ if(replaced.size){root.traverse(o=>{if(o.isMesh)replaced.delete(o.material)});for(const material of replaced)material.dispose();}
+
 }

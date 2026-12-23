@@ -30,6 +30,7 @@ export class SoftwareRenderer {
       const tint=fx?.tint64.value.toArray();
       const tex=mesh.material.map?.isDataTexture && geometry.attributes.uv ? mesh.material.map.image:null;
       const uv=geometry.attributes.uv?.array;
+      const repeatU=mesh.material.map?.wrapS===T.RepeatWrapping,repeatV=mesh.material.map?.wrapT===T.RepeatWrapping;
       const paint=mesh.material.vertexColors?geometry.attributes.color:null;
       const shades=paint?new Float32Array(pos.count*4):null;
       const paintColor=new T.Color();
@@ -71,8 +72,9 @@ export class SoftwareRenderer {
           const shade=u*v[a+3]+s*v[b+3]+q*v[c+3];
           const light=fx&&this.key65?255:255*(!(mesh.material.userData.street||mesh.material.isMeshToonMaterial)?shade:shade<.77?.63:shade<.94&&this.style!=='Classic 80s'?.83:1.07),j=pixel*4;
           if(tex){
-            const tx=Math.min(tex.width-1,Math.max(0,Math.floor((u*uv[a/2]+s*uv[b/2]+q*uv[c/2])*tex.width)));
-            const ty=Math.min(tex.height-1,Math.max(0,Math.floor((u*uv[a/2+1]+s*uv[b/2+1]+q*uv[c/2+1])*tex.height)));
+            const uu=u*uv[a/2]+s*uv[b/2]+q*uv[c/2],vv=u*uv[a/2+1]+s*uv[b/2+1]+q*uv[c/2+1];
+            const tx=Math.min(tex.width-1,Math.max(0,Math.floor((repeatU?uu-Math.floor(uu):uu)*tex.width)));
+            const ty=Math.min(tex.height-1,Math.max(0,Math.floor((repeatV?vv-Math.floor(vv):vv)*tex.height)));
             const offset=(ty*tex.width+tx)*4;
             for(let k=0;k<3;k++)rgba[j+k]=(mesh.material.userData.hair74||mesh.material.userData.ao75)&&shades?(u*shades[a+k]+s*shades[b+k]+q*shades[c+k])*tex.data[offset+k]*light/255:tex.data[offset+k]*light/255;
           }else if(shades){

@@ -1,5 +1,5 @@
 import {softGroups75} from './hair-specs75.js?v=75.0';
-import {featherCuts} from './hair74.js?v=74.1';
+import {featherCuts} from './hair74.js?v=75.2';
 import * as T from 'three';
 import {capLock} from './hair-fit.js?v=53.0';
 import {chibiHair} from './chibi-hair.js?v=53.0';

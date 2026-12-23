@@ -1,8 +1,8 @@
 import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=72.0';
 import * as T from 'three';
-import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=72.0';
+import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=75.2';
 import {makeCity,cityMotion,buildings,rail,TRICKS} from './city68.js?v=68.0';
-import {jumpTiming} from './planet-play.js?v=72.0';
+import {jumpTiming} from './planet-play.js?v=75.2';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);
 // Use the same skeletal joint names and rig as the editor. These are sampled
 // variations of its game jump, with smooth envelopes and a fixed landing pose.

@@ -106,7 +106,16 @@ export function gameJumpClip(model,rig,idle){
         .multiply(qx.setFromAxisAngle(x,-elbow))
         .multiply(qz.setFromAxisAngle(z,-k*restArms[i]));
     }
-    for(const name of Object.keys(base))values[name].push(...(keysAt[name]||base[name]).toArray());
+    for(const name of Object.keys(base)){
+      if(name.startsWith('Hair')) {
+        const sway=(model.userData.hairSway??50)/50;
+        const amplitude=name.includes('Crown')?.18:name.startsWith('HairTip')?1:.78;
+        const phase=t/jumpDuration,lag=name.startsWith('HairTip')?.18:.09;
+        const pulse=Math.sin(Math.PI*phase)**2*Math.sin(2*Math.PI*(phase-lag));
+        keysAt[name]=base[name].clone().multiply(qdeg(.24*pulse*amplitude*sway,(name.endsWith('L')?1:name.endsWith('R')?-1:0)*.065*pulse*amplitude*sway));
+      }
+      values[name].push(...(keysAt[name]||base[name]).toArray());
+    }
   }
   return new T.AnimationClip('Planet Jump',jumpDuration,[
     ...Object.entries(values).map(([name,v])=>new T.QuaternionKeyframeTrack(name+'.quaternion',times,v)),

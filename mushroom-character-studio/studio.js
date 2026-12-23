@@ -1,9 +1,9 @@
-import {applyAO75} from './ao75.js?v=75.0';
+import {applyAO75} from './ao75.js?v=75.2';
 let hairCards75={},hairCardsLoad75;
 function loadHairCards75(){
  if(!hairCardsLoad75)hairCardsLoad75=import('./hair-cards75.js?v=75.0').then(m=>{hairCards75=m.default;for(const img of document.querySelectorAll('[data-card75]')){const src=hairCards75[img.dataset.card75];if(src)img.src=src;}}).catch(()=>{hairCardsLoad75=null;});
 }
-import {isSoft75} from './hair-specs75.js?v=75.0';
+import {isSoft75,softSpecs75} from './hair-specs75.js?v=75.0';
 import {dyeState,selectedDye,dyeList} from './hair-colors.js?v=1';
 import {compact72,buffer72} from './perf72.js?v=72.0';
 import {faceCards70} from './face-cards72.js?v=72.0';
@@ -11,7 +11,7 @@ import {volumeMouths} from './face70.js?v=70.0';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=72.0';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=75.0';
+import {aim65,preview65} from './light65.js?v=75.2';
 import {paint64} from './paint64.js?v=65.0';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -33,12 +33,12 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=75.0';
+import {gearTile,clearGearTiles} from './gear50.js?v=75.2';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
-import {hasLengths} from './sculpture.js?v=75.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=75.0';
+import {hasLengths} from './sculpture.js?v=75.2';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=75.2';
 import {fabrics,collection} from './fabric.js?v=32';
 import baseLooks from './looks.js?v=31';
 
@@ -49,20 +49,20 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js';
 import {presets,controls as channels,applyPreset} from './blend.js?v=55.0';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=75.0';
+import {readProject} from './project.js?v=75.2';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=56.2';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=73.0';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=75.2';
 import * as T from 'three';
-import {SoftwareRenderer} from './software-renderer.js?v=75.0';
+import {SoftwareRenderer} from './software-renderer.js?v=75.2';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=75.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=75.2';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
-import {hairGroups} from './hairstyles.js?v=75.0';
-import {panels} from './options.js?v=75.0';
+import {hairGroups} from './hairstyles.js?v=75.2';
+import {panels} from './options.js?v=75.2';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -188,7 +188,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label',city?'Street Toon City. Move, skate, jump and grind. Drag or pinch to orbit and zoom.':'Mushroom Planet. Move with WASD or arrows. Drag or pinch to orbit and zoom.');
     try{
-      const open=city?(await import('./city-play68.js?v=72.0')).openCity:(await import('./planet-play.js?v=72.0')).openPlanet;
+      const open=city?(await import('./city-play68.js?v=75.2')).openCity:(await import('./planet-play.js?v=75.2')).openPlanet;
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:true,
@@ -819,8 +819,8 @@ function start(){
   }
   function syncHairOptions(area){
     const mix=state.hairMix, bald=!mix&&state.hair==='bald';
-    const canSway=mix?loose(mix):hasLengths(state.hair);
-    const canLength=canSway||mix?.back==='bob';
+    const canLength=(mix?loose(mix):hasLengths(state.hair))||mix?.back==='bob';
+    const canSway=!bald&&!/buzz/i.test(state.hair)&&!softSpecs75[state.hair]?.buzz;
     const settings=[...area.querySelectorAll('[data-hair-setting]')];
     for(const row of settings){
       const key=row.dataset.hairSetting;
