@@ -1,7 +1,8 @@
+import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=72.0';
 import * as T from 'three';
-import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=52.10orbit';
+import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=72.0';
 import {makeCity,cityMotion,buildings,rail,TRICKS} from './city68.js?v=68.0';
-import {jumpTiming} from './planet-play.js?v=52.10orbit';
+import {jumpTiming} from './planet-play.js?v=72.0';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);
 // Use the same skeletal joint names and rig as the editor. These are sampled
 // variations of its game jump, with smooth envelopes and a fixed landing pose.
@@ -73,7 +74,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  const canvas=dialog.querySelector('canvas'),status=dialog.querySelector('[data-play-status]');
  const run=dialog.querySelector('[data-play-run]'),jump=dialog.querySelector('[data-play-jump]'),skate=dialog.querySelector('[data-play-skate]'),zoom=dialog.querySelector('[data-play-zoom]'),reset=dialog.querySelector('[data-play-reset]');
  const trickSelect=dialog.querySelector('[data-play-trick-select]'),trickButton=dialog.querySelector('[data-play-trick]');
- const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
+ const context=canvas.getContext('webgl2',{alpha:true,antialias:!compact72(),powerPreference:compact72()?'low-power':'default'});
  const renderer=context?new T.WebGLRenderer({context,canvas,alpha:true}):new SoftwareRenderer(canvas);
  if(!context)renderer.clipNear=true;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,1,.05,140);
@@ -115,7 +116,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  }
  function size(){
   const {width:w,height:h}=canvas.getBoundingClientRect();if(w<=0||h<=0)return;
-  if(context){renderer.setPixelRatio(Math.min(1.3,window.devicePixelRatio||1,950/Math.max(w,h)));renderer.setSize(w,h,false)}
+  if(context){renderer.setPixelRatio(gameBuffer72(w,h,window.devicePixelRatio||1));renderer.setSize(w,h,false)}
   else{const s=Math.min(1,520/Math.max(w,h));renderer.setSize(w*s,h*s,false)}
   camera.aspect=w/h;camera.updateProjectionMatrix();
  }
@@ -150,7 +151,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   pose(state);if(['Jump','Spin','Safety Grab'].includes(state))action.time=Math.max(0,p.jumpTime-dt);
   if(state==='Skate glide')action.setEffectiveTimeScale(clamp(p.speed/3.1,.38,1.55));
   mixer.update(dt);
-  if(t-lastDraw>=(context?15:32)){const elapsed=lastDraw===-Infinity?dt:Math.min(.10,(t-lastDraw)/1000);lastDraw=t;draw(elapsed,t)}
+  if(t-lastDraw>=(context?(compact72()?32:15):40)){const elapsed=lastDraw===-Infinity?dt:Math.min(.10,(t-lastDraw)/1000);lastDraw=t;draw(elapsed,t)}
   const label=p.trick||({Idle:'Explore',Walk:'Walking',Run:'Running','Skate glide':p.stance?'Fakie':'Skating',Jump:'Jumping'}[state]||state);
   const text=(t<feedbackUntil?feedback:label)+' · Tokens '+p.score+'/6'+(p.trickScore?' · '+p.trickScore+' pts':'')+(p.score===6?' · All collected!':'');
   if(status.textContent!==text)status.textContent=text;
@@ -188,7 +189,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  dialog.addEventListener('close',()=>{
   if(closed)return;closed=true;events.abort();resize.disconnect();cancelAnimationFrame(raf);disposePlayer();
   const seen=new Set();scene.traverse(o=>{for(const r of [o.geometry,o.material,o.material?.map])if(r&&!seen.has(r)){r.dispose();seen.add(r)}});
-  renderer.dispose?.();scene.clear();onClose?.();
+  disposeGame72(renderer,context,canvas);scene.clear();onClose?.();
  },{signal});
  const resize=new ResizeObserver(size);resize.observe(canvas);
  run.setAttribute('aria-pressed','false');zoom.setAttribute('aria-pressed','false');

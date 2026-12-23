@@ -1,7 +1,8 @@
+import {compact72} from './perf72.js?v=72.0';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 import {Raster} from './lab-raster.js';
-import {character,defaults,disposeCharacter} from './character33.js?v=53.0';
+import {character,defaults,disposeCharacter} from './character33.js?v=72.0';
 export const cuts={sweep:'Side sweep',spikes:'Tokyo crop',bluntBob:'Blunt bob',lob:'Soft lob',sideBraid:'Side braid',curls:'Cloud curls'};
 export const shades={'#302432':'Ink','#623b33':'Chestnut','#b54e2d':'Copper','#e1a34f':'Honey','#e98686':'Rose','#96b2d8':'Sky','#47796e':'Jade'};
 export const labColors=Object.keys(shades);
@@ -16,21 +17,21 @@ export function lights(){
 export function gallery(face,bodyDefaults=defaults){
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.29,1.29,1.29,-1.29,.01,30);
  camera.position.set(0,2.92,8);scene.add(lights());
- const cache=new Map(),queue=new Set();
+ const cache=new Map(),queue=new Set(),compact=compact72();
  let renderer,bodyFallback,canvas,frame;
  function prepare(width,height){
   if(!renderer){
    canvas=document.createElement('canvas');
-   const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
+   const context=compact?null:canvas.getContext('webgl2',{alpha:true,antialias:true});
    renderer=context?new T.WebGLRenderer({canvas,context,alpha:true}):new Raster(canvas);
   }
   if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
  }
  function render(hair,color,angles,settings={},faceCard=false){
-  prepare(160,160);
+  prepare(compact?128:160,compact?128:160);
   const bound=['fanKnot','orbitBuns','jetCrop','cloudPerm','ribbonWave'].includes(hair)?1.47:1.29;
   camera.top=camera.right=bound;camera.bottom=camera.left=-bound;camera.updateProjectionMatrix();
-  const m=character({...defaults,...face,browColor:'#533332',shirt:'#227d76',...settings,hair,hairColor:color});
+  const m=character({...defaults,...face,browColor:'#533332',shirt:'#227d76',...settings,hair,hairColor:color,previewLite:compact});
   const head=m.getObjectByName('Head assembly');camera.position.y=head.position.y+1.53*head.scale.y;
   const radius=bound*Math.max(head.scale.x/1.09,head.scale.y/.89,head.scale.z/1.2);camera.top=camera.right=radius;camera.bottom=camera.left=-radius;camera.updateProjectionMatrix();
   if(faceCard){
@@ -44,8 +45,8 @@ export function gallery(face,bodyDefaults=defaults){
   })}finally{scene.remove(m);disposeCharacter(m)}
  }
  function renderBody(build){
-  prepare(180,130);
-  const m=character({...bodyDefaults,build});
+  prepare(compact?144:180,compact?104:130);
+  const m=character({...bodyDefaults,build,previewLite:compact});
   const verticalHalf=2.40,horizontalHalf=verticalHalf*180/130;
   camera.top=verticalHalf;camera.bottom=-verticalHalf;
   camera.right=horizontalHalf;camera.left=-horizontalHalf;
@@ -62,7 +63,7 @@ export function gallery(face,bodyDefaults=defaults){
   return r.bottom<0?-r.bottom+innerHeight:r.top>innerHeight?r.top:Math.max(0,r.top)*.01;
  }
  function schedule(){
-  if(!frame&&queue.size&&!document.hidden)frame=requestAnimationFrame(next);
+  if(!frame&&queue.size&&!document.hidden)frame=compact?setTimeout(next,100):requestAnimationFrame(next);
  }
  document.addEventListener('visibilitychange',schedule);
  function next(){
@@ -74,9 +75,9 @@ export function gallery(face,bodyDefaults=defaults){
    const hair=img.dataset.hair,shape=img.dataset.faceShape;
    const build=img.dataset.bodyBuild;
    const id=build?'body:'+build:shape?'face:'+shape:'hair:'+hair;
-   if(!cache.has(id))cache.set(id,build?renderBody(build):shape
+   if(!cache.has(id)){if(cache.size>=(compact?60:120))cache.delete(cache.keys().next().value);cache.set(id,build?renderBody(build):shape
     ?render('bald','#302432',[0],{face:shape,frames:'off',hat:'none',earStyle:'none',facialHair:'off',ink:null},true)[0]
-    :render(hair,img.dataset.shade,[-.21])[0]);
+    :render(hair,img.dataset.shade,[-.21])[0]);}
    img.src=cache.get(id);observer.unobserve(img);break
   }
   schedule()
@@ -124,5 +125,5 @@ export function gallery(face,bodyDefaults=defaults){
   function step(){if(!dialog.open||!rows.length)return;rows.shift()();requestAnimationFrame(step)}
   requestAnimationFrame(step);
  }
- return {tile,faceTile,bodyTile,compare,clear(){observer.disconnect();queue.clear();if(frame)cancelAnimationFrame(frame);frame=0}}
+ return {tile,faceTile,bodyTile,compare,clear(){observer.disconnect();queue.clear();if(frame){if(compact)clearTimeout(frame);else cancelAnimationFrame(frame)}frame=0}}
 }

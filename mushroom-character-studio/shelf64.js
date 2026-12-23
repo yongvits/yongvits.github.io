@@ -1,3 +1,4 @@
+import {compact72} from './perf72.js?v=72.0';
 // Keep recent edits and favorites local. The Project collection is separate.
 export function shelf64(capture,restore){
  const $=id=>document.getElementById(id),grid=$('grid64'),note=$('note64');
@@ -41,5 +42,5 @@ export function shelf64(capture,restore){
   };
  }catch{note.textContent='Session only'}
  tab(kind);
- return ()=>{clearTimeout(timer);timer=setTimeout(()=>add('recent'),1100)};
+ return ()=>{clearTimeout(timer);timer=setTimeout(()=>add('recent'),compact72()?2200:1100)};
 }

@@ -315,9 +315,9 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
    }
  }
  function upperMap(){
-  const key=[id,footColor,id==='checker'?(w/k).toFixed(3):''].join('/');
+  const lite=state.previewLite===true,width=lite?512:768,height=lite?256:384;
+  const key=[id,footColor,id==='checker'?(w/k).toFixed(3):'',width].join('/');
   if(!upperMaps.has(key)){
-   const width=768,height=384;
    const data=new Uint8Array(width*height*4);
    for(let i=0;i<width;i++){
     const u=(i+.5)/width;
@@ -332,10 +332,10 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
      data[n]=(color>>16)*grain;data[n+1]=((color>>8)&255)*grain;data[n+2]=(color&255)*grain;data[n+3]=255;
     }
    }
-   if(upperMaps.size>=6)upperMaps.delete(upperMaps.keys().next().value);
+   while(upperMaps.size>=(lite?3:6))upperMaps.delete(upperMaps.keys().next().value);
    upperMaps.set(key,data);
   }
-  const map=new T.DataTexture(upperMaps.get(key),768,384);
+  const map=new T.DataTexture(upperMaps.get(key),width,height);
   map.colorSpace=T.SRGBColorSpace;
   map.generateMipmaps=true;
   map.minFilter=T.LinearMipmapLinearFilter;
@@ -346,7 +346,8 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
  }
  function upperShell(){
   const uv=[];
-  const A=isJ||id==="checker"?128:96,N=isJ||id==="checker"?196:144,pos=[],indices=[];
+  const lite=state.previewLite===true,heavy=isJ||id==="checker";
+  const A=lite?(heavy?64:56):heavy?128:96,N=lite?(heavy?108:80):heavy?196:144,pos=[],indices=[];
   for(let i=0;i<=N;i++){
    const u=i/N,z=T.MathUtils.lerp(start,end,u),[rx,hi,spring]=profile(z),lo=-.033+spring;
    measureSection(rx,lo,hi);

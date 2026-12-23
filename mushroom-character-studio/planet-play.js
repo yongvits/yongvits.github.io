@@ -1,3 +1,4 @@
+import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=72.0';
 import * as T from 'three';
 
 export const radius=4.8;
@@ -243,7 +244,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   const runButton=dialog.querySelector('[data-play-run]'),jumpButton=dialog.querySelector('[data-play-jump]');
   const finish=dialog.querySelector('[data-play-close]'),resetButton=dialog.querySelector('[data-play-reset]'),zoomButton=dialog.querySelector('[data-play-zoom]');
   let overview=false;zoomButton?.setAttribute('aria-pressed','false');runButton.setAttribute('aria-pressed','false');
-  const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
+  const context=canvas.getContext('webgl2',{alpha:true,antialias:!compact72(),powerPreference:compact72()?'low-power':'default'});
   const renderer=context?new T.WebGLRenderer({context,canvas,alpha:true}):new SoftwareRenderer(canvas);
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(46,1,.025,100),motion=planetMotion();
   makeWorld(scene);
@@ -278,7 +279,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
   function sizeCanvas(){
     const {width:w,height:h}=canvas.getBoundingClientRect();
     if(w<=0||h<=0)return;
-    if(context){renderer.setPixelRatio(Math.min(1.35,devicePixelRatio,1000/Math.max(w,h)));renderer.setSize(w,h,false)}
+    if(context){renderer.setPixelRatio(gameBuffer72(w,h,window.devicePixelRatio||1));renderer.setSize(w,h,false)}
     else{const s=Math.min(1,680/Math.max(w,h));renderer.setSize(w*s,h*s,false)}
     camera.aspect=w/h;camera.updateProjectionMatrix();
   }
@@ -326,7 +327,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     pose(state);
     if(state==='Jump')action.time=Math.max(0,p.jumpTime-dt);
     mixer.update(dt);
-    if(t-lastDraw>=(context?15:28)){
+    if(t-lastDraw>=(context?(compact72()?32:15):40)){
       lastDraw=t;draw(dt);
     }
     // Readable mode feedback; no announce spam for the fixed-rate frame loop.
@@ -381,7 +382,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     mixer.stopAllAction();mixer.uncacheRoot(model);holder.remove(model);disposeAvatar(model,rig);
     const seen=new Set();
     scene.traverse(o=>{for(const r of [o.geometry,o.material])if(r&&!seen.has(r)){r.dispose();seen.add(r)}});
-    renderer.dispose?.();scene.clear();onClose?.();
+    disposeGame72(renderer,context,canvas);scene.clear();onClose?.();
   },{signal});
   const resize=new ResizeObserver(sizeCanvas);resize.observe(canvas);
   dialog.showModal();sizeCanvas();pose('Idle');mixer.update(0);draw(1,true);

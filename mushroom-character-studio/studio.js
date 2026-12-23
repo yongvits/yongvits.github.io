@@ -1,9 +1,10 @@
-import {faceCards70} from './face-cards70.js?v=70.0';
+import {compact72,buffer72} from './perf72.js?v=72.0';
+import {faceCards70} from './face-cards72.js?v=72.0';
 import {volumeMouths} from './face70.js?v=70.0';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
-import {shelf64} from './shelf64.js?v=64.0';
+import {shelf64} from './shelf64.js?v=72.0';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=70.0';
+import {aim65,preview65} from './light65.js?v=72.0';
 import {paint64} from './paint64.js?v=65.0';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -25,12 +26,12 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=51.6smooth';
+import {gearTile,clearGearTiles} from './gear50.js?v=72.0';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=55.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=53.0';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=72.0';
 import {fabrics,collection} from './fabric.js?v=32';
 import baseLooks from './looks.js?v=31';
 
@@ -50,7 +51,7 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=67.0';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=70.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=72.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=53.0';
@@ -82,18 +83,26 @@ function start(){
   const layer=canvas,live=personality(canvas);
   const angle=byId('light');
 
-  const context=layer.getContext('webgl2',{antialias:true,alpha:true});
+  const compact=compact72();
+  const context=layer.getContext('webgl2',{antialias:!compact,alpha:true,powerPreference:compact?'low-power':'default'});
   const renderer=context ? new T.WebGLRenderer({canvas:layer,context,alpha:true}) : new SoftwareRenderer(layer);
-  const displayRatio=Math.min(devicePixelRatio,2);
-  let capturing=false,lastRatio=null;
+  let capturing=false,photoHigh=false,lost=false,lastRatio=null,lastBufferW=0,lastBufferH=0,renderCount72=0,rebuildCount72=0;
   function fitRenderBuffer(width,height){
-    const cap=context?720:540;
-    const scale=capturing?Math.min(context?displayRatio:1,cap/Math.max(width,height)):context?displayRatio:1;
+    const scale=buffer72(width,height,window.devicePixelRatio||1,{compact,video:capturing,photo:photoHigh,gpu:!!context});
+    const w=Math.round(width*scale),h=Math.round(height*scale);
+    if(w===lastBufferW&&h===lastBufferH&&scale===lastRatio)return;
+    lastBufferW=w;lastBufferH=h;
     if(context){
-      if(lastRatio!==scale){renderer.setPixelRatio(scale);lastRatio=scale}
+      if(lastRatio!==scale)renderer.setPixelRatio(scale);
       renderer.setSize(width,height,false);
-    }else renderer.setSize(width*scale,height*scale,false);
+    }else renderer.setSize(w,h,false);
+    lastRatio=scale;
   }
+  layer.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;live.stopCamera();live.stopMic();byId('status').textContent='Graphics memory paused. Waiting to restore the preview…'});
+  layer.addEventListener('webglcontextrestored',()=>{lost=false;lastBufferW=lastBufferH=0;lastRatio=null;const b=layer.getBoundingClientRect();fitRenderBuffer(b.width,b.height);byId('status').textContent='';draw()});
+  // Optional local diagnostic, never sends camera, avatar or usage data anywhere.
+  if(new URLSearchParams(location.search).has('perf'))window.studioPerf72=()=>({compact,buffer:[canvas.width,canvas.height],renders:renderCount72,rebuilds:rebuildCount72,geometry:renderer.info?.memory?.geometries??null,textures:renderer.info?.memory?.textures??null,triangles:renderer.info?.render?.triangles??null,lost});
+
   function captureResolution(on){
     if(capturing===on)return;
     capturing=on;
@@ -170,14 +179,14 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label',city?'Street Toon City. Move, skate, jump and grind. Drag or pinch to orbit and zoom.':'Mushroom Planet. Move with WASD or arrows. Drag or pinch to orbit and zoom.');
     try{
-      const open=city?(await import('./city-play68.js?v=68.0')).openCity:(await import('./planet-play.js?v=52.10orbit')).openPlanet;
+      const open=city?(await import('./city-play68.js?v=72.0')).openCity:(await import('./planet-play.js?v=72.0')).openPlanet;
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:true,
         makeAvatar(options){
           const snapshot=structuredClone(state);
           if(city&&options)snapshot.skates60=options.skate;
-          const copy=character(snapshot),pr=autoRig(copy);
+          const copy=character({...snapshot,previewLite:compact}),pr=autoRig(copy);
           if(city)paint64(copy,snapshot);
           return {model:copy,rig:pr};
         },
@@ -296,6 +305,7 @@ function start(){
   function tick(now){
     if(playTestOpen){lastDanceTime=lastTime=now;frame=requestAnimationFrame(tick);return}
     if(motionRecorder.active()&&!live.motionReady())void motionRecorder.stop();
+    if(document.hidden||lost){lastTime=lastDanceTime=now;frame=requestAnimationFrame(tick);return}
     const elapsed=Math.max(0,Math.min(videoRecorder.active() ? .10 :1/24,(now-lastTime)/1000));lastTime=now;
     const songTime=music.clock();
     if(playing&&songTime!==null&&motion.value===mixName){
@@ -304,7 +314,11 @@ function start(){
     lastDanceTime=now;
     if(playing&&motion.value===mixName)music.mark(mixer.existingAction(clip).time,clip.duration);
     if(playing&&motion.value===danceName)syncDance();
-    if(playing || (!motion.value&&state.naturalEyes&&now-lastGaze54>50) || state.Talk || live.active(now,state.live) || videoRecorder.due(now) || motionRecorder.active())draw(true,now);
+    const dueVideo=videoRecorder.due(now),dueMotion=motionRecorder.active();
+    const activeLive=live.active(now,state.live);
+    const moving=playing||state.Talk||activeLive||dueMotion;
+    const interval=compact?(moving?32:78):moving?0:50;
+    if(dueVideo||now-lastGaze54>=interval&&(moving||(!motion.value&&state.naturalEyes)))draw(true,now);
     frame=requestAnimationFrame(tick);
   }
   function playback(on){
@@ -465,16 +479,19 @@ function start(){
     el.onchange=()=>streetChange({[key]:el.type==='checkbox'?el.checked:el.type==='range'?Number(el.value):el.value});
   }
   function rebuild(time=0,shapeState=state){
+    clearTimeout(rebuildTimer72);rebuildTimer72=0;
     syncStreet();
     if(motionRecorder.active())void motionRecorder.stop();
-    const next=character(shapeState),nextRig=autoRig(next);
-    if(model){mixer.stopAllAction();rig.skeleton.dispose();scene.remove(model);disposeCharacter(model);}
-    paint64(next,shapeState);model=next;rig=nextRig;scene.add(model);mixer=new T.AnimationMixer(model);
+    // Release the previous GPU resources before constructing a replacement.
+    // Preview meshes alone use the lightweight footwear tessellation.
+    if(model){mixer.stopAllAction();mixer.uncacheRoot(model);rig.skeleton.dispose();scene.remove(model);disposeCharacter(model);renderer.renderLists?.dispose();model=null;rig=null;}
+    const next=character({...shapeState,previewLite:compact}),nextRig=autoRig(next);
+    paint64(next,shapeState);model=next;rig=nextRig;scene.add(model);mixer=new T.AnimationMixer(model);rebuildCount72++;
     animate(playing,time);
   }
   function draw(showGround=true,captureTime=performance.now()){
-    if(!model)return;
-    lastGaze54=performance.now();
+    if(!model||lost||document.hidden||playTestOpen)return;
+    renderCount72++;lastGaze54=performance.now();
     const labMode=hairView();
     if(labMode){
       const half=camera.position.distanceTo(orbit.target)/framing/Math.min(.55,camera.aspect*.818);
@@ -500,7 +517,11 @@ function start(){
     if(canvas.dataset.shadow!==shadow){canvas.style.backgroundImage=shadow;canvas.dataset.shadow=shadow}
   }
 
-  orbit.addEventListener('change',draw);
+  let orbitDraw72=0;
+  orbit.addEventListener('change',()=>{
+    if(!compact){draw();return}
+    if(!orbitDraw72)orbitDraw72=requestAnimationFrame(()=>{orbitDraw72=0;if(performance.now()-lastGaze54>12)draw()});
+  });
   new ResizeObserver(()=>{
     const {width,height}=canvas.getBoundingClientRect();
     if(!width||!height)return;fitRenderBuffer(width,height);camera.aspect=width/Math.max(height,1);
@@ -591,7 +612,13 @@ function start(){
     const box=document.createElement('fieldset'),label=document.createElement('legend'),row=document.createElement('div');
     label.textContent=title;row.className='hair-filters';box.append(label,row);parent.append(box);return row;
   }
-  function updateModel(){rebuild(mixer.existingAction(clip)?.time??0)}
+  let rebuildTimer72=0;
+  function updateModel(){clearTimeout(rebuildTimer72);rebuildTimer72=0;rebuild(mixer.existingAction(clip)?.time??0)}
+  function liveRebuild72(){
+    if(!compact){rebuild();return;}
+    if(!rebuildTimer72)rebuildTimer72=setTimeout(()=>{rebuildTimer72=0;updateModel()},90);
+  }
+  function finishRebuild72(){if(rebuildTimer72)updateModel();record()}
   function layerChoice(parent,title,key,values,tint,base){
     const row=section(parent,title);
     for(const [id,label] of Object.entries(values)){
@@ -706,13 +733,14 @@ function start(){
     const rate=100/Math.max(100,canvas.clientHeight*.22);
     state[x]=clamp(a+(e.clientX-px)*rate*sign);state[y]=clamp(b+(py-e.clientY)*rate);
     showDrag();
-    if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
+    if(compact)liveRebuild72();else if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
   },true);
   function finishDrag(e){
     if(!drag||drag.id!==e.pointerId)return;
     const {x,y,a,b}=drag;drag=null;
     if(a!==state[x]||b!==state[y])undo={[x]:a,[y]:b};
     if(pending){cancelAnimationFrame(pending);pending=0;updateModel()}
+    if(rebuildTimer72)updateModel();
     controls();
   }
   for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,finishDrag,true);
@@ -924,9 +952,9 @@ function start(){
       row.className='range';r.type='range';r.value=state[key]??50;r.setAttribute('aria-label',label);o.textContent=r.value;
       r.oninput=()=>{
         state[key]=+r.value;o.textContent=r.value;
-        if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
+        if(compact)liveRebuild72();else if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
       };
-      r.onchange=()=>record();row.append(label,o,r);fine.append(row);
+      r.onchange=finishRebuild72;row.append(label,o,r);fine.append(row);
     }
     const line=document.createElement('label'),auto=document.createElement('input');
     auto.type='checkbox';auto.checked=state.naturalEyes!==false;
@@ -1056,11 +1084,12 @@ function start(){
         input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);
           if(key.startsWith('hat')){
             area.querySelectorAll('[data-fit]').forEach(b=>b.setAttribute('aria-pressed','false'));
-            if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()})
+            if(compact)liveRebuild72();else if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()})
           }else if(panels[active][0]==='Body'){
             area.querySelectorAll('button:not([data-key])').forEach(b=>b.setAttribute('aria-pressed','false'))
-            if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()})
-          }else rebuild();};
+            if(compact)liveRebuild72();else if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()})
+          }else liveRebuild72();};
+        input.onchange=finishRebuild72;
         if(sculptKeys.includes(key)){
           const box=area.querySelector('#sculptBox');
           box.insertBefore(row,box.lastElementChild);
@@ -1069,15 +1098,15 @@ function start(){
           input.oninput=()=>{
             state[key]=+input.value;show();
             box.querySelectorAll('[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'));
-            if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
+            if(compact)liveRebuild72();else if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
           };
-          input.onchange=record;
+          input.onchange=finishRebuild72;
         }
         if(hairKeys.includes(key)){
           row.dataset.hairSetting=key;
           input.oninput=()=>{
             state[key]=+input.value;val.textContent=input.value;
-            if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
+            if(compact)liveRebuild72();else if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
           };
         }
         if(Object.hasOwn(channels,key))input.oninput=()=>{
@@ -1206,7 +1235,18 @@ function start(){
           const picker=document.createElement('input');picker.type='color';
           picker.value=state[key]||({browColor:state.hairColor,beardColor:state.hairColor,lipColor:Object.hasOwn(volumeMouths,state.mouth)?'#b86c69':'#8e514d',pupilColor:'#2b232a',shoeColor:'#423a48',sleeveColor:state.shirt,accentColor:catalog[state.outfit][3]})[key]||'#333333';
           picker.setAttribute('aria-label','Custom '+label);picker.title='Custom '+label;
-          picker.onchange=()=>{editFeature(key,picker.value);controls();rebuild(mixer.time)};
+          // Safari emits changes while its native color sheet is still open.
+          // Keep this exact input mounted; updating the entire panel here
+          // dismisses the sheet on iOS.
+          let colorTimer72=0;
+          const updateColor72=()=>{
+            const value=picker.value.toLowerCase();
+            if(state[key]!==value){editFeature(key,value);liveRebuild72();}
+            for(const swatch of row.querySelectorAll('button[data-key]'))swatch.setAttribute('aria-pressed',String(swatch.dataset.value.toLowerCase()===value));
+            clearTimeout(colorTimer72);colorTimer72=setTimeout(()=>{if(rebuildTimer72)updateModel();record()},260);
+          };
+          picker.oninput=updateColor72;picker.onchange=updateColor72;
+          picker.onblur=()=>{clearTimeout(colorTimer72);if(rebuildTimer72)updateModel();record()};
           row.append(picker);
         }
         const visible=key==='hair'?(hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.revival,...hairGroups.studio34,...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
@@ -1524,7 +1564,7 @@ function start(){
   byId('png').onclick=()=>{
     const status=byId('status');
     try{
-      draw(false);
+      photoHigh=true;const bounds=canvas.getBoundingClientRect();fitRenderBuffer(bounds.width,bounds.height);draw(false);
       const [x,y,w,h]=photo.open?photoCrop(canvas.width,canvas.height):[0,0,canvas.width,canvas.height];
       const output=document.createElement('canvas');output.width=Math.round(w);output.height=Math.round(h);
       const context=output.getContext('2d');
@@ -1537,7 +1577,7 @@ function start(){
         else status.textContent='Could not create the image. Please try again.';
       },'image/png');
     }catch{status.textContent='Could not create the image. Please try again.'}
-    finally{draw()}
+    finally{photoHigh=false;const bounds=canvas.getBoundingClientRect();fitRenderBuffer(bounds.width,bounds.height);draw()}
   };
   const exportButton=byId('glb'),result=byId('exportResult');
   const exportClips=new Map();
@@ -1665,6 +1705,7 @@ function start(){
     if(drag||pick)return;
     const item=timeline[cursor+delta];if(!item)return;
     if(pending){cancelAnimationFrame(pending);pending=0}
+    clearTimeout(rebuildTimer72);rebuildTimer72=0;
     const tools=byId('panel').querySelector('canvas')?.readTools?.();
     const data=JSON.parse(item.json);
     const feature=byId('panel').querySelector('select[aria-label="Feature"]')?.value;

@@ -6,7 +6,7 @@ import {refineArm} from './bend56.js?v=56.0';
 import {lipStroke} from './lips55.js?v=55.0';
 import {headwear,carry} from './accessories.js?v=47';
 import {sculpt} from './sculpture.js?v=55.0';
-import {makeFootwear,cuffY} from './footwear.js?v=50';
+import {makeFootwear,cuffY} from './footwear.js?v=72.0';
 import {addLashes} from './lashes.js';
 import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=55.0';
 import {dressSpirit} from './yokai.js?v=studio20';

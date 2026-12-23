@@ -1,7 +1,8 @@
+import {compact72} from './perf72.js?v=72.0';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=65.0';
-import {character,disposeCharacter} from './character33.js?v=70.0';
-import {lights} from './lab-view.js?v=53.0';
+import {character,disposeCharacter} from './character33.js?v=72.0';
+import {lights} from './lab-view.js?v=72.0';
 import {styles64,styleOf,preset64} from './looks64.js?v=64.0';
 import {paint64} from './paint64.js?v=65.0';
 import {autoRig} from './rig.js?v=60.0';
@@ -15,17 +16,18 @@ export function aim65(group,camera,renderer,az,el){
  renderer.rim65=group.children[2].position.clone().normalize();
 }
 export function preview65(read,tiles){
- let timer,engine,canvas;
+ let timer,engine,canvas;const compact=compact72();
  const panel=document.getElementById('style61');
  function refresh(){
-  if(!panel.open||!panel.getClientRects().length)return;
+  if(document.hidden||!panel.open||!panel.getClientRects().length)return;
+  const r=panel.getBoundingClientRect();if(compact&&(r.bottom<0||r.top>innerHeight))return;
   const {state,az,el}=read();
   if(!engine){
-   canvas=document.createElement('canvas');canvas.width=180;canvas.height=204;
-   const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
+   canvas=document.createElement('canvas');canvas.width=compact?126:180;canvas.height=compact?143:204;
+   const context=compact?null:canvas.getContext('webgl2',{alpha:true,antialias:true});
    engine=context?new T.WebGLRenderer({context,canvas,alpha:true}):new SoftwareRenderer(canvas);
   }
-  const model=character({...state}),rig=autoRig(model),scene=new T.Scene(),group=lights();
+  const model=character({...state,previewLite:compact}),rig=autoRig(model),scene=new T.Scene(),group=lights();
   scene.add(group,model);
   const mixer=new T.AnimationMixer(model);
   mixer.clipAction(rig.clip('A-pose',{bakeFace:false})).play();mixer.update(0);
@@ -51,10 +53,11 @@ export function preview65(read,tiles){
    }
   }finally{
    for(const [m,source] of parts)m.material=source;
-   rig.skeleton.dispose();disposeCharacter(model);
+   mixer.stopAllAction();mixer.uncacheRoot(model);rig.skeleton.dispose();disposeCharacter(model);engine.renderLists?.dispose();
   }
  }
- function schedule(){clearTimeout(timer);if(panel.open)timer=setTimeout(refresh,220)}
+ function schedule(){clearTimeout(timer);if(panel.open)timer=setTimeout(refresh,compact?900:220)}
  panel.addEventListener('toggle',schedule);
+ if(compact&&typeof IntersectionObserver==='function'){new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))schedule()}).observe(panel)}
  return schedule;
 }
