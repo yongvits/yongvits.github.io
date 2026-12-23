@@ -162,12 +162,12 @@ function start(){
     const title=byId('planetTitle'),skate=playDialog.querySelector('[data-play-skate]'),zoom=playDialog.querySelector('[data-play-zoom]'),run=playDialog.querySelector('[data-play-run]');
     title.textContent=city?'Street Toon City':'Mushroom Planet';
     playDialog.classList.toggle('city67',city);
-    skate.hidden=!city;zoom.textContent=city?'City view':'Planet view';run.textContent=city?'Boost':'Run';
+    skate.hidden=!city;playDialog.querySelector('[data-play-tricks]').hidden=!city;zoom.textContent=city?'City view':'Planet view';run.textContent=city?'Boost':'Run';
     playDialog.querySelector('[data-play-status]').textContent=city?'Explore · Tokens 0/6':'Ready to explore';
-    playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
+    playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label',city?'Street Toon City. Move, skate, jump and grind. Drag or pinch to orbit and zoom.':'Mushroom Planet. Move with WASD or arrows. Drag or pinch to orbit and zoom.');
     try{
-      const open=city?(await import('./city-play67.js?v=67.0')).openCity:(await import('./planet-play.js?v=52.10orbit')).openPlanet;
+      const open=city?(await import('./city-play68.js?v=68.0')).openCity:(await import('./planet-play.js?v=52.10orbit')).openPlanet;
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:true,
@@ -1781,5 +1781,6 @@ try{start();}catch(error){
   byId('status').textContent='Unable to open the 3D view. Please try a browser with WebGL 2 support.';
   document.querySelectorAll('button').forEach(b=>b.disabled=true);console.error(error);
 }
+
 
 
