@@ -1837,7 +1837,7 @@ function start(){
     status.textContent=animated?'Preparing body motion, facial blend shapes and textures for USDZ…':'Baking the current pose and textures for USDZ…';usdzResult.hidden=true;
     let copy,exportRig;
     try{
-      const {makeUSDZ791}=await import('./usdz791.js?v=79.3');
+      const {makeUSDZ791}=await import('./usdz791.js?v=79.4');
       const options={maxTextureSize:compact?768:1024};
       if(animated){
         const snapshot={...state};copy=character({...snapshot,previewLite:compact});exportRig=autoRig(copy);

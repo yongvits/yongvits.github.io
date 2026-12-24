@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {USDZExporter} from './vendor/USDZExporter.js?v=79.1';
+import {USDZExporter} from './vendor/USDZExporter.js?v=79.4';
+import {isHair794,preserveHairNormals794,shareHairPoints794} from './usdz-hair794.js?v=79.4';
 import {captureSkin793,restoreBind793,animation793,packageAnimation793} from './usdz-animation793.js?v=79.3';
 import {captureFace794} from './usdz-face794.js?v=79.3';
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
@@ -59,7 +60,7 @@ function constantColor(attr){
 // Give every colored triangle a padded, non-overlapping UV island.
 // This converts vertex gradients, AO and hair ombré into a real diffuse
 // texture for Quick Look, which does not reliably reproduce vertex shaders.
-function bakeColorAtlas(g,m,source,pixels,owned,limit){
+function bakeColorAtlas(g,m,source,pixels,owned,limit,smoothHair=false){
  const color=g.attributes.color,base=m.color.clone(),uv=g.attributes.uv,index=g.index.array;
  const sample=source.map?sampleImage(source.map,pixels):null;
  const triangles=index.length/3,cols=Math.ceil(Math.sqrt(triangles)),cell=Math.max(5,Math.min(18,Math.floor(limit/cols))),rows=Math.ceil(triangles/cols);
@@ -84,7 +85,8 @@ function bakeColorAtlas(g,m,source,pixels,owned,limit){
   }
  }
  ctx.putImageData(im,0,0);
- const flat=g.toNonIndexed();g.dispose();flat.setAttribute('uv',new T.BufferAttribute(coords,2));flat.deleteAttribute('color');
+ const flat=smoothHair?shareHairPoints794(g,coords):g.toNonIndexed();
+ if(!smoothHair){g.dispose();flat.setAttribute('uv',new T.BufferAttribute(coords,2));}flat.deleteAttribute('color');
  for(const key of ['uv1','uv2','uv3'])flat.deleteAttribute(key);
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.flipY=true;owned.push(tex);m.map=tex;m.color.set(0xffffff);m.vertexColors=false;
  // Normal/roughness textures use the old UVs. Their detail is replaced by
@@ -103,21 +105,23 @@ export async function makeUSDZ791(model,heightMeters=.30,{maxTextureSize=1024,an
   const meshes=[];model.traverseVisible(o=>{if(o.isMesh&&o.material?.visible!==false&&o.material?.opacity!==0)meshes.push(o)});
   for(const obj of meshes){
    const src=Array.isArray(obj.material)?obj.material[0]:obj.material;if(!src)continue;
+   const hair=isHair794(obj);
    const mat=src.isMeshStandardMaterial?src.clone():new T.MeshStandardMaterial({color:src.color||0xffffff,map:src.map||null,transparent:!!src.transparent,opacity:src.opacity??1,roughness:.75});
-   mat.onBeforeCompile=()=>{};mat.customProgramCacheKey=()=>'';mat.side=T.DoubleSide;
+   mat.onBeforeCompile=()=>{};mat.customProgramCacheKey=()=>'';mat.side=T.DoubleSide;if(hair)mat.flatShading=false;
    const face=animation?.face&&obj.morphTargetInfluences?.length;
    const previous=face?obj.morphTargetInfluences.slice():null;
    if(face)obj.morphTargetInfluences.fill(0);
    let g;
    try{
     g=bakeGeometry(obj);
+    if(hair)preserveHairNormals794(obj,g);
     if(face)captureFace794(obj,g);
    }finally{if(previous)for(let i=0;i<previous.length;i++)obj.morphTargetInfluences[i]=previous[i]}
    if(animation)captureSkin793(obj,g,animation.skeleton);
    if(src.vertexColors&&g.attributes.color){
     const c=constantColor(g.attributes.color);
     if(c){mat.color.multiply(new T.Color().setRGB(...c));g.deleteAttribute('color');mat.vertexColors=false;}
-    else g=bakeColorAtlas(g,mat,src,pixelCache,owned,Math.min(maxTextureSize,1024));
+    else g=bakeColorAtlas(g,mat,src,pixelCache,owned,Math.min(maxTextureSize,1024),hair);
    }else g.deleteAttribute('color');
    for(const key of ['map','normalMap','roughnessMap','metalnessMap','alphaMap','emissiveMap'])if(mat[key])mat[key]=exportTexture(mat[key],texCache,owned);
    const mesh=new T.Mesh(g,mat);mesh.name=obj.name||'Part';if(face)mesh.userData.sourceFace794=obj;root.add(mesh);

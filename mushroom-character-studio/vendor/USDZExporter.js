@@ -597,12 +597,13 @@ function buildMeshNode( geometry ) {
 	for ( let i = 0; i < 4; i ++ ) {
 
 		const id = i > 0 ? i : '';
-		const attribute = attributes[ 'uv' + id ];
+		const faceUV = i === 0 ? geometry.userData.faceVaryingUV794 : undefined;
+		const attribute = faceUV || attributes[ 'uv' + id ];
 		if ( attribute !== undefined ) {
 
 			node.addProperty(
 				`texCoord2f[] primvars:st${id} = [${buildVector2Array( attribute )}]`,
-				[ 'interpolation = "vertex"' ]
+				[ faceUV ? 'interpolation = "faceVarying"' : 'interpolation = "vertex"' ]
 			);
 
 		}
