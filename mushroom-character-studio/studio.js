@@ -1,5 +1,5 @@
-import {hairPartAngle782,hairPartTitle782} from './hair-part-views782.js?v=78.2';
-import hairPartCards782 from './hair-part-cards782.js?v=78.2';
+import {hairPartAngle782,hairPartTitle782,hairPartLabels783} from './hair-part-views782.js?v=78.3';
+import hairPartCards782 from './hair-part-cards782.js?v=78.3';
 import {mouthCards772} from './mouth-cards772.js?v=77.2';
 import {irisFinishes77,irisDefaults77,catchlights77} from './iris77.js?v=77.0';
 import {hairFinishes77,applyHairDetail752} from './hair-detail752.js?v=77.0';
@@ -788,8 +788,69 @@ function start(){
       }
     }
   }
-  let hairTab='looks';
-  function focusHairPart782(){closeUp=true;shoeClose=false;setView(hairPartAngle782[hairTab]??0);}
+  let hairTab='classic';
+  const hairPartsOpen783={front:true,back:false,sides:false};
+  const isHairPartFilter783=()=>hairFilter.startsWith('part-');
+  function focusHairPart782(){closeUp=true;shoeClose=false;setView(0);}
+  function mixNote783(mix){return mix?Object.keys(library55).map(k=>library55[k][mix[k]]).join(' · '):'Choose a front, back and side to create your own hairstyle.'}
+  function syncPartChoices783(area){
+    for(const note of area.querySelectorAll('[data-mix-note783]'))note.textContent=mixNote783(state.hairMix);
+    for(const b of area.querySelectorAll('button[data-part783]')){
+      const part=b.dataset.part783;
+      b.setAttribute('aria-pressed',String(!!state.hairMix&&(part==='looks'?Object.keys(library55).every(k=>preset55(b.dataset.value)[k]===state.hairMix[k]):state.hairMix[part]===b.dataset.value)));
+    }
+    for(const b of area.querySelectorAll('[data-restore783]'))b.hidden=!state.hairMix;
+  }
+  function partGrid783(parent,part){
+    const grid=document.createElement('div');grid.className='choices tile-grid';grid.dataset.hairPartsGrid=part;parent.append(grid);
+    if(part==='looks')grid.id='hairGrid55';
+    const looks=part==='looks';
+    for(const [id,label] of Object.entries(looks?looks55:library55[part])){
+      const b=button(looks?id:label,grid,()=>{
+        const mix=state.hairMix;
+        const choice=looks?preset55(id):{...(mix||{front:'open',back:'crop',sides:'none'}),[part]:id};
+        if(mix&&Object.keys(library55).every(k=>choice[k]===mix[k])){focusHairPart782();return;}
+        const pos=b.getBoundingClientRect().top;
+        state.hairMix=choice;
+        // Component cards share one catalog; only the avatar is rebuilt.
+        syncPartChoices783(byId('panel'));
+        for(const style of byId('panel').querySelectorAll('button[data-key="hair"]'))style.setAttribute('aria-pressed','false');
+        syncHairOptions(byId('panel'));
+        updateModel();focusHairPart782();record();
+        const shift=b.getBoundingClientRect().top-pos;if(shift)scroller().scrollTop+=shift;
+      });
+      const img=new Image(192,192);img.dataset.card75='mix-'+(looks?id:part+id);img.dataset.part782='true';
+      img.src=hairPartCards782[img.dataset.card75]||hairCards75[img.dataset.card75]||hairCards[looks?id:part+id];
+      img.alt='';img.loading='lazy';img.decoding='async';img.width=img.height=192;
+      img.style.cssText='aspect-ratio:1;background:#efeade;height:auto;border-radius:12px;object-fit:contain';b.prepend(img);
+      b.dataset.key='part55';b.dataset.part783=part;b.dataset.value=id;b.setAttribute('aria-pressed','false');
+    }
+    return grid;
+  }
+  function mixNoteAndRestore783(parent){
+    const note=document.createElement('small');note.className='note55';note.dataset.mixNote783='1';parent.append(note);
+    const restore=button('Restore complete hairstyle',parent,()=>{
+      if(!state.hairMix)return;
+      delete state.hairMix;syncPartChoices783(byId('panel'));
+      for(const style of byId('panel').querySelectorAll('button[data-key="hair"]'))style.setAttribute('aria-pressed',String(style.dataset.value===state.hair));
+      syncHairOptions(byId('panel'));updateModel();focusHairPart782();record();
+    });restore.className='restore55';restore.dataset.restore783='1';restore.hidden=!state.hairMix;
+  }
+  function classicParts783(group,row){
+    const root=document.createElement('section');root.id='hairParts783';group.insertBefore(root,row);
+    mixNoteAndRestore783(root);
+    if(isHairPartFilter783()){
+      const part=hairFilter.slice(5),heading=document.createElement('h3');heading.textContent=hairPartLabels783[part];heading.style.cssText='font-size:1rem;margin:10px 0 7px';root.append(heading);partGrid783(root,part);
+    }else{
+      for(const [part,title] of Object.entries(hairPartLabels783)){
+        const details=document.createElement('details');details.className='wardrobe-fit';details.dataset.partGroup783=part;details.style.margin='7px 0';details.open=hairPartsOpen783[part];
+        details.ontoggle=()=>{if(details.isConnected)hairPartsOpen783[part]=details.open};
+        const summary=document.createElement('summary');summary.textContent=title+' · '+Object.keys(library55[part]).length;details.append(summary);partGrid783(details,part);root.append(details);
+      }
+      const label=document.createElement('h3');label.textContent='Complete hairstyles';label.style.cssText='font-size:1rem;margin:12px 0 7px';root.append(label);
+    }
+    syncPartChoices783(root);
+  }
   function hairStudio(area){
     loadHairCards75();
     const tabs=document.createElement('div');tabs.className='chips54 hair55';area.append(tabs);
@@ -800,29 +861,7 @@ function start(){
       b.setAttribute('aria-pressed',key==='lowpoly'?hairTab==='classic'&&(hairFilter.startsWith('soft')||hairFilter==='feather'):key===hairTab&&(key!=='classic'||!hairFilter.startsWith('soft')&&hairFilter!=='feather'));
     }
     if(hairTab==='classic')return;
-    const note=document.createElement('small');note.className='note55';
-    const mix=state.hairMix;
-    note.textContent=mix?Object.keys(library55).map(k=>library55[k][mix[k]]).join(' · '):
-      hairTab==='looks'?'Start with a look, then change the front, back or sides.':'Pick a part to start a mix with an open fringe and a short crop.';
-    area.append(note);
-    const grid=document.createElement('div');grid.className='choices tile-grid';grid.id='hairGrid55';area.append(grid);
-    const looks=hairTab==='looks';
-    for(const [id,label] of Object.entries(looks?looks55:library55[hairTab])){
-      const choice=looks?preset55(id):{...(mix||{front:'open',back:'crop',sides:'none'}),[hairTab]:id};
-      const selected=mix&&Object.keys(library55).every(k=>choice[k]===mix[k]);
-      const b=button(looks?id:label,grid,()=>{
-        if(selected){focusHairPart782();return;}
-        state.hairMix=choice;controls();updateModel();focusHairPart782();record();
-      });
-      const img=new Image(144,104);img.dataset.card75='mix-'+(looks?id:hairTab+id);img.dataset.part782='true';img.src=hairPartCards782[img.dataset.card75]||hairCards75[img.dataset.card75]||hairCards[looks?id:hairTab+id];img.alt='';img.loading='lazy';img.decoding='async';img.width=img.height=192;img.style.cssText='aspect-ratio:1;background:#efeade;height:auto;border-radius:12px;object-fit:contain';b.prepend(img);
-      b.dataset.key='part55';b.dataset.value=id;b.setAttribute('aria-pressed',Boolean(selected));
-    }
-    if(mix){
-      const restore=button('Restore classic cut',area,()=>{
-        delete state.hairMix;controls();updateModel();record();
-      });
-      restore.className='restore55';
-    }
+    mixNoteAndRestore783(area);partGrid783(area,'looks');syncPartChoices783(area);
   }
   function syncHairOptions(area){
     const mix=state.hairMix, bald=!mix&&state.hair==='bald';
@@ -833,7 +872,7 @@ function start(){
       const key=row.dataset.hairSetting;
       row.hidden=bald||(key==='hairLength'&&!canLength);
     }
-    const grid=area.querySelector('#hairGrid55')||area.querySelector('button[data-key="hair"]')?.parentElement;
+    const grid=area.querySelector('#hairParts783')||area.querySelector('#hairGrid55')||area.querySelector('button[data-key="hair"]')?.parentElement;
     if(!grid)return;
     // Hair choices deliberately rebuild the model without rebuilding the
     // panel. Reconcile this disclosure in place instead of inserting a new one.
@@ -1236,20 +1275,23 @@ function start(){
         if(key==='hairTip')group.dataset.hairSetting=key;
         if(['eyeShape','noseType','mouth'].includes(key))group.classList.add('face-catalog70');
         if(key==='hair'){
+          area.querySelector('.hair55')?.after(group);
           const filters=document.createElement('div');filters.className='hair-filters';
           group.insertBefore(filters,row);
-          const collections={all:'All',softWS:'Women · Short',softWL:'Women · Long',softMS:'Men · Short',softML:'Men · Long',feather:'Feathered',revival:'Tokyo 53',studio34:'New cuts',fringe:'Fringes',lab:'Hair Lab',thai:'Thai',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'};
+          const collections={all:'All', 'part-front':'Front Hair', 'part-back':'Back Hair', 'part-sides':'Side Hair', softWS:'Women · Short',softWL:'Women · Long',softMS:'Men · Short',softML:'Men · Long',feather:'Feathered',revival:'Tokyo 53',studio34:'New cuts',fringe:'Fringes',lab:'Hair Lab',thai:'Thai',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'};
           filters.classList.add('desktop-hair-filters');
           for(const [id,title] of Object.entries(collections)){
-            const filter=button(title,filters,()=>{hairFilter=id;controls();});
+            const filter=button(title,filters,()=>{hairFilter=id;controls();focusHairPart782();});
             filter.setAttribute('aria-pressed',hairFilter===id);
           }
           const mobile=document.createElement('label');mobile.className='phone-picker hair-picker';
           const select=document.createElement('select');select.setAttribute('aria-label','Hair collection');
           for(const [id,title] of Object.entries(collections))select.add(new Option(title,id));
           select.value=hairFilter;
-          select.onchange=()=>{hairFilter=select.value;controls();};
+          select.onchange=()=>{hairFilter=select.value;controls();focusHairPart782();};
           mobile.append('Hair collection',select);group.insertBefore(mobile,row);
+          if(hairFilter==='all'||isHairPartFilter783())classicParts783(group,row);
+          if(isHairPartFilter783())row.hidden=true;
         }
         if(key==='outfit'){
           legend.textContent='Wardrobe';
@@ -1368,7 +1410,7 @@ function start(){
           picker.onblur=()=>{clearTimeout(colorTimer72);if(rebuildTimer72)updateModel();record()};
           row.append(picker);
         }
-        const visible=key==='hair'?(hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.softWS,...hairGroups.softWL,...hairGroups.softMS,...hairGroups.softML,...hairGroups.feather,...hairGroups.revival,...hairGroups.studio34,...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
+        const visible=key==='hair'?(isHairPartFilter783()?{}:hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.softWS,...hairGroups.softWL,...hairGroups.softMS,...hairGroups.softML,...hairGroups.feather,...hairGroups.revival,...hairGroups.studio34,...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
         for(const [value,name] of Object.entries(visible)){
           if(key==='eyeShape'&&eyeGroup!=='All'&&eyeGroup!==(cinemaEyes[value]?'Cinema':gardenEyes[value]?'Garden':meadowEyes[value]?'Meadow':'Classic'))continue;
           if(key==='outfit'&&theme!=='All'&&(theme===TOKYO_THEME||!Object.hasOwn(themes[theme]||{},value)))continue;
@@ -1383,14 +1425,14 @@ function start(){
             }
             const time=['hair','bag'].includes(key)?(mixer.existingAction(clip)?.time??0):0;
             const keepChoices=['hair','hat','bag'].includes(key);
-            if(keepChoices&&state[key]===value&&!(key==='hair'&&state.hairMix))return;
+            if(keepChoices&&state[key]===value&&!(key==='hair'&&state.hairMix)){if(key==='hair')focusHairPart782();return;}
             const movedLayout=key==='hair';
             const before=movedLayout?b.getBoundingClientRect().top:0;
             editFeature(key,value);
             if(keepChoices){
               for(const choice of area.querySelectorAll('button[data-key="'+key+'"]'))
                 choice.setAttribute('aria-pressed',choice.dataset.value===value);
-              if(key==='hair')syncHairOptions(area);
+              if(key==='hair'){syncPartChoices783(area);syncHairOptions(area);}
               if(movedLayout){
                 const shift=b.getBoundingClientRect().top-before;
                 if(shift)scroller().scrollTop+=shift;
@@ -1399,7 +1441,7 @@ function start(){
             if(keepChoices&&pending){cancelAnimationFrame(pending);pending=0;}
             rebuild(time);
             if(key==='outfit')setView(orbit.getAzimuthalAngle());
-            if(key==='hair')record();
+            if(key==='hair'){focusHairPart782();record();}
             if(key==='hat'){closeUp=true;shoeClose=false;setView(value==='none'?0:.52)}
             if(key==='bag'){
               // Turn toward the bag while retaining the user's current zoom.
@@ -1922,7 +1964,7 @@ function start(){
       fitOpen=true;
       if(!separates(state.outfit))key='pants';
     }
-    if(name==='Hair'){hairTab=state.hairMix?'looks':'classic';hairFilter='all';key=''}
+    if(name==='Hair'){hairTab='classic';hairFilter='all';key=''}
     if(name==='Eyes'&&key==='eyeShape'){
       eyeGroup=cinemaEyes[selectedEye()]?'Cinema':gardenEyes[selectedEye()]?'Garden':meadowEyes[selectedEye()]?'Meadow':'Classic';
       key='';
@@ -1970,9 +2012,9 @@ function start(){
   }else if(new URLSearchParams(location.search).has('nose')){
     selectPanel(panels.findIndex(([label])=>label==='Nose'));
   }else if(isSoft75(hair75Param)){
-    hairTab='classic';hairFilter='soft'+hair75Param.slice(0,2).toUpperCase();selectPanel(panels.findIndex(([label])=>label==='Hair'));setView(.13);
+    hairTab='classic';hairFilter='soft'+hair75Param.slice(0,2).toUpperCase();selectPanel(panels.findIndex(([label])=>label==='Hair'));setView(0);
   }else if(new URLSearchParams(location.search).has('hair74')){
-    hairTab='classic';hairFilter='feather';selectPanel(panels.findIndex(([label])=>label==='Hair'));setView(.13);
+    hairTab='classic';hairFilter='feather';selectPanel(panels.findIndex(([label])=>label==='Hair'));setView(0);
   }else if(new URLSearchParams(location.search).has('hair')){
     selectPanel(panels.findIndex(([label])=>label==='Hair'));
   }else if(new URLSearchParams(location.search).has('expressions')){
