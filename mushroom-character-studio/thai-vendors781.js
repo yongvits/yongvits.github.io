@@ -1,3 +1,4 @@
+import {stallLayout793,collides} from './city68.js?v=79.3';
 // Low-LOD skinned townspeople. Reuse the original Character Studio rig and
 // real eye morphs, merge by material map, and retire all high-LOD source meshes.
 import * as T from 'three';
@@ -92,7 +93,7 @@ function makeNPC(scene,style,index,role,compact){
   if(b.hasBlink){m.updateMorphTargets();morphs.push(m);}tris+=b.idx.length/3;
  }
  const holder=new T.Group();holder.name=role==='walk'?'Pedestrian '+index:'Working vendor '+index;holder.add(source);scene.add(holder);
- const scale=(role==='walk'?1.28:1.40)/Math.max(.4,bounds.getSize(new T.Vector3()).y);
+ const scale=(role==='walk'?1.26:1.29)/Math.max(.4,bounds.getSize(new T.Vector3()).y);
  source.position.y=-bounds.min.y;holder.scale.setScalar(scale);
  const shadow=new T.Mesh(new T.CircleGeometry(.22,16),new T.MeshBasicMaterial({color:'#283c46',transparent:true,opacity:.24,depthWrite:false}));scene.add(shadow);
  const bones=Object.fromEntries(rig.skeleton.bones.map(b=>[b.name,b]));
@@ -130,7 +131,7 @@ export function makeVendors781(scene,market,{compact=true,software=false}={}){
   const side=item.x>0?1:-1;
   // Work at the end of the cart, where the hands can face its counter and
   // the face remains visible from the street instead of behind the sign.
-  n.elevation=.17;place(n,item.x+side*.13,item.z+.97,-side*Math.PI*.72);cook(n,0);
+  const l=stallLayout793(item);n.elevation=l.workHeight;place(n,l.workX,l.workZ,-side*Math.PI*.72);cook(n,0);
  }
  const paths=[
   [[2.15,-13.60],[2.28,-9.1],[1.65,-7.1],[1.58,-12.0]],
@@ -146,8 +147,10 @@ export function makeVendors781(scene,market,{compact=true,software=false}={}){
   const seconds=t/1000;
   for(const n of npcs){
    if(n.path){
-    const close=Math.hypot(n.x-player.x,n.z-player.z)<.62;
-    const pace=close?0:(n.index===3?.74:.65);n.progress=(n.progress+dt*pace)%n.length;
+    const close=Math.hypot(n.x-player.x,n.z-player.z)<.94;
+    const pace=close?0:(n.index===3?.74:.65);const next=(n.progress+dt*pace)%n.length;
+    n.path.getPointAt(next/n.length,pos);
+    if(!collides(pos.x,pos.z,.36)&&Math.hypot(pos.x-player.x,pos.z-player.z)>.83)n.progress=next;
     const f=n.progress/n.length;n.path.getPointAt(f,pos);n.path.getTangentAt(f,dir);
     place(n,pos.x,pos.z,Math.atan2(dir.x,dir.z));n.action.paused=close;
    }
@@ -166,5 +169,6 @@ export function makeVendors781(scene,market,{compact=true,software=false}={}){
  }
  function stats(){return npcs.map(n=>({role:n.role,x:n.x,z:n.z,triangles:n.tris,blink:n.blink,blinkPeaks:n.blinkPeaks,blinkMeshes:n.morphs.length,arm:n.bones.UpperArm_L?.rotation.x??0,breath:n.bones.Spine?.scale.y??1,walkPhase:n.action.time,handHeight:(n.elevation||0)+n.holder.worldToLocal(n.bones.Hand_L.getWorldPosition(new T.Vector3())).y*n.holder.scale.y,visible:n.holder.visible}));}
  function dispose(){for(const n of npcs){n.mixer.stopAllAction();n.mixer.uncacheRoot(n.source);n.rig.skeleton.dispose()}}
- return {vendors,walkers,counts,update,stats,dispose};
+ const blocks=(x,z,px,pz)=>npcs.some(n=>{const next=Math.hypot(x-n.x,z-n.z),prev=Math.hypot(px-n.x,pz-n.z);return next<.78&&next<prev-1e-5});
+ return {vendors,walkers,counts,update,stats,dispose,blocks};
 }

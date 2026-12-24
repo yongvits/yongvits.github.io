@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {unzipSync,zipSync,strToU8,strFromU8} from './vendor/fflate.module.js';
+import {prepareFace794,bindFace794} from './usdz-face794.js?v=79.3';
 
 // UsdSkel stores matrices in row-vector convention, so Three's column-major
 // elements serialize directly as four USD rows.
@@ -82,9 +83,11 @@ export function animation793(model,skeleton,clip){
             }
         }
  `;
- return {fps,frames,schema,path,jointSamples,inverseBind:skeleton.boneInverses};
+ return {fps,frames,duration,schema,path,jointSamples,inverseBind:skeleton.boneInverses};
 }
-export function packageAnimation793(bytes,root,animation){
+export function packageAnimation793(bytes,root,animation,face){
+ const facial=face?prepareFace794(root,animation,face):null;
+ if(facial?.properties)animation.schema=animation.schema.replace(/(def SkelAnimation "Motion"\s*\{)/, '$1\n '+facial.properties);
  const files=unzipSync(bytes);
  // Conservative animated extent: every vertex belongs to the AABB of each
  // influencing bone in that bone's bind-local space. A convex blend stays in
@@ -118,6 +121,7 @@ export function packageAnimation793(bytes,root,animation){
   g.computeBoundingBox();
   const meshExtent='float3[] extent = ['+tuple(g.boundingBox.min.toArray())+', '+tuple(g.boundingBox.max.toArray())+']';
   layer=layer.replace(pattern,`def Mesh "Geometry" (prepend apiSchemas = ["SkelBindingAPI"])\n\t{\n\t\t${meshExtent}\n\t\tmatrix4d primvars:skel:geomBindTransform = ((1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,1))\n\t\tint[] primvars:skel:jointIndices = [${Array.from(si.array).join(',')}] (\n\t\t\telementSize = 4\n\t\t\tinterpolation = "vertex"\n\t\t)\n\t\tfloat[] primvars:skel:jointWeights = [${Array.from(sw.array,num).join(',')}] (\n\t\t\telementSize = 4\n\t\t\tinterpolation = "vertex"\n\t\t)`);
+  layer=bindFace794(layer,facial?.bindings.get(g.id));
   files[filename]=strToU8(layer);
  }
  // USDZ requires uncompressed ZIP members with first byte on a 64 byte boundary.

@@ -1,8 +1,8 @@
 import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=77.3';
 import * as T from 'three';
 import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=77.3';
-import {makeCity,cityMotion,buildings,smallHomes781,bridge781,rail,TRICKS} from './city68.js?v=79.2';
-import {makeVendors781} from './thai-vendors781.js?v=79.2';
+import {makeCity,cityMotion,buildings,smallHomes781,bridge781,rail,TRICKS} from './city68.js?v=79.3';
+import {makeVendors781} from './thai-vendors781.js?v=79.3';
 import {globePoint78,globeFrame78,tangent78,worldBox78,globeRadius78} from './thai-globe78.js?v=78.0';
 import {jumpTiming} from './planet-play.js?v=77.3';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);
@@ -155,7 +155,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   cameraAim.lerp(goal,blend);
   north.lerp(globeUp,blend).normalize();
   heading.copy(tangent78(p.pos.x,p.pos.z,Math.sin(orbit.yaw+cameraHeading),Math.cos(orbit.yaw+cameraHeading),globeUp));heading.addScaledVector(north,-heading.dot(north)).normalize();
-  const distance=(camera.aspect<.8?4.05:4.45)/Math.exp(orbit.zoom),tilt=clamp(.21+orbit.tilt,.10,1.24);
+  const distance=(camera.aspect<.8?4.35:4.70)/Math.exp(orbit.zoom),tilt=clamp(.21+orbit.tilt,.10,1.24);
   target.copy(cameraAim).addScaledVector(heading,.38).addScaledVector(north,.77);
   desired.copy(target).addScaledVector(north,Math.sin(tilt)*distance).addScaledVector(heading,-Math.cos(tilt)*distance);
   // Keep the follow camera outside the curved ground even when zoomed out.
@@ -192,7 +192,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   const z=Number(held('keyw','arrowup','up'))-Number(held('keys','arrowdown','down'));
   const running=sprint||held('shiftleft','shiftright');
   orbit=view.step(dt);const [vx,vz]=viewMove(x,z,orbit.yaw+cameraHeading);
-  const p=motion.step(vx,vz,running,dt);
+  const p=motion.step(vx,vz,running,dt,npcs.blocks);
   const state=p.grinding?p.grindStyle:p.trick==='Powerslide'?'Powerslide':p.jumpTime>=0?(p.trick==='Safety Grab'?'Safety Grab':p.trick.endsWith('Spin')?'Spin':'Jump'):p.speed>.085?(skating?'Skate glide':running?'Run':'Walk'):'Idle';
   pose(state);if(['Jump','Spin','Safety Grab'].includes(state))action.time=Math.max(0,p.jumpTime-dt);
   if(state==='Skate glide')action.setEffectiveTimeScale(clamp(p.speed/3.1,.38,1.55));

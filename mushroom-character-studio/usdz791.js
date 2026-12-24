@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {USDZExporter} from './vendor/USDZExporter.js?v=79.1';
-import {captureSkin793,restoreBind793,animation793,packageAnimation793} from './usdz-animation793.js?v=79.2';
+import {captureSkin793,restoreBind793,animation793,packageAnimation793} from './usdz-animation793.js?v=79.3';
+import {captureFace794} from './usdz-face794.js?v=79.3';
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 const srgbToLinear=Array.from({length:256},(_,i)=>{const n=i/255;return n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4)});
 const toByte=x=>Math.round(255*clamp(x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055));
@@ -104,7 +105,14 @@ export async function makeUSDZ791(model,heightMeters=.30,{maxTextureSize=1024,an
    const src=Array.isArray(obj.material)?obj.material[0]:obj.material;if(!src)continue;
    const mat=src.isMeshStandardMaterial?src.clone():new T.MeshStandardMaterial({color:src.color||0xffffff,map:src.map||null,transparent:!!src.transparent,opacity:src.opacity??1,roughness:.75});
    mat.onBeforeCompile=()=>{};mat.customProgramCacheKey=()=>'';mat.side=T.DoubleSide;
-   let g=bakeGeometry(obj);
+   const face=animation?.face&&obj.morphTargetInfluences?.length;
+   const previous=face?obj.morphTargetInfluences.slice():null;
+   if(face)obj.morphTargetInfluences.fill(0);
+   let g;
+   try{
+    g=bakeGeometry(obj);
+    if(face)captureFace794(obj,g);
+   }finally{if(previous)for(let i=0;i<previous.length;i++)obj.morphTargetInfluences[i]=previous[i]}
    if(animation)captureSkin793(obj,g,animation.skeleton);
    if(src.vertexColors&&g.attributes.color){
     const c=constantColor(g.attributes.color);
@@ -112,7 +120,7 @@ export async function makeUSDZ791(model,heightMeters=.30,{maxTextureSize=1024,an
     else g=bakeColorAtlas(g,mat,src,pixelCache,owned,Math.min(maxTextureSize,1024));
    }else g.deleteAttribute('color');
    for(const key of ['map','normalMap','roughnessMap','metalnessMap','alphaMap','emissiveMap'])if(mat[key])mat[key]=exportTexture(mat[key],texCache,owned);
-   const mesh=new T.Mesh(g,mat);mesh.name=obj.name||'Part';root.add(mesh);
+   const mesh=new T.Mesh(g,mat);mesh.name=obj.name||'Part';if(face)mesh.userData.sourceFace794=obj;root.add(mesh);
   }
   if(!root.children.length)throw Error('No visible character geometry');
   root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),size=b.getSize(new T.Vector3()),mid=b.getCenter(new T.Vector3());
@@ -121,7 +129,7 @@ export async function makeUSDZ791(model,heightMeters=.30,{maxTextureSize=1024,an
   const data=await new USDZExporter().parseAsync(stage,{maxTextureSize,quickLookCompatible:true,includeAnchoringProperties:true,onlyVisible:true});
   const bytes=data instanceof Uint8Array?data:new Uint8Array(data);
   if(bytes.length<64||bytes[0]!==0x50||bytes[1]!==0x4b)throw Error('Invalid USDZ archive');
-  return anim?packageAnimation793(bytes,root,anim):bytes;
+  return anim?packageAnimation793(bytes,root,anim,animation.face):bytes;
  }finally{
   for(const m of root.children){m.geometry.dispose();m.material.dispose();}owned.forEach(t=>t.dispose());
  }
