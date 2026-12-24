@@ -54,11 +54,11 @@ export function prepareFace794(root,anim,face){
  }
  if(!channels.length)return {properties:'',bindings};
  // Independent 30 Hz face samples prevent a low-rate long body clip
- // (8 Hz skeletal keys) from skipping a quick blink. Time codes may be fractional.
- const duration=anim.duration,count=Math.max(1,Math.ceil(duration*30)),samples=[];
+ // (8 Hz skeletal keys) from skipping a quick blink. Use common integer time codes.
+ const duration=anim.duration,count=anim.frames,samples=[];
  for(let frame=0;frame<=count;frame++){
-  const t=frame/count*duration;face(t,duration);
-  samples.push(n(frame/count*anim.frames)+': '+list(channels.map(c=>n(c.obj.morphTargetInfluences[c.j]||0))));
+  const t=Math.min(frame/anim.fps,duration);face(t,duration);
+  samples.push(frame+': '+list(channels.map(c=>n(c.obj.morphTargetInfluences[c.j]||0))));
  }
  face(0,duration);
  return {bindings,properties:'uniform token[] blendShapes = '+list(channels.map(c=>quote(c.id)))+'\n float[] blendShapeWeights.timeSamples = {\n '+samples.join(',\n ')+'\n }\n'};

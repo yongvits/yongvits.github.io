@@ -366,6 +366,7 @@ function start(){
   byId('stride').onchange=()=>{state.stride=+byId('stride').value;retime()};
   byId('gaitReset').onclick=()=>{state.stride=100;retime()};
   function animate(on, time=0,fraction=0){
+    syncUSDZ801();
     syncReactions();sync53();music.render(motion.value);
     const dancing=motion.value===danceName;
     byId('dancePanel').hidden=!dancing;
@@ -1663,7 +1664,7 @@ function start(){
       }
       printSide='print';hairTab='classic';hairPane795='styles';hairFilter=selectedHairCollection795();theme=state.outfit in themes.Custom?'Custom':'All';playing=data.playing;
       closeUp=false;setView(0);refresh();result.hidden=true;
-      byId('backupActions').hidden=true;notice.textContent='Loaded '+name;record();
+      byId('backupActions').hidden=true;byId('usdzMotion').value='animated';syncUSDZ801();notice.textContent='Loaded '+name;record();
   };
   const photo=byId('photoStudio'),guide=byId('photoGuide');
   const workspaceTabs=[...document.querySelectorAll('[data-studio-mode]')];
@@ -1809,29 +1810,57 @@ function start(){
     }
   };
   const usdzButton=byId('usdz'),usdzResult=byId('usdzResult'),usdzSave=byId('saveUsdz'),usdzAR=byId('openUsdz'),usdzShare=byId('shareUsdz');
-  let usdzFile,usdzUrl;
-  usdzShare.onclick=async()=>{try{if(usdzFile)await navigator.share({files:[usdzFile]});}catch(e){if(e.name!=='AbortError')byId('usdzHint').textContent='Use Download USDZ and open it in Files.'}};
+  let usdzFile,usdzUrl,usdzKey;
+  const selectedUSDZ801=()=>motion.value||'Idle';
+  function keyUSDZ801(){
+    return JSON.stringify({state,pose:pose.value,motion:selectedUSDZ801(),rig:rigSettings(),
+      title:titleField.value,height:byId('usdzHeight').value,mode:byId('usdzMotion').value});
+  }
+  function invalidateUSDZ801(){
+    if(usdzUrl){const old=usdzUrl;setTimeout(()=>URL.revokeObjectURL(old),60000)}
+    usdzUrl=usdzFile=usdzKey=null;usdzResult.hidden=true;
+    usdzSave.removeAttribute('href');usdzAR.removeAttribute('href');
+  }
+  function syncUSDZ801(){
+    byId('usdzMotion').querySelector('[value="animated"]').textContent='Animate · '+selectedUSDZ801()+' + face';
+    if(usdzKey&&usdzKey!==keyUSDZ801())invalidateUSDZ801();
+  }
+  byId('usdzMotion').addEventListener('change',syncUSDZ801);
+  byId('usdzHeight').addEventListener('change',syncUSDZ801);
+  titleField.addEventListener('input',syncUSDZ801);
+  for(const link of [usdzSave,usdzAR])link.addEventListener('click',e=>{
+    syncUSDZ801();if(!usdzFile)e.preventDefault();
+  });
+
+  usdzShare.onclick=async()=>{syncUSDZ801();try{if(usdzFile)await navigator.share({files:[usdzFile]});}catch(e){if(e.name!=='AbortError')byId('usdzHint').textContent='Use Download USDZ and open it in Files.'}};
   usdzButton.onclick=async()=>{
     if(usdzButton.disabled||!model)return;usdzButton.disabled=true;usdzButton.textContent='Preparing…';
-    const animated=byId('usdzMotion').value==='animated',selected=motion.value||'Idle';
+    invalidateUSDZ801();
+    const animated=byId('usdzMotion').value==='animated',selected=selectedUSDZ801(),exportKey=keyUSDZ801();
+    const snapshot=structuredClone(state),opts={...rigSettings(),mix:snapshot.mix,targets:snapshot.targets,bakeFace:false};
+    const height=Number(byId('usdzHeight').value),title=titleField.value.trim();
+
     status.textContent=animated?'Preparing body motion, facial blend shapes and textures for USDZ…':'Baking the current pose and textures for USDZ…';usdzResult.hidden=true;
     let copy,exportRig;
     try{
-      const {makeUSDZ791}=await import('./usdz791.js?v=79.4');
+      const {makeUSDZ791}=await import('./usdz791.js?v=80.1');
       const options={maxTextureSize:compact?768:1024};
       if(animated){
-        const snapshot={...state};copy=character({...snapshot,previewLite:compact});exportRig=autoRig(copy);
-        const opts={...rigSettings(),mix:snapshot.mix,targets:snapshot.targets,bakeFace:false};
+        copy=character({...snapshot,previewLite:compact});exportRig=autoRig(copy);
         const clip=exportRig.clip(selected,{...opts,tempo:100});
         if(Object.hasOwn(motions,selected)&&opts.tempo!==100){const scale=100/opts.tempo;for(const track of clip.tracks)track.scale(scale);clip.duration*=scale;}
         exportRig.updateFace(snapshot,0,clip.duration);
         options.animation={skeleton:exportRig.skeleton,clip,face:(t,d)=>exportRig.updateFace(snapshot,t,d)};
       }
-      const bytes=await makeUSDZ791(copy||model,Number(byId('usdzHeight').value),options);
-      const filename='mushroom-character-'+state.outfit+(animated?'-'+selected.toLowerCase().replace(/[^a-z0-9]+/g,'-'):'')+'.usdz';
+      if(exportKey!==keyUSDZ801())throw Error('Character changed. Export again.');
+      const bytes=await makeUSDZ791(copy||model,height,options);
+      if(exportKey!==keyUSDZ801())throw Error('Character changed. Export again.');
+      const safeName=v=>v.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+      const filename=(safeName(title)||'mushroom-character')+'-'+safeName(snapshot.outfit)+'-'+(animated?safeName(selected):'static')+'-'+Date.now().toString(36)+'.usdz';
+
       const file=new File([bytes],filename,{type:'model/vnd.usdz+zip'});
       if(usdzUrl){const old=usdzUrl;setTimeout(()=>URL.revokeObjectURL(old),60000)}
-      usdzFile=file;usdzUrl=URL.createObjectURL(file);usdzSave.href=usdzUrl;usdzSave.download=filename;usdzAR.href=usdzUrl;
+      usdzFile=file;usdzKey=exportKey;usdzUrl=URL.createObjectURL(file);usdzSave.href=usdzUrl;usdzSave.download=filename;usdzAR.href=usdzUrl;
       let supportsAR=false;try{supportsAR=usdzAR.relList.supports('ar')}catch{}
       usdzAR.hidden=!supportsAR;usdzAR.style.display=supportsAR?'inline-flex':'none';
       usdzShare.hidden=true;try{usdzShare.hidden=!(navigator.share&&navigator.canShare?.({files:[file]}))}catch{}
@@ -1870,6 +1899,7 @@ function start(){
     return {label:styles64[styleOf(state)][0],thumb:thumb.toDataURL('image/webp',.82),data:JSON.stringify({title:titleField.value,version:'Mushroom-1',state,pose:pose.value,motion:motion.value,light:+angle.value,rig:rigSettings(),playing})};
   },data=>{shoeClose=false;loadText(data,'look')});
   function record(){
+    syncUSDZ801();
     if(touching()&&cursor>=0)return;
     const item=snapshot(),old=timeline[cursor];
     if(old&&old.json===item.json&&old.art===item.art&&old.front===item.front&&old.rear===item.rear){

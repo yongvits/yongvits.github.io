@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {unzipSync,zipSync,strToU8,strFromU8} from './vendor/fflate.module.js';
-import {prepareFace794,bindFace794} from './usdz-face794.js?v=79.3';
+import {prepareFace794,bindFace794} from './usdz-face794.js?v=80.1';
 
 // UsdSkel stores matrices in row-vector convention, so Three's column-major
 // elements serialize directly as four USD rows.
@@ -43,17 +43,22 @@ export function animation793(model,skeleton,clip){
  if(new Set(names).size!==names.length)throw Error('Duplicate USD joint paths');
  const bind=skeleton.boneInverses.map(m=>m.clone().invert());
  const rest=bind.map((m,i)=>{const p=index.get(bones[i].parent);return p===undefined?m:m.clone().premultiply(bind[p].clone().invert())});
- const duration=clip.duration, fps=Math.max(8,Math.min(24,Math.floor(480/duration)));
+ const duration=clip.duration, fps=30;
  if(!(duration>0))throw Error('No animated motion selected');
- const frames=Math.ceil(duration*fps);
+ const frames=Math.ceil(duration*fps),step=Math.max(1,Math.min(4,Math.ceil(frames/480)));
+ const keys=[];for(let f=0;f<frames;f+=step)keys.push(f);keys.push(frames);
+
  const mixer=new T.AnimationMixer(model),action=mixer.clipAction(clip);
  action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;action.play();
- const translations=[],rotations=[],scales=[],jointSamples=[];
- for(let f=0;f<=frames;f++){
+ const translations=[],rotations=[],scales=[],jointSamples=[],prevQ=[];
+ for(const f of keys){
   mixer.setTime(Math.min(f/fps,duration));model.updateMatrixWorld(true);
   jointSamples.push(bones.map(b=>b.matrixWorld.clone()));
   const t=[],q=[],s=[];
-  for(const bone of bones){t.push(tuple(bone.position.toArray()));q.push(tuple([bone.quaternion.w,bone.quaternion.x,bone.quaternion.y,bone.quaternion.z]));s.push(tuple(bone.scale.toArray()))}
+  for(const [i,bone] of bones.entries()){
+   const next=bone.quaternion.clone(),previous=prevQ[i];if(previous&&next.dot(previous)<0)next.set(-next.x,-next.y,-next.z,-next.w);
+   prevQ[i]=next;t.push(tuple(bone.position.toArray()));q.push(tuple([next.w,next.x,next.y,next.z]));s.push(tuple(bone.scale.toArray()));
+  }
   translations.push(f+': '+arr(t));rotations.push(f+': '+arr(q));scales.push(f+': '+arr(s));
  }
  mixer.stopAllAction();mixer.uncacheRoot(model);restoreBind793(model,skeleton);
@@ -109,7 +114,7 @@ export function packageAnimation793(bytes,root,animation,face){
  main=main.replace('upAxis = "Y"',`upAxis = "Y"\n\tstartTimeCode = 0\n\tendTimeCode = ${animation.frames}\n\tframesPerSecond = ${animation.fps}\n\ttimeCodesPerSecond = ${animation.fps}`);
  const match=/def Xform "Mushroom_Character"\s*\{/;
  if(!match.test(main))throw Error('Missing character USD root');
- main=main.replace(match,`def SkelRoot "Mushroom_Character" (prepend apiSchemas = ["SkelBindingAPI"])\n\t\t\t{\n\t\t\t\trel skel:skeleton = <${animation.path}/Skeleton>\n\t\t\t\t${extentProp}\n${animation.schema}`);
+ main=main.replace(match,`def SkelRoot "Mushroom_Character" (prepend apiSchemas = ["SkelBindingAPI"])\n\t\t\t{\n\t\t\t\trel skel:skeleton = <${animation.path}/Skeleton>\n\t\t\t\trel skel:animationSource = <${animation.path}/Motion>\n\t\t\t\t${extentProp}\n${animation.schema}`);
  files['model.usda']=strToU8(main);
  for(const mesh of root.children){
   const g=mesh.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;

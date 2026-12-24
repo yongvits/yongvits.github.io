@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {USDZExporter} from './vendor/USDZExporter.js?v=79.4';
 import {isHair794,preserveHairNormals794,shareHairPoints794} from './usdz-hair794.js?v=79.4';
-import {captureSkin793,restoreBind793,animation793,packageAnimation793} from './usdz-animation793.js?v=79.3';
-import {captureFace794} from './usdz-face794.js?v=79.3';
+import {captureSkin793,restoreBind793,animation793,packageAnimation793} from './usdz-animation793.js?v=80.1';
+import {captureFace794} from './usdz-face794.js?v=80.1';
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 const srgbToLinear=Array.from({length:256},(_,i)=>{const n=i/255;return n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4)});
 const toByte=x=>Math.round(255*clamp(x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055));
