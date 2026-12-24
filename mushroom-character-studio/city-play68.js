@@ -2,7 +2,7 @@ import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=77.3';
 import * as T from 'three';
 import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=77.3';
 import {makeCity,cityMotion,buildings,smallHomes781,bridge781,rail,TRICKS} from './city68.js?v=78.1';
-import {makeVendors781} from './thai-vendors781.js?v=78.1';
+import {makeVendors781} from './thai-vendors781.js?v=79.0';
 import {globePoint78,globeFrame78,tangent78,worldBox78,globeRadius78} from './thai-globe78.js?v=78.0';
 import {jumpTiming} from './planet-play.js?v=77.3';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);

@@ -1,3 +1,4 @@
+import {earDefaults79,earProfiles79,earTransform79,sculptEar79,adjustEarMesh79} from './ears79.js?v=79.0';
 import {makeTears772} from './tears772.js?v=77.2';
 import {irisDefaults77} from './iris77.js?v=77.0';
 import {prepareAO75,applyAO75} from './ao75.js?v=75.2';
@@ -37,7 +38,7 @@ import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
     for(const part of parent.children.slice(start))part.traverse(m=>{if(m.isMesh)m.userData.editKey=key|| (m.userData.bagPart?'bag':'chain')});
   }
 
-export const defaults = {...irisDefaults77,hairFinish77:'classic',hairGroove77:50,fabricFinish77:'classic',fabricDetail77:0,stitch77:0,ao75:false,aoAmount75:55,armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',mouthInteriorColor:'#efa9ba',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {...earDefaults79,...irisDefaults77,hairFinish77:'classic',hairGroove77:50,fabricFinish77:'classic',fabricDetail77:0,stitch77:0,ao75:false,aoAmount75:55,armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',mouthInteriorColor:'#efa9ba',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72,side:T.DoubleSide});
@@ -435,9 +436,17 @@ export function character(state) {
       stroke(skull,'Tear',material('#90cef3'),[1.44,1.36,1.27,1.16].map(h=>[x,h,faceDepth(x,h)+.018]),.023);
     }
     const earStart=skull.children.length;
-    const ear=sphere(skull,'Ear',skin,side*.775,1.37,-.03,.151,.205,.125);
+    const widthAt=(y,z)=>.79*Math.sqrt(Math.max(.19,1-(y-1.43)**2-(z/.70)**2))*crossSection(state.face,y-1.43,state.jaw,state);
+    const earFit=earTransform79(state,side,widthAt);
+    if(earFit.profile===earProfiles79.classic){
+      const ear=sphere(skull,'Ear',skin,side*.775,1.37,-.03,.151,.205,.125);ear.rotation.z=-side*.19;
+      sphere(skull,'Inner ear',material('#b97361'),side*.827,1.37,.066,.066,.108,.032);
+    }else skull.add(sculptEar79(earFit.profile,side,state.skin));
+    if(earFit.customized)for(const m of skull.children.slice(earStart))adjustEarMesh79(m,earFit.matrix);
+    mark(skull,earStart,'earShape79');
+    const jewelryStart=skull.children.length;
     if(state.earStyle && state.earStyle!=='none'){
-      const x=side*.831,y=1.237,z=.067,metal=material(state.earTint),cream=material('#fff6de');
+      const {x,y,z}=earFit.anchor,metal=material(state.earTint),cream=material('#fff6de');
       const bead=(dx,dy,r,m=metal,dz=0)=>sphere(skull,'Earring',m,x+dx,y+dy,z+dz,r,r,r);
       bead(0,0,.033,state.earStyle==='pearl'?cream:metal);
       if(state.earStyle==='ring'){
@@ -458,9 +467,7 @@ export function character(state) {
         }
       }
     }
-    ear.rotation.z=-side*.19;
-    sphere(skull,'Inner ear',material('#b97361'),side*.827,1.37,.066,.066,.108,.032);
-    mark(skull,earStart,'earStyle');
+    mark(skull,jewelryStart,'earStyle');
     const firstBrow=skull.children.length;
     if(!inkMesh(state,'brows',side,skull,faceDepth,stroke,material,eyeBox.max.y))drawBrow(skull,state,side,faceDepth,state.browColor?material(state.browColor):hair,eyeBox);
     const patches=skull.children.slice(firstBrow);

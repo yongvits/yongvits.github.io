@@ -1,3 +1,4 @@
+import {earNames79} from './ears79.js?v=79.0';
 import {mouthNames} from './face70.js?v=77.2';
 import {ends} from './limbs57.js?v=57.0';
 import {footwear} from './footwear.js?v=50';
@@ -31,6 +32,7 @@ export const panels=[
  range('eyes','Eye size'),range('eyeAngle','Eye tilt'),range('spacing','Eye spacing'),range('eyeY','Eye height'),
  palette('iris','Iris color',{'#382b28':'Espresso','#48796c':'Green','#563c31':'Brown','#7194b0':'Blue','#82729a':'Purple','#c18a3e':'Amber'}),
  palette('pupilColor','Pupil / solid eye color',{'#2b232a':'Black','#653d30':'Chestnut','#286c70':'Teal','#4b75aa':'Blue','#7a5196':'Purple','#b65f55':'Rose','#b58736':'Gold'})]],
+ ['Ears','◉',[pick('earShape79','Ear shape',earNames79),range('earSize79','Ear size'),range('earWidth79','Ear width'),range('earLength79','Ear length'),range('earThickness79','Ear thickness'),range('earSpread79','Ear spread'),range('earHeight79','Ear height'),range('earForward79','Front / back position'),range('earTilt79','Ear tilt')]],
  ['Brows','⌣',[
  palette('browColor','Brow color',colors),pick('brows','Brow shape',browNames),
  range('browSize','Brow size'),range('browAngle','Brow rotation'),range('browX','Brow horizontal position'),range('browGap','Brow spacing'),range('browY','Brow height')]],
