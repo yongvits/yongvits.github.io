@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {bendGeometry78,planetBase78,globePoint78,globeFrame78} from './thai-globe78.js?v=78.0';
-import {streetGraphic781,townToon781} from './thai-street-art781.js?v=78.1';
+import {streetGraphic781,townToon781} from './thai-street-art781.js?v=79.2';
 import {jumpSample,jumpTiming} from './planet-play.js?v=77.3';
 const clamp=T.MathUtils.clamp,TAU=2*Math.PI;
 export const CITY_LIMIT=17.4;
@@ -294,11 +294,11 @@ export function makeCity(scene){
   for(const dx of [-.36,.36])for(const dz of [-.66,.66])tube(.024,.024,.8,ink,x+dx,1.28,z+dz);
   for(let i=0;i<7;i++)box(1.05,.075,.23,i%2?ivory:c,x,1.72,z-.69+i*.23);
   sign(name,1.32,.27,{trim:c},x+dir*.55,1.47,z,dir*Math.PI/2);
-  sign(name,.67,.52,{trim:c},x+dir*.46,.61,z,dir*Math.PI/2,'poster');
-  sign('เมนู',.34,.47,{trim:c},x+dir*.52,1.18,z+.51,dir*Math.PI/2,'menu');
+  sign(name,.83,.61,{trim:c,food:name},x+dir*.46,.61,z,dir*Math.PI/2,'poster');
+  sign('เมนู',.48,.59,{trim:c,food:name},x+dir*.52,1.15,z+.51,dir*Math.PI/2,'menu');
   if(name==='หมูปิ้ง'){
-   box(.33,.09,.69,ink,x,1.01,z-.16);
-   for(let i=0;i<6;i++){box(.09,.05,.37,'#b47b50',x-.13+i*.048,1.09,z-.16);box(.035,.035,.52,'#dbc39a',x-.13+i*.048,1.06,z-.16);}
+   box(.33,.09,.69,ink,x,1.01,z+.19);
+   for(let i=0;i<6;i++){box(.09,.05,.37,'#b47b50',x-.13+i*.048,1.09,z+.19);box(.035,.035,.52,'#dbc39a',x-.13+i*.048,1.06,z+.19);}
   }else if(name==='น้ำเต้าหู้'){
    for(let j=0;j<3;j++){tube(.085,.10,.24,'#ece2bf',x+dir*.08,1.08,z-.36+j*.24);tube(.09,.09,.025,'#b8c8ba',x+dir*.08,1.215,z-.36+j*.24);}
    tube(.16,.18,.27,'#b1bdba',x-dir*.12,1.10,z+.52);
@@ -306,6 +306,9 @@ export function makeCity(scene){
    for(let j=0;j<2;j++){tube(.16,.18,.24,'#aabcb7',x,1.08,z-.31+j*.37);tube(.17,.17,.04,ivory,x,1.22,z-.31+j*.37);}
    for(let j=0;j<3;j++)tube(.078,.05,.10,'#e4d1af',x+dir*.10,1.01,z+.34+j*.10);
   }
+  // Low work step gives the chibi-size vendor access to the countertop.
+  box(.58,.17,.54,'#a99c84',x-dir*.13,.085,z+.97);
+  box(.56,.025,.52,'#bdb39c',x-dir*.13,.157,z+.97);
   const tableX=x+dir*.95,tableZ=z+1.30;
   tube(.28,.28,.055,'#ac9275',tableX,.56,tableZ);
   tube(.035,.06,.51,ink,tableX,.25,tableZ);

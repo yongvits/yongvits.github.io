@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {USDZExporter} from './vendor/USDZExporter.js?v=79.1';
+import {captureSkin793,restoreBind793,animation793,packageAnimation793} from './usdz-animation793.js?v=79.2';
 const clamp=(n,min=0,max=1)=>Math.max(min,Math.min(max,n));
 const srgbToLinear=Array.from({length:256},(_,i)=>{const n=i/255;return n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4)});
 const toByte=x=>Math.round(255*clamp(x<=.0031308?12.92*x:1.055*Math.pow(x,1/2.4)-.055));
@@ -90,8 +91,10 @@ function bakeColorAtlas(g,m,source,pixels,owned,limit){
  m.normalMap=m.roughnessMap=m.metalnessMap=m.aoMap=m.alphaMap=m.emissiveMap=null;
  return flat;
 }
-export async function makeUSDZ791(model,heightMeters=.30,{maxTextureSize=1024}={}){
+export async function makeUSDZ791(model,heightMeters=.30,{maxTextureSize=1024,animation=null}={}){
  if(!model)throw Error('No character to export');
+ const anim=animation?animation793(model,animation.skeleton,animation.clip):null;
+ if(animation)restoreBind793(model,animation.skeleton);
  model.updateMatrixWorld(true);model.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.update();});
  const root=new T.Group();root.name='Mushroom_Character';
  const texCache=new Map(),pixelCache=new Map(),owned=[];
@@ -102,6 +105,7 @@ export async function makeUSDZ791(model,heightMeters=.30,{maxTextureSize=1024}={
    const mat=src.isMeshStandardMaterial?src.clone():new T.MeshStandardMaterial({color:src.color||0xffffff,map:src.map||null,transparent:!!src.transparent,opacity:src.opacity??1,roughness:.75});
    mat.onBeforeCompile=()=>{};mat.customProgramCacheKey=()=>'';mat.side=T.DoubleSide;
    let g=bakeGeometry(obj);
+   if(animation)captureSkin793(obj,g,animation.skeleton);
    if(src.vertexColors&&g.attributes.color){
     const c=constantColor(g.attributes.color);
     if(c){mat.color.multiply(new T.Color().setRGB(...c));g.deleteAttribute('color');mat.vertexColors=false;}
@@ -117,7 +121,7 @@ export async function makeUSDZ791(model,heightMeters=.30,{maxTextureSize=1024}={
   const data=await new USDZExporter().parseAsync(stage,{maxTextureSize,quickLookCompatible:true,includeAnchoringProperties:true,onlyVisible:true});
   const bytes=data instanceof Uint8Array?data:new Uint8Array(data);
   if(bytes.length<64||bytes[0]!==0x50||bytes[1]!==0x4b)throw Error('Invalid USDZ archive');
-  return bytes;
+  return anim?packageAnimation793(bytes,root,anim):bytes;
  }finally{
   for(const m of root.children){m.geometry.dispose();m.material.dispose();}owned.forEach(t=>t.dispose());
  }

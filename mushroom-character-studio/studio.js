@@ -196,7 +196,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const {openCity:open}=await import('./city-play68.js?v=79.1');
+      const {openCity:open}=await import('./city-play68.js?v=79.2');
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:false,
@@ -1832,21 +1832,33 @@ function start(){
   let usdzFile,usdzUrl;
   usdzShare.onclick=async()=>{try{if(usdzFile)await navigator.share({files:[usdzFile]});}catch(e){if(e.name!=='AbortError')byId('usdzHint').textContent='Use Download USDZ and open it in Files.'}};
   usdzButton.onclick=async()=>{
-    if(usdzButton.disabled||!model)return;usdzButton.disabled=true;usdzButton.textContent='Preparing…';status.textContent='Baking the current pose and textures for USDZ…';usdzResult.hidden=true;
+    if(usdzButton.disabled||!model)return;usdzButton.disabled=true;usdzButton.textContent='Preparing…';
+    const animated=byId('usdzMotion').value==='animated',selected=motion.value||'Idle';
+    status.textContent=animated?'Preparing skeletal motion and textures for USDZ…':'Baking the current pose and textures for USDZ…';usdzResult.hidden=true;
+    let copy,exportRig;
     try{
-      const {makeUSDZ791}=await import('./usdz791.js?v=79.1');
-      const bytes=await makeUSDZ791(model,Number(byId('usdzHeight').value),{maxTextureSize:compact?768:1024});
-      const filename='mushroom-character-'+state.outfit+'.usdz';
+      const {makeUSDZ791}=await import('./usdz791.js?v=79.2');
+      const options={maxTextureSize:compact?768:1024};
+      if(animated){
+        const snapshot={...state};copy=character({...snapshot,previewLite:compact});exportRig=autoRig(copy);
+        const opts={...rigSettings(),mix:snapshot.mix,targets:snapshot.targets,bakeFace:false};
+        const clip=exportRig.clip(selected,{...opts,tempo:100});
+        if(Object.hasOwn(motions,selected)&&opts.tempo!==100){const scale=100/opts.tempo;for(const track of clip.tracks)track.scale(scale);clip.duration*=scale;}
+        exportRig.updateFace(expressionState76(),0,clip.duration);
+        options.animation={skeleton:exportRig.skeleton,clip};
+      }
+      const bytes=await makeUSDZ791(copy||model,Number(byId('usdzHeight').value),options);
+      const filename='mushroom-character-'+state.outfit+(animated?'-'+selected.toLowerCase().replace(/[^a-z0-9]+/g,'-'):'')+'.usdz';
       const file=new File([bytes],filename,{type:'model/vnd.usdz+zip'});
       if(usdzUrl){const old=usdzUrl;setTimeout(()=>URL.revokeObjectURL(old),60000)}
       usdzFile=file;usdzUrl=URL.createObjectURL(file);usdzSave.href=usdzUrl;usdzSave.download=filename;usdzAR.href=usdzUrl;
       let supportsAR=false;try{supportsAR=usdzAR.relList.supports('ar')}catch{}
       usdzAR.hidden=!supportsAR;usdzAR.style.display=supportsAR?'inline-flex':'none';
       usdzShare.hidden=true;try{usdzShare.hidden=!(navigator.share&&navigator.canShare?.({files:[file]}))}catch{}
-      byId('usdzInfo').textContent=filename+' · '+(file.size/1048576).toFixed(2)+' MB · Static pose';
+      byId('usdzInfo').textContent=filename+' · '+(file.size/1048576).toFixed(2)+' MB · '+(animated?selected+' · '+options.animation.clip.duration.toFixed(1)+'s motion':'Static pose');
       usdzResult.hidden=false;status.textContent='USDZ ready.';usdzResult.scrollIntoView({block:'nearest'});
     }catch(error){console.error('USDZ export failed',error);status.textContent='USDZ export failed. '+error.message}
-    finally{usdzButton.disabled=false;usdzButton.textContent='Export USDZ'}
+    finally{exportRig?.skeleton.dispose();if(copy)disposeCharacter(copy);usdzButton.disabled=false;usdzButton.textContent='Export USDZ'}
   };
   // Snapshot completed edits only. Keep the immutable print payloads
   // separate so each slider change doesn't duplicate large images.

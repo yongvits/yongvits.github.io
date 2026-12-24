@@ -1,9 +1,10 @@
 import * as T from 'three';
 import {globePoint78,globeFrame78} from './thai-globe78.js?v=78.0';
+import {foodKind792,paintMenu792,paintPoster792} from './thai-food-art792.js?v=79.2';
 // Sign canvas follows the actual physical sign ratio. Text is uniformly sized,
 // not squeezed with canvas.fillText(maxWidth), and the panel stays planar.
 export function streetGraphic781(city,signMeshes,label,w,h,b,x,y,z,rot,kind='sign'){
- const ratio=w/h,H=Math.max(64,Math.min(192,Math.round(640/Math.max(1,ratio)))),W=Math.max(36,Math.round(H*ratio));
+ const ratio=w/h,H=Math.max(64,Math.min(kind==='sign'?192:256,Math.round(640/Math.max(1,ratio)))),W=Math.max(36,Math.round(H*ratio));
  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d'),ink='#283e44',cream='#fff1d3',tint=b.trim;
  ctx.fillStyle=tint;ctx.fillRect(0,0,W,H);
@@ -13,20 +14,10 @@ export function streetGraphic781(city,signMeshes,label,w,h,b,x,y,z,rot,kind='sig
   while(ctx.measureText(str).width>width&&fs>8){fs-=1;ctx.font='700 '+fs+'px "Noto Sans Thai","Thonburi",sans-serif'}
   ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(str,W/2,y);
  }
- if(kind==='menu'){
-  ctx.fillStyle='#fbefd0';ctx.fillRect(pad,pad,W-pad*2,H-pad*2);
-  ctx.fillStyle=tint;ctx.fillRect(pad,pad,W-pad*2,H*.23);
-  text(label,H*.15,H*.13,cream);
-  for(let i=0;i<3;i++){
-   const cy=H*(.35+i*.19);ctx.fillStyle=i%2?'#d79b67':'#8ab2a0';ctx.beginPath();ctx.arc(W*.24,cy,H*.055,0,Math.PI*2);ctx.fill();
-   ctx.fillStyle=ink;ctx.fillRect(W*.37,cy-H*.016,W*.42,H*.027);ctx.fillStyle=tint;ctx.fillRect(W*.37,cy+H*.033,W*.26,H*.02);
-  }
- }else if(kind==='poster'){
-  ctx.fillStyle='#f6dfb8';ctx.fillRect(pad,pad,W-pad*2,H-pad*2);
-  ctx.fillStyle=tint;ctx.beginPath();ctx.arc(W*.5,H*.38,Math.min(W,H)*.28,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#fff1cc';ctx.beginPath();ctx.ellipse(W*.5,H*.39,W*.20,H*.10,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#b97351';ctx.fillRect(W*.38,H*.35,W*.24,H*.035);text(label,H*.78,H*.12,ink);
- }else{text(label,H*.52,H*.49);}
+ const artKind=foodKind792(b.food||b.name||label);
+ if(kind==='menu'){paintMenu792(ctx,W,H,tint,artKind);}
+ else if(kind==='poster'){paintPoster792(ctx,W,H,tint,artKind,label);}
+ else{text(label,H*.52,H*.49);}
  const im=ctx.getImageData(0,0,W,H),pixels=new Uint8Array(im.data.length);
  for(let k=0;k<H;k++)pixels.set(im.data.subarray(k*W*4,(k+1)*W*4),(H-1-k)*W*4);
  const tex=new T.DataTexture(pixels,W,H);tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;

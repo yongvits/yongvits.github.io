@@ -1,8 +1,8 @@
 import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=77.3';
 import * as T from 'three';
 import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=77.3';
-import {makeCity,cityMotion,buildings,smallHomes781,bridge781,rail,TRICKS} from './city68.js?v=78.1';
-import {makeVendors781} from './thai-vendors781.js?v=79.1';
+import {makeCity,cityMotion,buildings,smallHomes781,bridge781,rail,TRICKS} from './city68.js?v=79.2';
+import {makeVendors781} from './thai-vendors781.js?v=79.2';
 import {globePoint78,globeFrame78,tangent78,worldBox78,globeRadius78} from './thai-globe78.js?v=78.0';
 import {jumpTiming} from './planet-play.js?v=77.3';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);
@@ -80,7 +80,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  const renderer=context?new T.WebGLRenderer({context,canvas,alpha:true}):new SoftwareRenderer(canvas);
  if(!context){renderer.clipNear=true;renderer.maxEdge=1000;}
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,1,.05,140);
- const world=makeCity(scene),motion=cityMotion(),npcs=makeVendors781(scene,world.market);
+ const world=makeCity(scene),motion=cityMotion(),npcs=makeVendors781(scene,world.market,{compact:compact72(),software:!context});
  const marketDemo=new URLSearchParams(location.search).has('market'),cameraHeading=marketDemo?1.08:.32;
  if(marketDemo){motion.state.pos.set(1.35,0,-11.9);motion.state.facing.set(Math.sin(cameraHeading),0,Math.cos(cameraHeading));}
  if(context){
@@ -181,8 +181,9 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
    shadow.material.opacity=overview?.24:.12/(1+2*p.height);
   }
 
+  npcs.update(t,immediate?0:dt,p.pos,overview);
   renderer.angle=24;renderer.render(scene,camera);
-  if(new URLSearchParams(location.search).has('perf'))window.thaiWorld78=()=>({chart:p.pos.toArray(),surface:frame.position.toArray(),up:globeUp.toArray(),radius:globeRadius78,overview,bridge:p.bridge,ground:p.ground,vendorTriangles:npcs.counts,signCount:world.signMeshes.length,signRatios:world.signMeshes.map(m=>m.userData.signRatio781),train:world.trainCars.map(c=>c.position.toArray()),triangles:renderer.info?.render?.triangles??null,buffer:[canvas.width,canvas.height]});
+  if(new URLSearchParams(location.search).has('perf'))window.thaiWorld78=()=>({chart:p.pos.toArray(),surface:frame.position.toArray(),up:globeUp.toArray(),radius:globeRadius78,overview,bridge:p.bridge,ground:p.ground,vendorTriangles:npcs.counts,npcs:npcs.stats(),signCount:world.signMeshes.length,signRatios:world.signMeshes.map(m=>m.userData.signRatio781),train:world.trainCars.map(c=>c.position.toArray()),triangles:renderer.info?.render?.triangles??null,buffer:[canvas.width,canvas.height]});
  }
  function tick(t){
   if(closed||document.hidden)return;if(lost){last=t;raf=requestAnimationFrame(tick);return;}const dt=last?Math.min(.055,(t-last)/1000):1/60;last=t;
@@ -233,7 +234,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  reset.addEventListener('click',()=>{clear();feedbackUntil=0;motion.reset();view.reset();overview=false;zoom.setAttribute('aria-pressed','false');sprint=false;run.setAttribute('aria-pressed','false');run.textContent=skating?'Boost':'Run';draw(1,performance.now(),true);canvas.focus({preventScroll:true})},{signal});
  dialog.querySelector('[data-play-close]').addEventListener('click',()=>dialog.close(),{signal});
  dialog.addEventListener('close',()=>{
-  if(closed)return;closed=true;events.abort();resize.disconnect();cancelAnimationFrame(raf);disposePlayer();
+  if(closed)return;closed=true;events.abort();resize.disconnect();cancelAnimationFrame(raf);disposePlayer();npcs.dispose();
   const seen=new Set();scene.traverse(o=>{for(const r of [o.geometry,o.material,o.material?.map,o.material?.gradientMap])if(r&&!seen.has(r)){r.dispose();seen.add(r)}});
   world.sun.shadow.dispose();disposeGame72(renderer,context,canvas);scene.clear();delete window.thaiWorld78;onClose?.();
  },{signal});
