@@ -20,7 +20,7 @@ import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=77.3';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=79.1';
+import {aim65,preview65} from './light65.js?v=80.0';
 import {paint64} from './paint64.js?v=77.3';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -42,12 +42,12 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=79.1';
+import {gearTile,clearGearTiles} from './gear50.js?v=80.0';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=77.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=79.1';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=80.0';
 import {fabrics,collection} from './fabric.js?v=77.0';
 import baseLooks from './looks.js?v=31';
 
@@ -58,7 +58,7 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js?v=77.1';
 import {presets,controls as channels,applyPreset} from './blend.js?v=77.2';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=79.1';
+import {readProject} from './project.js?v=80.0';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=77.0';
 import {gaits} from './gait.js?v=52.15';
@@ -67,13 +67,13 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=79.1';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.0';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=77.0';
 import {panels} from './options.js?v=79.1';
 
-const roundChibi = {labBody:true,
+const roundChibi = {labBody:true,softDetails795:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
   hairColor:'#b54e2d',browColor:'#533332',face: 'dumpling',
   jaw: 86,
@@ -99,6 +99,7 @@ if(['lipBalanced','lipWideBalanced'].includes(query77.get('lip772'))){state.mout
 if(query77.get('lashes77')==='lower'){state.lashStyle='lower';state.lashLength=65;state.lashWeight=70;state.eyes=60;}
 if(Object.hasOwn(irisFinishes77,query77.get('iris77'))){state.irisFinish77=query77.get('iris77');state.catchlight77='Double';state.iris='#456c9c';state.irisAccent77='#9bd8ee';state.irisAccentPower77=85;state.irisSize77=80;state.pupilSize=36;}
 if(Object.hasOwn(hairFinishes77,query77.get('finish77'))){state.hairFinish77=query77.get('finish77');state.hairGroove77=85;}
+if(query77.get('soft795')==='0')state.softDetails795=false;
 if(query77.has('fabric77')){state.fabric='twill';state.fabricFinish77='soft';state.fabricDetail77=75;state.stitch77=80;}
 if(new URLSearchParams(location.search).get('hair74')==='1')state.hair='feather74';
 const hair75Param=new URLSearchParams(location.search).get('hair75');if(isSoft75(hair75Param)){state.hair=hair75Param;}
@@ -196,7 +197,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const {openCity:open}=await import('./city-play68.js?v=79.3');
+      const {openCity:open}=await import('./city-play68.js?v=80.0');
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:false,
@@ -603,7 +604,9 @@ function start(){
     tabs.forEach((b,i)=>{b.hidden=groupOf(i)!==g;b.setAttribute('aria-pressed',i===active);});
   }
   let dyeFilter='Featured';
-  let printSide='print',hairFilter='all',theme='All',fitOpen=false,hairTuningOpen=false,mouthBlendOpen=false;
+  const selectedHairCollection795=()=>state.hairMix?'all':Object.keys(hairGroups).find(k=>Object.hasOwn(hairGroups[k],state.hair))||'all';
+  let printSide='print',hairFilter=selectedHairCollection795(),theme='All',fitOpen=false,hairTuningOpen=false,mouthBlendOpen=false;
+  let hairPane795=query77.has('hairAdjust')||query77.has('finish77')?'shape':'styles',faceAdvanced795=false;
   function syncDyes(){
     const selected=selectedDye(state);
     for(const b of byId('panel').querySelectorAll('[data-dye]')){const on=b.dataset.dye===selected;b.setAttribute('aria-pressed',String(on));b.style.outline=on?'2px solid #385540':'';b.style.outlineOffset=on?'1px':'';}
@@ -856,62 +859,36 @@ function start(){
   }
   function hairStudio(area){
     loadHairCards75();
-    const tabs=document.createElement('div');tabs.className='chips54 hair55';area.append(tabs);
-    for(const [key,title] of Object.entries(hairPartTitle782)){
-      const b=button(title,tabs,()=>{
-        hairTab=key==='lowpoly'?'classic':key;if(key==='lowpoly')hairFilter='softWS';else if(key==='classic')hairFilter='all';controls();focusHairPart782();
-      });
-      b.setAttribute('aria-pressed',key==='lowpoly'?hairTab==='classic'&&(hairFilter.startsWith('soft')||hairFilter==='feather'):key===hairTab&&(key!=='classic'||!hairFilter.startsWith('soft')&&hairFilter!=='feather'));
+    const tabs=document.createElement('div');tabs.className='chips54 hair55 hair-workspace795';tabs.setAttribute('aria-label','Hair tools');area.append(tabs);
+    for(const [key,title] of [['styles','Style'],['color','Color'],['shape','Shape & finish']]){
+      const b=button(title,tabs,()=>{if(hairPane795===key)return;hairPane795=key;controls();if(phoneLayout.matches)alignStudioDock();});b.dataset.hairPane795=key;b.setAttribute('aria-pressed',String(hairPane795===key));
     }
-    if(hairTab==='classic')return;
-    mixNoteAndRestore783(area);partGrid783(area,'looks');syncPartChoices783(area);
+    if(hairPane795!=='styles')return;
+    const label=document.createElement('label');label.className='library-picker795';
+    const select=document.createElement('select');select.setAttribute('aria-label','Hair library');
+    const group=(name,items)=>{const g=document.createElement('optgroup');g.label=name;for(const [id,text] of items)g.append(new Option(text,id));select.append(g)};
+    select.add(new Option('All hairstyles','all'));
+    group('Soft 40',[['softWS','Women · Short'],['softWL','Women · Long'],['softMS','Men · Short'],['softML','Men · Long']]);
+    group('Classic · mix and match',[['looks','Ready-made looks'],['part-front','Front Hair'],['part-back','Back Hair'],['part-sides','Side Hair']]);
+    group('Complete styles',[['feather','Feathered'],['revival','Tokyo 53'],['studio34','New cuts'],['fringe','Fringes'],['lab','Hair Lab'],['thai','Thai'],['chibi','Chibi'],['women','Women'],['men','Men'],['unisex','Unisex']]);
+    select.value=hairTab==='looks'?'looks':hairFilter;label.append('Hair library',select);area.append(label);
+    select.onchange=()=>{hairTab=select.value==='looks'?'looks':'classic';if(hairTab==='classic')hairFilter=select.value;controls();focusHairPart782();};
+    if(hairTab==='looks'){mixNoteAndRestore783(area);partGrid783(area,'looks');syncPartChoices783(area);}
   }
   function syncHairOptions(area){
-    const mix=state.hairMix, bald=!mix&&state.hair==='bald';
+    if(hairPane795!=='shape')return;
+    const mix=state.hairMix,bald=!mix&&state.hair==='bald';
     const canLength=(mix?loose(mix):hasLengths(state.hair))||mix?.back==='bob';
     const canSway=!bald&&!/buzz/i.test(state.hair)&&!softSpecs75[state.hair]?.buzz;
     const settings=[...area.querySelectorAll('[data-hair-setting]')];
-    for(const row of settings){
-      const key=row.dataset.hairSetting;
-      row.hidden=bald||(key==='hairLength'&&!canLength);
+    for(const row of settings){const key=row.dataset.hairSetting;row.hidden=bald||(key==='hairLength'&&!canLength);}
+    if(bald){const note=document.createElement('p');note.className='note55';note.textContent='Choose a hairstyle to adjust its shape.';area.append(note);return;}
+    const finish=section(area,'Surface finish');for(const [id,name] of Object.entries(hairFinishes77)){
+      const b=button(name,finish,()=>{state.hairFinish77=id;for(const btn of finish.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.finish795===id));refreshHair77();record()});b.dataset.finish795=id;b.setAttribute('aria-pressed',String(state.hairFinish77===id));
     }
-    const grid=area.querySelector('#hairParts783')||area.querySelector('#hairGrid55')||area.querySelector('button[data-key="hair"]')?.parentElement;
-    if(!grid)return;
-    // Hair choices deliberately rebuild the model without rebuilding the
-    // panel. Reconcile this disclosure in place instead of inserting a new one.
-    const duplicates=[...area.querySelectorAll('details.hair-tuning')];
-    let tuning=duplicates.shift();
-    if(!tuning){
-      tuning=document.createElement('details');
-      tuning.className='hair-tuning';tuning.open=hairTuningOpen||query77.has('finish77')||query77.has('hairAdjust');
-      tuning.ontoggle=()=>{if(tuning.isConnected)hairTuningOpen=tuning.open;};
-      const label=document.createElement('summary');label.textContent='Hair shape & ombre';
-      tuning.append(label);
-    }
-    tuning.hidden=bald;
-    let sway=tuning.querySelector('[data-hair-sway]');
-    if(canSway){
-      if(!sway){
-        sway=document.createElement('label');sway.dataset.hairSway='1';
-        const r=document.createElement('input'),o=document.createElement('output');
-        sway.className='range';r.type='range';r.setAttribute('aria-label','Hair sway');
-        sway.append('Hair sway',o,r);
-        r.oninput=()=>{state.hairSway=+r.value;o.textContent=r.value+'%'};
-        r.onchange=()=>{updateModel();record()};
-      }
-      const r=sway.querySelector('input'),o=sway.querySelector('output');
-      r.value=state.hairSway??50;o.textContent=r.value+'%';
-      tuning.querySelector('summary').after(sway);
-    }else if(sway)sway.remove();
-    let finish=tuning.querySelector('[data-hair-finish77]');
-    if(!finish){finish=document.createElement('div');finish.dataset.hairFinish77='1';choice77(finish,'Hair Studio · Surface finish',hairFinishes77,'hairFinish77',()=>{refreshHair77();record()});slider77(finish,'Groove depth','hairGroove77',50,'hair');tuning.append(finish)}
-    finish.hidden=bald;
-    // Move existing controls (and their listeners), then discard any stale
-    // disclosure wrappers from earlier selections. Keep only one summary.
-    tuning.append(...settings);
-    duplicates.forEach(panel=>panel.remove());
-    if(grid.previousElementSibling!==tuning)grid.before(tuning);
-
+    slider77(area,'Groove depth','hairGroove77',50,'hair');
+    if(canSway){const row=document.createElement('label'),r=document.createElement('input'),o=document.createElement('output');row.className='range';r.type='range';r.value=state.hairSway??50;r.setAttribute('aria-label','Hair sway');o.textContent=r.value+'%';row.append('Hair sway',o,r);r.oninput=()=>{state.hairSway=+r.value;o.textContent=r.value+'%'};r.onchange=()=>{updateModel();record()};area.append(row);}
+    const tool=area.querySelector('[data-hair-setting=tools]');if(tool)area.append(tool);
   }
   let shoePanel;
   function showFootwear(area){
@@ -1075,7 +1052,7 @@ function start(){
     hint.textContent='Character left · '+eyeNames[state.eyeL||state.eyeShape]+'   /   Right · '+eyeNames[state.eyeR||state.eyeShape];
     box.append(hint);
     const fine=document.createElement('details');fine.open=fineEyes;fine.ontoggle=()=>fineEyes=fine.open;
-    const sum=document.createElement('summary');sum.textContent='Pupils, catchlights & gaze';fine.append(sum);
+    const sum=document.createElement('summary');sum.textContent='Eye details · iris, pupil & gaze';fine.append(sum);
     for(const [key,label] of [['pupilSize','Pupil size'],['shineX','Catchlight X'],['shineY','Catchlight Y']]){
       const row=document.createElement('label'),r=document.createElement('input'),o=document.createElement('output');
       row.className='range';r.type='range';r.value=state[key]??50;r.setAttribute('aria-label',label);o.textContent=r.value;
@@ -1089,12 +1066,11 @@ function start(){
     auto.type='checkbox';auto.checked=state.naturalEyes!==false;
     auto.onchange=()=>{state.naturalEyes=auto.checked;draw();record()};
     line.append(auto,' Natural gaze');fine.append(line);
-    button('Reset details',fine,()=>{Object.assign(state,{pupilSize:50,shineX:50,shineY:50,naturalEyes:true});controls();updateModel();record()});
-    const note=document.createElement('small');note.textContent='Details apply to both eyes where visible.';fine.append(note);
+    const note=document.createElement('small');note.textContent='Details apply to both eyes where visible. Soft details adds a second glint to Classic.';fine.append(note);
     bar(['Garden','Meadow','Cinema','Classic','All'],eyeGroup,v=>eyeGroup=v);
     area.append(box);
     const bottom=document.createElement('div');bottom.className='eye54 eye-fine71';
-    const studio=document.createElement('details');studio.className='eye-studio77';studio.open=query77.has('iris77');const title=document.createElement('summary');title.textContent='Eye Studio · Iris & highlights';studio.append(title);bottom.append(studio,fine);
+    const studio=document.createElement('div');studio.className='eye-studio77';fine.open=fineEyes||query77.has('iris77');fine.append(studio);bottom.append(fine);
     choice77(studio,'Iris finish',irisFinishes77,'irisFinish77');
     choice77(studio,'Catchlights',Object.fromEntries(catchlights77.map(x=>[x,x])),'catchlight77');
     const colors=section(studio,'Iris gradient accent');
@@ -1104,7 +1080,7 @@ function start(){
     }
     slider77(studio,'Iris size','irisSize77');slider77(studio,'Iris gradient strength','irisAccentPower77');slider77(studio,'Iris depth','irisDepth77');slider77(studio,'Iris edge ring','irisRing77');
     const info=document.createElement('small');info.textContent='Designed for visible irises; vintage ink, closed and dot eyes retain their original shapes. Settings are shared across both eyes.';studio.append(info);
-    button('Reset Eye Studio',studio,()=>{Object.assign(state,irisDefaults77);controls();updateModel();record()});
+    button('Reset eye details',studio,()=>{Object.assign(state,irisDefaults77,{pupilSize:50,shineX:50,shineY:50,naturalEyes:true});controls();updateModel();record()});
     return bottom;
   }
   function controls(){
@@ -1127,7 +1103,17 @@ function start(){
       if(state.outfit in themes.Kaiju||state.outfit in themes.Yokai){const p=document.createElement('p');p.textContent='Hats, bags and necklaces are stored while wearing Kaiju or Yokai.';area.append(p)}
     }
     const eyeFine=panels[active][0]==='Eyes'?eyeMenu(area):null;
-    if(panels[active][0]==='Face'){sculptTools(area);faceTools(area)}
+    let advanced795=null;
+    if(panels[active][0]==='Face'){
+      const row=section(area,'Character details');
+      for(const [flag,label] of [[false,'Original'],[true,'Soft details']]){
+        const b=button(label,row,()=>{if(!!state.softDetails795===flag)return;state.softDetails795=flag;controls();updateModel();record()});
+        b.dataset.cute795=String(flag);b.setAttribute('aria-pressed',String(!!state.softDetails795===flag));
+      }
+      advanced795=document.createElement('details');advanced795.className='wardrobe-fit face-advanced795';advanced795.open=faceAdvanced795||!!mode;
+      const title=document.createElement('summary');title.textContent='Fine tune face · sculpt & drag';advanced795.append(title);advanced795.ontoggle=()=>{if(advanced795.isConnected)faceAdvanced795=advanced795.open};
+      area.append(advanced795);sculptTools(advanced795);faceTools(advanced795);
+    }
     else {mode='';undo=null}
     if(panels[active][0]==='Expressions'){
       expressionPanel76(area,{get:()=>state,keys:Object.keys(channels),labels:channels,button,commit:commitExpression76,
@@ -1153,6 +1139,7 @@ function start(){
     const hairPanel=panels[active][0]==='Hair';
     if(hairPanel){
       hairStudio(area);
+      if(hairPane795==='color'){
       const dye=section(area,'Gradient pairs');
       const shelf=dye.parentElement,filters=document.createElement('div');
       filters.className='hair-filters';filters.style.marginBottom='7px';
@@ -1179,13 +1166,16 @@ function start(){
         }
       }
       renderDyes();
-      const tools=section(area,'Hair shape tools');
-      tools.parentElement.dataset.hairSetting='tools';
+      const tools=section(area,'Color tools');
       button('Solid color',tools,()=>{state.ombre=0;controls();updateModel();record()});
-      button('Reset shape',tools,()=>{
-        for(const key of ['hairVolume','crownHeight','hairLength','hairSway',...hairAdjustKeys791])state[key]=50;
-        controls();updateModel();record();
-      });
+      }else if(hairPane795==='shape'){
+        const tools=section(area,'Shape tools');
+        tools.parentElement.dataset.hairSetting='tools';
+        button('Reset shape',tools,()=>{
+          for(const key of ['hairVolume','crownHeight','hairLength','hairSway',...hairAdjustKeys791])state[key]=50;
+          controls();updateModel();record();
+        });
+      }
     }
     const monster=state.outfit in themes.Kaiju;
     if(panels[active][0]==='Body'){
@@ -1206,10 +1196,14 @@ function start(){
         state.labBody=!state.labBody;controls();updateModel();record()
       })
       if(monster){toggle.hidden=true;bar.textContent='Kaiju uses its own limb controls in Clothing.'}
-      const link=document.createElement('a');link.href='./body-lab.html?v=58.0';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
+      const link=document.createElement('a');link.href='./body-lab.html?v=80.0';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
     }
     for(const {kind,key,label,values} of panels[active][2]){
-      if(key==='hair'&&hairTab!=='classic')continue;
+      if(hairPanel){
+        const colorKeys=['hairColor','hairTip','ombre','blendStart'];
+        const shapeKeys=['strandDetail','hairVolume','crownHeight','hairLength',...hairAdjustKeys791];
+        if(hairPane795==='styles'?(key!=='hair'||hairTab!=='classic'):hairPane795==='color'?!colorKeys.includes(key):!shapeKeys.includes(key))continue;
+      }
       if(key==='hatSize'&&state.hat!=='none'){
         const fitRow=section(area,'Hat fit');
         const hood=['pilot','trailHood'].includes(state.hat);
@@ -1278,21 +1272,6 @@ function start(){
         if(key==='hairTip')group.dataset.hairSetting=key;
         if(['eyeShape','noseType','mouth','earShape79'].includes(key))group.classList.add('face-catalog70');
         if(key==='hair'){
-          area.querySelector('.hair55')?.after(group);
-          const filters=document.createElement('div');filters.className='hair-filters';
-          group.insertBefore(filters,row);
-          const collections={all:'All', 'part-front':'Front Hair', 'part-back':'Back Hair', 'part-sides':'Side Hair', softWS:'Women · Short',softWL:'Women · Long',softMS:'Men · Short',softML:'Men · Long',feather:'Feathered',revival:'Tokyo 53',studio34:'New cuts',fringe:'Fringes',lab:'Hair Lab',thai:'Thai',chibi:'Chibi',women:'Women',men:'Men',unisex:'Unisex'};
-          filters.classList.add('desktop-hair-filters');
-          for(const [id,title] of Object.entries(collections)){
-            const filter=button(title,filters,()=>{hairFilter=id;controls();focusHairPart782();});
-            filter.setAttribute('aria-pressed',hairFilter===id);
-          }
-          const mobile=document.createElement('label');mobile.className='phone-picker hair-picker';
-          const select=document.createElement('select');select.setAttribute('aria-label','Hair collection');
-          for(const [id,title] of Object.entries(collections))select.add(new Option(title,id));
-          select.value=hairFilter;
-          select.onchange=()=>{hairFilter=select.value;controls();focusHairPart782();};
-          mobile.append('Hair collection',select);group.insertBefore(mobile,row);
           if(hairFilter==='all'||isHairPartFilter783())classicParts783(group,row);
           if(isHairPartFilter783())row.hidden=true;
         }
@@ -1490,6 +1469,7 @@ function start(){
       const reset=button('Reset ear adjustments',area,()=>{for(const k of earKeys79)state[k]=50;controls();updateModel();record();});reset.className='restore55';
       const note=document.createElement('small');note.className='note55';note.textContent='Both ears are linked. Use Front, Side or Back to inspect the shape; earrings follow the lobe.';area.append(note);
     }
+    if(advanced795)area.append(advanced795);
     if(eyeFine)area.append(eyeFine);
     if(panels[active][0]==='Mouth'){
       const detail=document.createElement('details');detail.className='wardrobe-fit mouth-blend70';detail.open=mouthBlendOpen;detail.ontoggle=()=>mouthBlendOpen=detail.open;
@@ -1681,7 +1661,7 @@ function start(){
       for(const el of [armClearance,armSpread,left,right]){
         el.value=data.rig[el.id];byId(el.id+'Value').textContent=el.value+'°';
       }
-      printSide='print';hairFilter='all';theme=state.outfit in themes.Custom?'Custom':'All';playing=data.playing;
+      printSide='print';hairTab='classic';hairPane795='styles';hairFilter=selectedHairCollection795();theme=state.outfit in themes.Custom?'Custom':'All';playing=data.playing;
       closeUp=false;setView(0);refresh();result.hidden=true;
       byId('backupActions').hidden=true;notice.textContent='Loaded '+name;record();
   };
@@ -2005,7 +1985,7 @@ function start(){
       fitOpen=true;
       if(!separates(state.outfit))key='pants';
     }
-    if(name==='Hair'){hairTab='classic';hairFilter='all';key=''}
+    if(name==='Hair'){hairTab='classic';hairPane795='styles';hairFilter=selectedHairCollection795();key=''}
     if(name==='Eyes'&&key==='eyeShape'){
       eyeGroup=cinemaEyes[selectedEye()]?'Cinema':gardenEyes[selectedEye()]?'Garden':meadowEyes[selectedEye()]?'Meadow':'Classic';
       key='';
@@ -2055,9 +2035,9 @@ function start(){
   }else if(new URLSearchParams(location.search).has('nose')){
     selectPanel(panels.findIndex(([label])=>label==='Nose'));
   }else if(isSoft75(hair75Param)){
-    hairTab='classic';hairFilter='soft'+hair75Param.slice(0,2).toUpperCase();selectPanel(panels.findIndex(([label])=>label==='Hair'));setView(0);
+    hairTab='classic';hairPane795='styles';hairFilter='soft'+hair75Param.slice(0,2).toUpperCase();selectPanel(panels.findIndex(([label])=>label==='Hair'));setView(0);
   }else if(new URLSearchParams(location.search).has('hair74')){
-    hairTab='classic';hairFilter='feather';selectPanel(panels.findIndex(([label])=>label==='Hair'));setView(0);
+    hairTab='classic';hairPane795='styles';hairFilter='feather';selectPanel(panels.findIndex(([label])=>label==='Hair'));setView(0);
   }else if(new URLSearchParams(location.search).has('hair')){
     selectPanel(panels.findIndex(([label])=>label==='Hair'));
   }else if(new URLSearchParams(location.search).has('expressions')){

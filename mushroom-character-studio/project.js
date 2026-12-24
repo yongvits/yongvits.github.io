@@ -10,7 +10,7 @@ import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=77.1';
 import {presets,applyPreset,reactions} from './blend.js?v=77.2';
 import {panels} from './options.js?v=79.1';
-import {defaults} from './character33.js?v=79.1';
+import {defaults} from './character33.js?v=80.0';
 import {poses,motions} from './rig.js?v=77.2';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
@@ -28,6 +28,7 @@ export function readProject(text){
  if(['classic','matte','soft','satin'].includes(state.fabricFinish77))clean.fabricFinish77=state.fabricFinish77;
  for(const k of ['irisDepth77','irisSize77','irisAccentPower77','irisRing77','hairGroove77','fabricDetail77','stitch77'])if(range(state[k],0,100))clean[k]=state[k];
  if(typeof state.ao75==='boolean')clean.ao75=state.ao75;
+ if(typeof state.softDetails795==='boolean')clean.softDetails795=state.softDetails795;
  if(range(state.aoAmount75,0,100))clean.aoAmount75=state.aoAmount75;
  if(['classic','street','story','anime','vinyl'].includes(state.mode64))clean.mode64=state.mode64;
  if(hex(state.outline64))clean.outline64=state.outline64;

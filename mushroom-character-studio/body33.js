@@ -1,4 +1,4 @@
-import {character,defaults,shapes} from './character33.js?v=58.0'
+import {character,defaults,shapes} from './character33.js?v=80.0'
 import {autoRig} from './rig.js?v=56.2'
 import {collection} from './fabric.js?v=32'
 export {collection,shapes}
