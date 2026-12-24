@@ -51,7 +51,7 @@ export const panels=[
  ['Hair','≋',[
  range('ombre','Ombré strength'),range('blendStart','Colour transition'),range('strandDetail','Strand detail'),
  palette('hairTip','Tip color',{'#e1a34f':'Honey','#efaaae':'Peony','#af87ce':'Iris','#84bde5':'Sky','#78b7a4':'Mint','#b54e2d':'Copper','#302432':'Ink'}),
- range('hairVolume','Hair volume'),range('crownHeight','Crown height'),range('hairLength','Loose hair length'),
+ range('hairVolume','Hair volume'),range('crownHeight','Crown height'),range('hairLength','Loose hair length'),range('hairOffsetY791','Hair position · Up / down'),range('hairOffsetZ791','Hair position · Front / back'),range('hairThickness791','Hair thickness'),
  pick('hair','Hairstyle',hairNames),
  palette('hairColor','Root color',{'#342a38':'Black','#794f3d':'Brown','#c8905d':'Copper','#b86c82':'Pink','#688092':'Slate blue','#cbb38f':'Blonde'})]],
  ['Nose','◇',[pick('noseType','Nose shape',noseNames),range('nose','Nose size'),range('noseY','Nose height')]],

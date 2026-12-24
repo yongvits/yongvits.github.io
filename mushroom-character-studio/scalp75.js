@@ -1,3 +1,4 @@
+import {hairOffsets791} from './hair-adjust791.js?v=79.1';
 import * as T from 'three';
 import {crossSection} from './faces.js?v=53.0';
 const tau=Math.PI*2,smooth=T.MathUtils.smoothstep,lerp=T.MathUtils.lerp;
@@ -8,7 +9,8 @@ const textures75=new Map();
 export function scalpTexture75(head,state,spec,hairColor){
  const mesh=head.getObjectByName('Head');if(!mesh)return;
  const w=state.previewLite?384:768,h=w/2,skin=new T.Color(state.skin),root=new T.Color(hairColor);
- const key=[w,state.skin,hairColor,state.blush,state.face,state.jaw,state.forehead,state.templeWidth,state.cheekWidth,state.chinWidth,!!spec.buzz,!!spec.fade].join('/');
+ const {dy,dz,thickness}=hairOffsets791(state);
+ const key=[w,state.skin,hairColor,state.blush,state.face,state.jaw,state.forehead,state.templeWidth,state.cheekWidth,state.chinWidth,!!spec.buzz,!!spec.fade,dy,dz,spec.buzz?thickness:0].join('/');
  const apply=map=>{const old=mesh.material,material=old.clone();if(old.vertexColors)old.dispose();material.color.set(0xffffff);material.vertexColors=false;material.map=map;material.roughness=.84;mesh.material=material;mesh.userData.scalpTexture=true};
  if(textures75.has(key)){apply(textures75.get(key));return;}
  const data=new Uint8Array(w*h*4),baseSkin=new T.Color(),cheek=new T.Color('#e57779');
@@ -20,13 +22,13 @@ export function scalpTexture75(head,state,spec,hairColor){
   for(let ix=0;ix<w;ix++){
    const u=(ix+.5)/w,phi=u*tau;
    const x=-Math.cos(phi)*Math.sin(theta),z=Math.sin(phi)*Math.sin(theta);
-   const az=Math.atan2(x,z),side=Math.abs(az),front=Math.cos(az);
+   const az=Math.atan2(x,z-dz/.70),side=Math.abs(az),front=Math.cos(az);
    // Natural sideburn falls just in front of the ear and tapers down.
    const temple=Math.exp(-(((side-1.30)/.19)**2));
    const edge=lerp(isFade||isBuzz?1.24:1.34,2.02,smooth(front,.06,.83))-.22*temple;
-   const density=smooth(y,edge,edge+(isBuzz?lerp(.27,.105,smooth(front,.30,.90)):isFade?.32:.19));
+   const density=smooth(y-dy,edge,edge+(isBuzz?lerp(.27,.105,smooth(front,.30,.90)):isFade?.32:.19));
    const fade=isBuzz?1:1-smooth(front,.83,.995)*.16;
-   const cover=density*fade;
+   const cover=T.MathUtils.clamp(density*fade*(isBuzz?1+thickness*.28:1),0,1);
    // Irregular little follicles and short down-growing dashes. The fade
    // is lower-density at edges and solid near the main hair root.
    const gx=u*240,gy=v*128,cx=Math.floor(gx),cy=Math.floor(gy);

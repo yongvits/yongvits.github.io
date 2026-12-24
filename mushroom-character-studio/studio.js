@@ -1,3 +1,4 @@
+import {hairAdjustKeys791,hairAdjustDisplay791} from './hair-adjust791.js?v=79.1';
 import {earKeys79,earView79,earDisplay79} from './ears79.js?v=79.0';
 import earCards79 from './ear-cards79.js?v=79.0';
 import {hairPartAngle782,hairPartTitle782,hairPartLabels783} from './hair-part-views782.js?v=78.3';
@@ -19,7 +20,7 @@ import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=77.3';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=79.0';
+import {aim65,preview65} from './light65.js?v=79.1';
 import {paint64} from './paint64.js?v=77.3';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -41,12 +42,12 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=79.0';
+import {gearTile,clearGearTiles} from './gear50.js?v=79.1';
 import {personality} from './personality.js?v=52.4steady';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=77.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=79.0';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=79.1';
 import {fabrics,collection} from './fabric.js?v=77.0';
 import baseLooks from './looks.js?v=31';
 
@@ -57,7 +58,7 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js?v=77.1';
 import {presets,controls as channels,applyPreset} from './blend.js?v=77.2';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=79.0';
+import {readProject} from './project.js?v=79.1';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=77.0';
 import {gaits} from './gait.js?v=52.15';
@@ -66,11 +67,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=79.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=79.1';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=77.0';
-import {panels} from './options.js?v=79.0';
+import {panels} from './options.js?v=79.1';
 
 const roundChibi = {labBody:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -195,7 +196,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const {openCity:open}=await import('./city-play68.js?v=79.0');
+      const {openCity:open}=await import('./city-play68.js?v=79.1');
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:false,
@@ -882,7 +883,7 @@ function start(){
     let tuning=duplicates.shift();
     if(!tuning){
       tuning=document.createElement('details');
-      tuning.className='hair-tuning';tuning.open=hairTuningOpen||query77.has('finish77');
+      tuning.className='hair-tuning';tuning.open=hairTuningOpen||query77.has('finish77')||query77.has('hairAdjust');
       tuning.ontoggle=()=>{if(tuning.isConnected)hairTuningOpen=tuning.open;};
       const label=document.createElement('summary');label.textContent='Hair shape & ombre';
       tuning.append(label);
@@ -1148,7 +1149,7 @@ function start(){
       });
       clear.disabled=state.freckles==='off'&&state.mole==='off'&&skinBlush(state)==='off';
     }
-    const hairKeys=['ombre','blendStart','strandDetail','hairVolume','crownHeight','hairLength'];
+    const hairKeys=['ombre','blendStart','strandDetail','hairVolume','crownHeight','hairLength',...hairAdjustKeys791];
     const hairPanel=panels[active][0]==='Hair';
     if(hairPanel){
       hairStudio(area);
@@ -1182,7 +1183,7 @@ function start(){
       tools.parentElement.dataset.hairSetting='tools';
       button('Solid color',tools,()=>{state.ombre=0;controls();updateModel();record()});
       button('Reset shape',tools,()=>{
-        for(const key of ['hairVolume','crownHeight','hairLength','hairSway'])state[key]=50;
+        for(const key of ['hairVolume','crownHeight','hairLength','hairSway',...hairAdjustKeys791])state[key]=50;
         controls();updateModel();record();
       });
     }
@@ -1236,7 +1237,7 @@ function start(){
       if(kind==='range'){
         const row=document.createElement('label'),val=document.createElement('output'),input=document.createElement('input');
         row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];if(['handSize','footSize','volume'].includes(key))input.max=70;
-        const display=v=>earKeys79.includes(key)?earDisplay79(key,+v):Object.hasOwn(ends,key)?+percent(+v).toFixed(1)+'%':key==='hatSize'?Math.round((['pilot','trailHood'].includes(state.hat)?87+.17*v:25+.8*v))+'%':key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
+        const display=v=>hairAdjustKeys791.includes(key)?hairAdjustDisplay791(key,+v):earKeys79.includes(key)?earDisplay79(key,+v):Object.hasOwn(ends,key)?+percent(+v).toFixed(1)+'%':key==='hatSize'?Math.round((['pilot','trailHood'].includes(state.hat)?87+.17*v:25+.8*v))+'%':key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
         row.dataset.field=key;input.setAttribute('aria-label',label);val.textContent=display(state[key]);row.append(label,val,input);area.append(row);
         input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);
           if(key.startsWith('hat')){
@@ -1262,7 +1263,7 @@ function start(){
         if(hairKeys.includes(key)){
           row.dataset.hairSetting=key;
           input.oninput=()=>{
-            state[key]=+input.value;val.textContent=input.value;syncDyes();
+            state[key]=+input.value;val.textContent=display(+input.value);syncDyes();
             if(compact)liveRebuild72();else if(!pending)pending=requestAnimationFrame(()=>{pending=0;updateModel()});
           };
         }
@@ -1826,6 +1827,26 @@ function start(){
       exportButton.disabled=false;
       exportButton.textContent='Export GLB';
     }
+  };
+  const usdzButton=byId('usdz'),usdzResult=byId('usdzResult'),usdzSave=byId('saveUsdz'),usdzAR=byId('openUsdz'),usdzShare=byId('shareUsdz');
+  let usdzFile,usdzUrl;
+  usdzShare.onclick=async()=>{try{if(usdzFile)await navigator.share({files:[usdzFile]});}catch(e){if(e.name!=='AbortError')byId('usdzHint').textContent='Use Download USDZ and open it in Files.'}};
+  usdzButton.onclick=async()=>{
+    if(usdzButton.disabled||!model)return;usdzButton.disabled=true;usdzButton.textContent='Preparing…';status.textContent='Baking the current pose and textures for USDZ…';usdzResult.hidden=true;
+    try{
+      const {makeUSDZ791}=await import('./usdz791.js?v=79.1');
+      const bytes=await makeUSDZ791(model,Number(byId('usdzHeight').value),{maxTextureSize:compact?768:1024});
+      const filename='mushroom-character-'+state.outfit+'.usdz';
+      const file=new File([bytes],filename,{type:'model/vnd.usdz+zip'});
+      if(usdzUrl){const old=usdzUrl;setTimeout(()=>URL.revokeObjectURL(old),60000)}
+      usdzFile=file;usdzUrl=URL.createObjectURL(file);usdzSave.href=usdzUrl;usdzSave.download=filename;usdzAR.href=usdzUrl;
+      let supportsAR=false;try{supportsAR=usdzAR.relList.supports('ar')}catch{}
+      usdzAR.hidden=!supportsAR;usdzAR.style.display=supportsAR?'inline-flex':'none';
+      usdzShare.hidden=true;try{usdzShare.hidden=!(navigator.share&&navigator.canShare?.({files:[file]}))}catch{}
+      byId('usdzInfo').textContent=filename+' · '+(file.size/1048576).toFixed(2)+' MB · Static pose';
+      usdzResult.hidden=false;status.textContent='USDZ ready.';usdzResult.scrollIntoView({block:'nearest'});
+    }catch(error){console.error('USDZ export failed',error);status.textContent='USDZ export failed. '+error.message}
+    finally{usdzButton.disabled=false;usdzButton.textContent='Export USDZ'}
   };
   // Snapshot completed edits only. Keep the immutable print payloads
   // separate so each slider change doesn't duplicate large images.

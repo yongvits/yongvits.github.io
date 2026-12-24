@@ -2,7 +2,7 @@
 // vendor is baked from the actual model and a relaxed rig pose; no extra live
 // skeleton, blend shape buffers or heavy independent animation mixers remain.
 import * as T from 'three';
-import {character,defaults,disposeCharacter} from './character33.js?v=79.0';
+import {character,defaults,disposeCharacter} from './character33.js?v=79.1';
 import {autoRig} from './rig.js?v=77.2';
 import {hairLOD75} from './lod75.js?v=75.0';
 import {globePoint78,globeFrame78} from './thai-globe78.js?v=78.0';
