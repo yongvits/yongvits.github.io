@@ -1,4 +1,4 @@
-export const styles={off:'None',stache:'Moustache',handle:'Handlebar',pencil:'Pencil',walrus:'Walrus',horseshoe:'Horseshoe',chevron:'Chevron',curl:'Imperial',patch:'Soul patch',goatee:'Goatee',combo:'Van Dyke',strap:'Chin strap',boxed:'Boxed beard',full:'Full beard',duck:'Ducktail',chops:'Sideburns',anchor:'Anchor',short:'Short beard'};
+export const styles={off:'None',christmasSantaBeard:'Santa beard',stache:'Moustache',handle:'Handlebar',pencil:'Pencil',walrus:'Walrus',horseshoe:'Horseshoe',chevron:'Chevron',curl:'Imperial',patch:'Soul patch',goatee:'Goatee',combo:'Van Dyke',strap:'Chin strap',boxed:'Boxed beard',full:'Full beard',duck:'Ducktail',chops:'Sideburns',anchor:'Anchor',short:'Short beard'};
 import * as T from 'three';
 import {crossSection} from './faces.js?v=53.0';
 export function beard(parent,state,mat,depth){

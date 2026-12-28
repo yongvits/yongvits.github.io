@@ -1,8 +1,10 @@
 import * as T from 'three';
+import {holidayHat806,isHolidayHat806} from './christmas805.js?v=80.6';
 import {knitHood,festivalCrown,dressCap} from './hat-details.js?v=47';
 import {retroHats802,retroBags802,retroPack802,retroBagProfile802,makeRetroHat802,makeRetroBag802} from './retro-accessories802.js?v=80.2';
 export function headwear(head,s,mat,sphere,stroke){
  if(!s.hat||s.hat==='none')return;
+ if(isHolidayHat806(s.hat)){holidayHat806(head,s,mat);return;}
  const bow=s.hat==='bow';
  const hood=['pilot','trailHood','retroAviator'].includes(s.hat),crown=s.hat==='festivalCrown';
  const rawSize=s.hatSize??85;

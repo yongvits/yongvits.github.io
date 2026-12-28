@@ -1,4 +1,5 @@
-import {handPoses802} from './hand-style802.js?v=80.5';
+import {equipChristmas806,isChristmas805} from './christmas805.js?v=80.6';
+import {handPoses802} from './hand-style802.js?v=80.6';
 import {irisFinishes77,catchlights77} from './iris77.js?v=77.0';
 import {hairFinishes77} from './hair-detail752.js?v=80.5';
 import {clean76} from './expressions76.js?v=77.2';
@@ -6,13 +7,13 @@ import {library} from './hair-studio.js?v=56.0';
 import {cleanMix} from './choreo.js?v=53.2';
 import {settings} from './personality.js?v=80.3';
 import {fabrics} from './fabric.js?v=80.5';
-import {bottoms,trouserCuts,pantsAllowed,separates,themes,shirtLetterDefaults805,cleanShirtLetter805} from './wardrobe.js?v=80.5';
+import {bottoms,trouserCuts,pantsAllowed,separates,themes,shirtLetterDefaults805,cleanShirtLetter805} from './wardrobe.js?v=80.6';
 import {sample} from './paths.js';
-import {eyeNames} from './features.js?v=77.1';
+import {eyeNames} from './features.js?v=80.6';
 import {presets,applyPreset,reactions} from './blend.js?v=77.2';
-import {panels} from './options.js?v=80.5';
-import {defaults} from './character33.js?v=80.5';
-import {poses,motions} from './rig.js?v=80.5';
+import {panels} from './options.js?v=80.6';
+import {defaults} from './character33.js?v=80.6';
+import {poses,motions} from './rig.js?v=80.6';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -108,6 +109,8 @@ export function readProject(text){
    if(!(clean.outfit in themes.Custom))clean.outer="off";
    if(clean.trouserCut && pantsAllowed(clean.outfit) && separates(clean.outfit)){clean.bottom=clean.trouserCut;clean.bottomColor=clean.pants}
  }
+ if(state.holidayParts806!==true&&isChristmas805(clean.outfit))equipChristmas806(clean,clean.outfit,{legacy:true});
+ clean.holidayParts806=true;
  clean.bottom??="auto";
  if(range(state.cut65,-100,100))clean.cut65=state.cut65;
  const modern=range(state.pitch65,-90,90);

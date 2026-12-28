@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {catalog} from './wardrobe.js?v=80.5';
+import {catalog} from './wardrobe.js?v=80.6';
 
 export function dressSpirit(body,head,s,d,y,turned,ball,material,stroke){
  const id=s.outfit, robe=['kitsune','neko','snow','tengu'].includes(id);

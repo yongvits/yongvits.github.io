@@ -1,13 +1,14 @@
+import {holidayHats806} from './christmas805.js?v=80.6';
 import {compact72} from './perf72.js?v=77.3';
 import * as T from 'three';
-import {headwear,carry} from './accessories.js?v=80.4';
-import {material,sphere,stroke,disposeCharacter} from './character33.js?v=80.5';
+import {headwear,carry} from './accessories.js?v=80.6';
+import {material,sphere,stroke,disposeCharacter} from './character33.js?v=80.6';
 import {makeFootwear} from './footwear.js?v=73.0';
 import {retroHats802,retroBags802,retroPack802} from './retro-accessories802.js?v=80.2';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 const cache=new Map(),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);
 let canvas,renderer;const compact=compact72();
-const cardState802=(key,value,state)=> key==='hat'&&value!==state.hat&&retroHats802[value]?{...state,hatTint:retroHats802[value][1]}:key==='bag'&&value!==state.bag&&retroBags802[value]?{...state,bagTint:retroBags802[value][1]}:state;
+const cardState802=(key,value,state)=> key==='hat'&&value!==state.hat&&(holidayHats806[value]||retroHats802[value])?{...state,hatTint:(holidayHats806[value]||retroHats802[value])[1]}:key==='bag'&&value!==state.bag&&retroBags802[value]?{...state,bagTint:retroBags802[value][1]}:state;
 const cacheId=(key,value,state)=>{const c=cardState802(key,value,state);return [key,value,key==='hat'?c.hatTint:key==='footwear'?c.shoeColor:c.bagTint].join('/')};
 export function product(key,value,state){
  const id=cacheId(key,value,state);

@@ -1,13 +1,14 @@
+import {holidayHatLabels806} from './christmas805.js?v=80.6';
 import {retroHats802,retroBags802,retroLabels802,retroPalette802} from './retro-accessories802.js?v=80.2';
 import {earNames79} from './ears79.js?v=79.0';
 import {mouthNames} from './face70.js?v=77.2';
 import {ends} from './limbs57.js?v=57.0';
 import {footwear} from './footwear.js?v=50';
 import {lashNames} from './lashes.js?v=77.1';
-import {styles} from './beard.js?v=53.0';
-import {labels,colors} from './wardrobe.js?v=80.5';
+import {styles} from './beard.js?v=80.6';
+import {labels,colors} from './wardrobe.js?v=80.6';
 import {faceNames} from './faces.js?v=53.0';
-import {eyeNames,noseNames} from './features.js?v=77.1';
+import {eyeNames,noseNames} from './features.js?v=80.6';
 import {controls} from './blend.js?v=77.2';
 import {hairNames} from './hairstyles.js?v=80.5';
 import {browNames} from './brows.js';
@@ -56,7 +57,7 @@ export const panels=[
  pick('hair','Hairstyle',hairNames),
  palette('hairColor','Root color',{'#342a38':'Black','#794f3d':'Brown','#c8905d':'Copper','#b86c82':'Pink','#688092':'Slate blue','#cbb38f':'Blonde'})]],
  ['Nose','◇',[pick('noseType','Nose shape',noseNames),range('nose','Nose size'),range('noseY','Nose height')]],
- ['Accessories','◎',[pick('hat','Headwear',{none:'None',...retroLabels802(retroHats802),cap:'Ball cap',cordCap:'Corduroy cap',plaidCap:'Plaid cap',pilot:'Pilot hood',trailHood:'Trail hood',festivalCrown:'Festival crown',bucket:'Bucket',beanie:'Beanie',lowCap:'Low-profile cap',beret:'Beret',wideBucket:'Wide brim',bow:'Ribbon bow'}),range('hatSize','Hat size'),range('hatLift','Height'),range('hatShift','Left / right'),range('hatDepth','Back / front'),range('hatTilt','Tilt'),palette('hatTint','Hat color',{...retroPalette802,...colors}),pick('bag','Bags',{none:'None',...retroLabels802(retroBags802),sling:'Crossbody',pack:'Backpack',boxPack:'Box backpack',chest:'Chest sling',flat:'Flat satchel',cub:'Cub pack',blossom:'Blossom'}),palette('bagTint','Bag color',{...retroPalette802,...colors}),pick('chain','Necklace',{none:'None',coin:'Medallion',pearl:'Pearls'}),pick('earStyle','Earrings',{none:'None',pearl:'Pearl',ring:'Hoop',sparkle:'Star drop',flower:'Daisy',double:'Double drop',bar:'Pendant'}),palette('earTint','Jewelry color',colors),pick('frames','Glasses',glassesNames),palette('frameColor','Frame color',{'#312d39':'Black','#995b42':'Copper','#b59956':'Gold','#617b98':'Blue'}),pick('facialHair','Facial hair',styles),palette('beardColor','Facial hair color',colors)]],
+ ['Accessories','◎',[pick('hat','Headwear',{none:'None',...holidayHatLabels806,...retroLabels802(retroHats802),cap:'Ball cap',cordCap:'Corduroy cap',plaidCap:'Plaid cap',pilot:'Pilot hood',trailHood:'Trail hood',festivalCrown:'Festival crown',bucket:'Bucket',beanie:'Beanie',lowCap:'Low-profile cap',beret:'Beret',wideBucket:'Wide brim',bow:'Ribbon bow'}),range('hatSize','Hat size'),range('hatLift','Height'),range('hatShift','Left / right'),range('hatDepth','Back / front'),range('hatTilt','Tilt'),palette('hatTint','Hat color',{...retroPalette802,...colors}),pick('bag','Bags',{none:'None',...retroLabels802(retroBags802),sling:'Crossbody',pack:'Backpack',boxPack:'Box backpack',chest:'Chest sling',flat:'Flat satchel',cub:'Cub pack',blossom:'Blossom'}),palette('bagTint','Bag color',{...retroPalette802,...colors}),pick('chain','Necklace',{none:'None',coin:'Medallion',pearl:'Pearls'}),pick('earStyle','Earrings',{none:'None',pearl:'Pearl',ring:'Hoop',sparkle:'Star drop',flower:'Daisy',double:'Double drop',bar:'Pendant'}),palette('earTint','Jewelry color',colors),pick('frames','Glasses',glassesNames),palette('frameColor','Frame color',{'#312d39':'Black','#995b42':'Copper','#b59956':'Gold','#617b98':'Blue'}),pick('facialHair','Facial hair',styles),palette('beardColor','Facial hair color',colors)]],
  ['Body','♙',[
  range('bodyMass','Body fullness'),range('armReach','Arm length'),
  pick('build','Body shape',{classic:'Classic',slim:'Slim',round:'Round',pear:'Wide hips',athletic:'Broad shoulders',hourglass:'Hourglass',square:'Straight build',tiny:'Petite'}),

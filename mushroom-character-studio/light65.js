@@ -1,11 +1,11 @@
 import {compact72} from './perf72.js?v=77.3';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
-import {character,disposeCharacter} from './character33.js?v=80.5';
-import {lights} from './lab-view.js?v=80.5';
+import {character,disposeCharacter} from './character33.js?v=80.6';
+import {lights} from './lab-view.js?v=80.6';
 import {styles64,styleOf,preset64} from './looks64.js?v=64.0';
 import {paint64} from './paint64.js?v=77.3';
-import {autoRig} from './rig.js?v=80.5';
+import {autoRig} from './rig.js?v=80.6';
 
 export function aim65(group,camera,renderer,az,el){
  const yaw=az*Math.PI/180,pitch=el*Math.PI/180;

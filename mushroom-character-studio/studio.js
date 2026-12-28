@@ -1,6 +1,6 @@
 import {hairAdjustKeys791,hairAdjustDisplay791} from './hair-adjust791.js?v=79.1';
 import handCards802 from './hand-cards802.js?v=80.3';
-import {handPoses802,handClips802} from './hand-style802.js?v=80.5';
+import {handPoses802,handClips802} from './hand-style802.js?v=80.6';
 import {earKeys79,earView79,earDisplay79} from './ears79.js?v=79.0';
 import earCards79 from './ear-cards79.js?v=79.0';
 import {hairPartAngle782,hairPartTitle782,hairPartLabels783} from './hair-part-views782.js?v=78.3';
@@ -22,20 +22,21 @@ import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=77.3';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=80.5';
+import {aim65,preview65} from './light65.js?v=80.6';
 import {paint64} from './paint64.js?v=77.3';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
 import {ends,percent} from './limbs57.js?v=57.0';
 import wardrobeCards from './outfits58.js?v=58.0';
 import christmasCards805 from './christmas-cards805.js?v=80.5';
-import {isChristmas805} from './christmas805.js?v=80.5';
+import {isChristmas805,holidayHats806,isHolidayHat806,holidayHatScale806,equipChristmas806,holidaySantaBeard806} from './christmas805.js?v=80.6';
+import holidayPartsCards806 from './holiday-parts-cards806.js?v=80.6';
 import {listen} from './pick56.js?v=56.2';
 import {library as library55,looks55,preset55,loose} from './hair-studio.js?v=56.0';
 import hairCards from './hair-cards55.js?v=55.0';
 import cards63 from './cards63.js?v=63.0';
 import {portraits} from './faces63.js?v=63.0';
-import {eyeNames,gardenEyes,meadowEyes,cinemaEyes} from './features.js?v=77.1';
+import {eyeNames,gardenEyes,meadowEyes,cinemaEyes} from './features.js?v=80.6';
 import {reactions} from './blend.js?v=77.2';
 import eyeCards from './meadow-cards.js?v=54.0';
 import skate62 from './skate62.js?v=62.0';
@@ -46,13 +47,13 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=80.5';
+import {gearTile,clearGearTiles} from './gear50.js?v=80.6';
 import {retroHats802,retroBags802,retroPack802} from './retro-accessories802.js?v=80.2';
 import {personality} from './personality.js?v=80.3';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=80.5';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=80.5';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=80.6';
 import {fabrics,collection} from './fabric.js?v=80.5';
 import baseLooks from './looks.js?v=31';
 
@@ -63,20 +64,20 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js?v=77.1';
 import {presets,controls as channels,applyPreset} from './blend.js?v=77.2';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=80.5';
+import {readProject} from './project.js?v=80.6';
 import {editor} from './ink.js?v=59.1';
-import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed,shirtLetterDefaults805,cleanShirtLetter805,isRaceBib805} from './wardrobe.js?v=80.5';
+import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed,shirtLetterDefaults805,cleanShirtLetter805,isRaceBib805} from './wardrobe.js?v=80.6';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=80.5';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=80.6';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.5';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.6';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=80.5';
-import {panels} from './options.js?v=80.5';
+import {panels} from './options.js?v=80.6';
 
 const roundChibi = {labBody:true,softDetails795:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -202,7 +203,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const {openCity:open}=await import('./city-play68.js?v=80.5');
+      const {openCity:open}=await import('./city-play68.js?v=80.6');
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:false,
@@ -636,7 +637,8 @@ function start(){
   let accessoryCollection802='Retro';
   function editFeature(key,value){
     if(state[key]!==value){
-      if(key==='hat'&&retroHats802[value])state.hatTint=retroHats802[value][1];
+      if(key==='hat'&&(holidayHats806[value]||retroHats802[value]))state.hatTint=(holidayHats806[value]||retroHats802[value])[1];
+      if(key==='facialHair'&&value===holidaySantaBeard806)state.beardColor='#fff2dd';
       if(key==='bag'&&retroBags802[value])state.bagTint=retroBags802[value][1];
     }
     if(key==='hair')delete state.hairMix;
@@ -1126,9 +1128,9 @@ function start(){
       },record);
     }
     if(panels[active][0]==='Accessories'){
-      if(isChristmas805(state.outfit)){const note=document.createElement('p');note.className='note55';note.textContent='The costume includes matching headwear. Select None to restore it, or choose another hat.';area.append(note);}
+      if(isChristmas805(state.outfit)){const note=document.createElement('p');note.className='note55';note.textContent='Christmas hat, beard and nose are independent. Select None to remove headwear or facial hair.';area.append(note);}
       const filters=section(area,'Accessory collection');
-      for(const label of ['Retro','Classic','All']){const b=button(label,filters,()=>{accessoryCollection802=label;controls()});b.dataset.accessoryCollection=label;b.setAttribute('aria-pressed',String(label===accessoryCollection802))}
+      for(const label of ['Retro','Christmas','Classic','All']){const b=button(label,filters,()=>{accessoryCollection802=label;controls()});b.dataset.accessoryCollection=label;b.setAttribute('aria-pressed',String(label===accessoryCollection802))}
       if(state.outfit in themes.Kaiju||state.outfit in themes.Yokai){const p=document.createElement('p');p.textContent='Hats, bags and necklaces are stored while wearing Kaiju or Yokai.';area.append(p)}
     }
     const eyeFine=panels[active][0]==='Eyes'?eyeMenu(area):null;
@@ -1262,7 +1264,7 @@ function start(){
       if(kind==='range'){
         const row=document.createElement('label'),val=document.createElement('output'),input=document.createElement('input');
         row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];if(['handSize','footSize','volume'].includes(key))input.max=70;
-        const display=v=>hairAdjustKeys791.includes(key)?hairAdjustDisplay791(key,+v):earKeys79.includes(key)?earDisplay79(key,+v):Object.hasOwn(ends,key)?+percent(+v).toFixed(1)+'%':key==='hatSize'?Math.round((['pilot','trailHood','retroAviator'].includes(state.hat)?87+.17*v:25+.8*v))+'%':key==='hatDepth'?(+v===50?'Center':(+v<50?'Back ':'Front ')+Math.abs(+v-50)*2+'%'):key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
+        const display=v=>hairAdjustKeys791.includes(key)?hairAdjustDisplay791(key,+v):earKeys79.includes(key)?earDisplay79(key,+v):Object.hasOwn(ends,key)?+percent(+v).toFixed(1)+'%':key==='hatSize'?Math.round((['pilot','trailHood','retroAviator'].includes(state.hat)?87+.17*v:isHolidayHat806(state.hat)?100*holidayHatScale806(+v):25+.8*v))+'%':key==='hatDepth'?(+v===50?'Center':(+v<50?'Back ':'Front ')+Math.abs(+v-50)*2+'%'):key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
         row.dataset.field=key;input.setAttribute('aria-label',label);val.textContent=display(state[key]);row.append(label,val,input);area.append(row);
         input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);
           if(key.startsWith('hat')){
@@ -1436,7 +1438,7 @@ function start(){
         }
         const visible=key==='hair'?(isHairPartFilter783()?{}:hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.softWS,...hairGroups.softWL,...hairGroups.softMS,...hairGroups.softML,...hairGroups.feather,...hairGroups.revival,...hairGroups.studio34,...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
         for(const [value,name] of Object.entries(visible)){
-          if(['hat','bag'].includes(key)&&value!=='none'&&value!==state[key]&&accessoryCollection802!=='All'){const retro=Object.hasOwn(key==='hat'?retroHats802:retroBags802,value);if(retro!==(accessoryCollection802==='Retro'))continue}
+          if(['hat','bag'].includes(key)&&value!=='none'&&value!==state[key]&&accessoryCollection802!=='All'){const retro=Object.hasOwn(key==='hat'?retroHats802:retroBags802,value),holiday=key==='hat'&&isHolidayHat806(value);if(key==='hat'&&holiday){if(accessoryCollection802==='Classic')continue;}else if(accessoryCollection802==='Christmas'){if(key==='hat')continue;}else if(retro!==(accessoryCollection802==='Retro'))continue}
           if(key==='eyeShape'&&eyeGroup!=='All'&&eyeGroup!==(cinemaEyes[value]?'Cinema':gardenEyes[value]?'Garden':meadowEyes[value]?'Meadow':'Classic'))continue;
           if(key==='outfit'&&theme!=='All'&&(theme===TOKYO_THEME||!Object.hasOwn(themes[theme]||{},value)))continue;
           const b=button(kind==='color'?'':key==='hair'?cuts[value]||name:name,row,()=>{
@@ -1445,6 +1447,7 @@ function start(){
                 state.shirt=catalog[value][1];if(value!==state.outfit&&!(state.outfit in themes.Custom&&value in themes.Custom)){delete state.fabric;delete state.fabricSize; if(isChristmas805(value)){delete state.accentColor;delete state.sleeveColor;}}
                 if(state.bottom&&state.bottom!=='auto'||value in collection||isChristmas805(value)||!pantsAllowed(value)||!pantsAllowed(state.outfit)||!trouserCuts[state.trouserCut]?.[1])state.pants=catalog[value][2];printSide='print';
               }
+              if(isChristmas805(value))equipChristmas806(state,value);
               closeUp=shoeClose=false;
               if(value in themes.Custom)setView(printSide==='print'?0:Math.PI);
             }
@@ -1490,6 +1493,7 @@ function start(){
               img.style.background='radial-gradient(ellipse,#fffdf6,#eee8dc)';
               gearTile(img,key,value,state);
             }else if(key==='handStyle'){img.src=handCards802[value];img.style.cssText='aspect-ratio:10/9;height:auto;object-fit:contain;border-radius:12px;background:#f1eadc';}else if(key==='earShape79'){img.src=earCards79[value];img.width=img.height=224;img.style.cssText='aspect-ratio:1;height:auto;object-fit:contain;border-radius:12px;background:#efeade';}
+            else if(holidayPartsCards806[value])img.src=holidayPartsCards806[value];
             else if(key==='mouth'&&mouthCards772[value])img.src=mouthCards772[value];
             else if(faceCards70[key]?.[value])img.src=faceCards70[key][value];
             else if(['mouth','noseType','eyeShape'].includes(key)&&cards63[value])img.src=cards63[value];

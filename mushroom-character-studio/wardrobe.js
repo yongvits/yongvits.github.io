@@ -1,4 +1,4 @@
-import {christmasCatalog805,holidayPanels805,isChristmas805} from './christmas805.js?v=80.5';
+import {christmasCatalog805,holidayPanels805,isChristmas805} from './christmas805.js?v=80.6';
 import {badge} from './studio-logo.js?v=56.1';
 import * as T from 'three';
 export const colors={'#28364d':'Midnight','#454852':'Graphite','#e9dfc7':'Ivory','#903d44':'Wine','#365b50':'Pine','#c89138':'Mustard','#54759a':'Denim','#846546':'Chestnut','#839070':'Olive','#e4af9a':'Peach','#477e88':'Teal','#b2b9c0':'Silver','#5f78be':'Indigo','#55938b':'Mint','#d37670':'Coral','#c1a253':'Ochre','#89679e':'Purple','#525363':'Charcoal','#926d56':'Brown','#738472':'Green','#a77988':'Pink'};

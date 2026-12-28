@@ -47,6 +47,57 @@ function digitGeometry(start,end,radius){
  for(let i=0;i<sides;i++){const next=(i+1)%sides;idx.push(startIndex,i,next,startIndex+1,n*sides+next,n*sides+i);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
+// Single watertight sculpted cuff-to-palm surface. No stacked rings or
+// intersecting spherical wrist pieces. Radius varies continuously in X/Z.
+function seamlessGlove806(opening,w){
+ const cuff=Math.max(.78,opening*1.12),entry=Math.min(cuff*.96,opening*1.015);
+ const px=.84*w,pz=.59*w;
+ // Round the rolled lip with a small-radius fillet, then gradually blend
+ // its outer dome into the palm. The old squared corner is inside the arm.
+ const knots=[
+  [-1.16,entry*.90,entry*.90],
+  [-1.15,entry*.98,entry*.98],
+  [-1.13,entry+(cuff-entry)*.36,entry+(cuff-entry)*.36],
+  [-1.095,cuff*.94,cuff*.94],[-1.045,cuff*.985,cuff*.983],
+  [-.97,cuff,cuff*.985],[-.88,cuff*.985,cuff*.963],
+  [-.76,Math.max(px*.86,cuff*.946),Math.max(pz*.98,cuff*.90)],
+  [-.62,Math.max(px*.855,cuff*.88),Math.max(pz*.96,cuff*.82)],
+  [-.47,Math.max(px*.89,cuff*.79),Math.max(pz*.92,cuff*.72)],
+  [-.28,Math.max(px*.957,cuff*.67),Math.max(pz*.951,cuff*.64)],
+  [-.14,px*.991,pz*.991],[-.02,px,pz],
+  [.23,px*.963,pz*.963],[.43,px*.87,pz*.87],[.64,px*.69,pz*.69],
+  [.775,px*.49,pz*.49],[.85,px*.30,pz*.30],[.883,px*.12,pz*.12]
+ ];
+ // Shape-preserving C1 cubic interpolation of the two radii.
+ function slope(i,k){
+  const prev=knots[i-1],p=knots[i],next=knots[i+1];
+  if(!prev)return (next[k]-p[k])/(next[0]-p[0]);
+  if(!next)return (p[k]-prev[k])/(p[0]-prev[0]);
+  const a=(p[k]-prev[k])/(p[0]-prev[0]),b=(next[k]-p[k])/(next[0]-p[0]);
+  return a*b<=0?0:2*a*b/(a+b);
+ }
+ const rings=[];
+ for(let i=0;i<knots.length-1;i++){
+  const a=knots[i],b=knots[i+1],dy=b[0]-a[0],count=Math.max(2,Math.ceil(dy/.039));
+  for(let j=0;j<count;j++){
+   const t=j/count,t2=t*t,t3=t2*t;
+   const r=k=>(2*t3-3*t2+1)*a[k]+(t3-2*t2+t)*dy*slope(i,k)+(-2*t3+3*t2)*b[k]+(t3-t2)*dy*slope(i+1,k);
+   rings.push([a[0]+dy*t,Math.max(.001,r(1)),Math.max(.001,r(2))]);
+  }
+ }
+ rings.push(knots.at(-1));
+ const n=32,pos=[],uv=[],idx=[];
+ for(let j=0;j<rings.length;j++){
+  const [y,rx,rz]=rings[j];
+  for(let i=0;i<n;i++){
+   const a=2*Math.PI*i/n;pos.push(rx*Math.cos(a),y,rz*Math.sin(a));uv.push(i/n,(y+1.16)/2.05);
+   if(j){const low=(j-1)*n+i,ln=(j-1)*n+(i+1)%n,high=j*n+i,hn=j*n+(i+1)%n;idx.push(low,high,hn,low,hn,ln);}
+  }
+ }
+ const bottom=pos.length/3,top=bottom+1;pos.push(0,-1.16,0,0,.89,0);uv.push(.5,0,.5,1);
+ for(let i=0;i<n;i++){const k=(i+1)%n,last=(rings.length-1)*n;idx.push(bottom,i,k,top,last+k,last+i);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();return g;
+}
 export function handStyles802(root,body,state){
  const style=state.handStyle||'round';root.userData.handStyle802=style;
  root.userData.handPose802={L:state.handPoseL||'Auto',R:state.handPoseR||'Auto'};
@@ -79,15 +130,10 @@ export function handStyles802(root,body,state){
   hand.userData.handAlong805=along.toArray();
   const palmOffset=glove?.94:.67;
   hand.position.copy(wrist.addScaledVector(along,radius*palmOffset).divide(body.scale));
-  const w=glove?1.08:1,pieces=[rounded([0,-.02,0],[.84*w,.91,.59*w],0,20,14)];
-  if(glove){
-   // Solid rounded bridge meets cuff and palm; no visible bare strip between them.
-   const cuff=Math.max(.71,opening*1.16);
-   pieces.push(rounded([0,-.55,0],[Math.max(.75,opening),.57,Math.max(.63,opening*.95)],0,18,12));
-   pieces.push(new T.LatheGeometry([[opening,-1.10],[cuff*.93,-1.10],[cuff,-1.04],[cuff,-.91],[cuff*.96,-.73],[.72,-.62],[.58,-.62]].map(p=>new T.Vector2(...p)),24));
-   hand.material=new T.MeshStandardMaterial({color:state.gloveTint||'#f3e6d2',roughness:.74,side:T.DoubleSide});
-  }
-  hand.geometry.dispose();hand.geometry=merge(pieces);hand.geometry.applyMatrix4(convert);hand.scale.set(1,1,1);
+  const w=glove?1.08:1;
+  if(glove)hand.material=new T.MeshStandardMaterial({color:state.gloveTint||'#f3e6d2',roughness:.74,side:T.DoubleSide});
+  hand.geometry.dispose();hand.geometry=glove?seamlessGlove806(opening,w):rounded([0,-.02,0],[.84*w,.91,.59*w],0,20,14);
+  hand.geometry.applyMatrix4(convert);hand.scale.set(1,1,1);
   const digits=[
    ['Index',[sign*.49*w,.52,.01],[sign*.56*w,1.70,-.045],.265*w],
    ['Middle',[0,.56,.0],[0,1.87,-.045],.275*w],
@@ -105,7 +151,7 @@ export function handStyles802(root,body,state){
   if(glove){
    const color=new T.Color(state.gloveTint||'#f3e6d2').multiplyScalar(.61),seamMat=new T.MeshStandardMaterial({color,roughness:.9});
    const seams=[];for(const x of [-.36,0,.36])seams.push(groove([[x,.34,.57],[x*.97,.15,.619],[x*.91,-.09,.624]],.020));
-   seams.push(groove([[-.65,-.83,.32],[-.36,-.78,.61],[0,-.75,.73],[.36,-.78,.61],[.65,-.83,.32]],.021));
+   // No seam across the wrist; only the three signature dorsal glove marks.
    const m=new T.Mesh(merge(seams),seamMat);m.name='Hand detail.'+side;m.geometry.applyMatrix4(convert);m.position.copy(hand.position);m.userData.joint='Hand_'+side;body.add(m);
   }
  }

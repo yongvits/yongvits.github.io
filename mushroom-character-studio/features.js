@@ -1,6 +1,7 @@
 import {roundedLash77,roundRibbon77} from './lashes.js?v=77.1';
 import {applyIris77} from './iris77.js?v=77.0';
 import * as T from 'three';
+import {holidayNoses806,isHolidayNose806} from './christmas805.js?v=80.6';
 import {browProfile} from './brows.js';
 
 // Label, half width, upper and lower radii, contour power, tilt and curvature.
@@ -55,7 +56,7 @@ export const meadowEyes={
   bliss:['Bliss',.131,.021,.021,.46,0,-.057]
 };
 export const eyeNames={...Object.fromEntries(Object.entries(meadowEyes).map(([k,v])=>[k,v[0]])),pieTall:'Pie cut',pieWide:'Toon wide',pieSleep:'Drowsy',pieBean:'Ink bean',pieLash:'Dolly',pieSide:'Peek',almond:'Almond',round:'Round',sleepy:'Sleepy',up:'Upswept',down:'Downturned',closed:'Smiling',dot:'Dot',lashes:'Outer lashes',heavy:'Bold liner',doe:'Doe',narrow:'Narrow',half:'Half moon',gentle:'Gentle',lined:'Creased',lower:'Lower liner',calm:'Calm',spark:'Sparkle',oval:'Tall oval',smileLash:'Smiling lashes',flat:'Flat lid',star:'Star sparkle',heart:'Heart sparkle',glance:'Side glance',kitten:'Kitten liner',spiral:'Spirals'};
-export const noseNames={jetBolt:'Bolt',jetSlash:'Slash',jetTip:'Point',hillSeed:'Seed',hillBreeze:'Breeze',hillPetal:'Petal',button:'Button',flat:'Wide',long:'Long bridge',up:'Upturned',petite:'Petite curve',dots:'Twin dots',angle:'Angled bridge',round:'Rounded U',arch:'Upper arch',softV:'Soft V',short:'Short bridge',wing:'Winged',bead:'Round bead',pebble:'Oval pebble',triangle:'Soft triangle',snub:'Soft snub 3D',bridge:'Sculpted bridge 3D'};
+export const noseNames={...holidayNoses806,jetBolt:'Bolt',jetSlash:'Slash',jetTip:'Point',hillSeed:'Seed',hillBreeze:'Breeze',hillPetal:'Petal',button:'Button',flat:'Wide',long:'Long bridge',up:'Upturned',petite:'Petite curve',dots:'Twin dots',angle:'Angled bridge',round:'Rounded U',arch:'Upper arch',softV:'Soft V',short:'Short bridge',wing:'Winged',bead:'Round bead',pebble:'Oval pebble',triangle:'Soft triangle',snub:'Soft snub 3D',bridge:'Sculpted bridge 3D'};
 const ellipse=t=>Math.sqrt(Math.max(0,1-t*t));
 
 // Build narrow strips directly on the curved head. Texture-free surfaces also export as GLB.
@@ -292,7 +293,7 @@ const noses={
  short:[[-.006,.075],[-.017,.026],[-.023,-.020],[.002,-.032],[.040,-.029]]
 };
 export function drawNose(head,s,depth,ink){
-  if(['bead','pebble','triangle','snub','bridge'].includes(s.noseType))return;
+  if(isHolidayNose806(s.noseType)||['bead','pebble','triangle','snub','bridge'].includes(s.noseType))return;
   const scale=.76+s.nose*.005,cy=1.312+(s.noseY-50)*.0018;
   const project=(x,y,z)=>{const X=x*scale,Y=cy+y*scale;return [X,Y,depth(X,Y)+z];};
   function curve(points,r){
@@ -310,7 +311,7 @@ export function drawNose(head,s,depth,ink){
 // A low continuous relief provides a natural profile without overlapping nose meshes.
 export function noseRelief(x,y,s){
   if(s.ink?.noseType?.length)return 0;
-  if(['bead','pebble','triangle','snub','bridge'].includes(s.noseType))return 0;
+  if(isHolidayNose806(s.noseType)||['bead','pebble','triangle','snub','bridge'].includes(s.noseType))return 0;
   const scale=.76+s.nose*.005,dx=x/scale,dy=(y-1.312-(s.noseY-50)*.0018)/scale;
   const w=s.noseType==='flat'?.13:.095,h=s.noseType==='long'?.155:.105;
   return scale*(s.noseType.startsWith('hill')||s.noseType==='dots'||s.noseType==='petite'?.041:.077)*Math.exp(-((dx/w)**2)-((dy/h)**2));
