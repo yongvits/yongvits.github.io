@@ -3,7 +3,7 @@ import {microSurface808} from './shoe-material808.js';
 
 // Cross sections run from the flat contact patch to the instep.
 // Keep the heel under the shin and roll the toe towards the ankle.
-export function originalFoot(body,mat,x,scale,ankleRadius){
+export function originalFoot(body,mat,x,scale,ankleRadius,soleColor){
  const {x:sx,y:sy,z:sz}=body.scale;
  const width=Math.min(Math.abs(x)*sx*.987,Math.max(.112*scale,ankleRadius*sx*1.145));
  const heel=Math.max(.115*scale,ankleRadius*sz*1.18);
@@ -28,6 +28,15 @@ export function originalFoot(body,mat,x,scale,ankleRadius){
    n.setXYZ(j,v.x,v.y,v.z);n.setXYZ(k,v.x,v.y,v.z);
  }
  for(let i=0;i<p.count;i+=rows.length){n.setXYZ(i,0,-1,0);n.setXYZ(i+rows.length-1,0,1,0)}
- const mesh=new T.Mesh(g,microSurface808(mat,'leather',2,2));
+ const finish=microSurface808(mat,'leather',2,2);
+ if(soleColor){
+  const soleTint=new T.Color(soleColor),upperTint=mat.color.clone(),rgb=[];
+  for(let i=0;i<p.count;i++){
+   const h=rows[i%rows.length][0],blend=T.MathUtils.smoothstep(h,.012,.026);
+   rgb.push(...soleTint.clone().lerp(upperTint,blend).toArray());
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));finish.color.set('#ffffff');finish.vertexColors=true;
+ }
+ const mesh=new T.Mesh(g,finish);
  mesh.name='Shoe';mesh.position.set(x,pivot/sy,0);mesh.scale.set(1/sx,1/sy,1/sz);body.add(mesh);
 }

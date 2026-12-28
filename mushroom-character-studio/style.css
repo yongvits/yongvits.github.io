@@ -119,3 +119,6 @@ header,.stage{border-bottom:2px solid #202945}
 #clips53 img{width:100%;height:auto;border-radius:10px}
 #clips53 button[aria-pressed=true]{background:#fbefc9;border-color:#94743a;box-shadow:inset 0 0 0 1px #94743a}
 #clips53 button[aria-pressed=true]:after{content:'✓';position:absolute;top:6px;right:6px;border-radius:50%;width:18px;height:18px;background:#416846;color:white;line-height:18px}
+
+/* Footwear colorway controls */
+.shoe-part-tabs809{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 10px}.shoe-part-tabs809 button{min-width:0;padding:6px 4px;font-size:13px;white-space:nowrap;background:#fffdf8;color:#263532}.shoe-part-tabs809 button[aria-pressed=true]{background:#255d54;color:white;border-color:#255d54}.shoe-part-tabs809 button[hidden]{display:none!important}.shoe-color-info809{font-size:12px;line-height:1.35;color:#536862;margin:6px 0 10px}.shoe-color-resets809{justify-content:space-between}.shoe-color-resets809 button{font-size:12px;min-height:32px}.shoe-card-custom809{font-size:10px;color:#275c4b;padding:0 7px 6px;line-height:1.1}.shoe-card-custom809[hidden]{display:none!important}

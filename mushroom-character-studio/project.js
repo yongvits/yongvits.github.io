@@ -1,3 +1,4 @@
+import {cleanShoeColors809,migrateShoeColors809} from './shoe-colors809.js';
 import {equipChristmas806,isChristmas805} from './christmas805.js?v=80.6';
 import {handPoses802} from './hand-style802.js?v=80.6';
 import {irisFinishes77,catchlights77} from './iris77.js?v=77.0';
@@ -11,8 +12,8 @@ import {bottoms,trouserCuts,pantsAllowed,separates,themes,shirtLetterDefaults805
 import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=80.6';
 import {presets,applyPreset,reactions} from './blend.js?v=77.2';
-import {panels} from './options.js?v=80.8';
-import {defaults} from './character33.js?v=80.8';
+import {panels} from './options.js?v=1.80';
+import {defaults} from './character33.js?v=1.80';
 import {poses,motions} from './rig.js?v=80.6';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
@@ -112,6 +113,7 @@ export function readProject(text){
  }
  if(state.holidayParts806!==true&&isChristmas805(clean.outfit))equipChristmas806(clean,clean.outfit,{legacy:true});
  clean.holidayParts806=true;
+ clean.shoeColors809=cleanShoeColors809(state.shoeColors809);migrateShoeColors809(clean);
  clean.bottom??="auto";
  if(range(state.cut65,-100,100))clean.cut65=state.cut65;
  const modern=range(state.pitch65,-90,90);

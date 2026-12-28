@@ -3,7 +3,7 @@ import {retroHats802,retroBags802,retroLabels802,retroPalette802} from './retro-
 import {earNames79} from './ears79.js?v=79.0';
 import {mouthNames} from './face70.js?v=77.2';
 import {ends} from './limbs57.js?v=57.0';
-import {footwear} from './footwear.js?v=80.8';
+import {footwear} from './footwear.js?v=1.80';
 import {lashNames} from './lashes.js?v=77.1';
 import {styles} from './beard.js?v=80.6';
 import {labels,colors} from './wardrobe.js?v=80.6';

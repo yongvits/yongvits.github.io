@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {baseShoePalette809,shoeOverrides809,tintShoe809} from './shoe-colors809.js';
 import {texture808,micro808,microSurface808} from './shoe-material808.js';
 import {shoeCatalog} from './footwear-catalog.js?v=49';
 export {footwearGroup,footwearGroups} from './footwear-catalog.js?v=49';
@@ -145,7 +146,14 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,
  const landmarks=shoeProfiles[id]??modelProfile(spec);
  const rows=roundToe(landmarks,grove?.72:isB?.76:isS?.86:.93);
  const profile=interpolator(rows),start=rows[0][0],end=rows.at(-1)[0];
- const footColor=state.shoeColor||spec?.[7]||(isS?'#221f22':isJ?'#282429':'#372827');
+ const base809=baseShoePalette809(id,state),edit809=shoeOverrides809(state,id);
+ // Keep the original pigment table for seam and material normal generation.
+ // Tint only the resulting color, so same-color custom panels retain relief.
+ const footColor=base809.upper,upperColor=edit809.upper||footColor;
+ const accent809=(raw,ref=base809.accent)=>tintShoe809(raw,ref,edit809.accent);
+ const sole809=(raw,ref=base809.sole)=>tintShoe809(raw,ref,edit809.sole);
+ const lace809=raw=>tintShoe809(raw,base809.laces,edit809.laces);
+ const upper809=(raw,ref=footColor)=>tintShoe809(raw,ref,edit809.upper);
  const lengthScale=isB?1:grove?1.13:1.23;
  // The ankle pivot remains at zero. All sewn parts use the same last.
  const ankleOffset=isB?0:grove?.062:isJ?.056:isS?.066:spec[2][1]>.13?.055:.064;
@@ -335,9 +343,37 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,
     }
    }
  }
+ // Fixed original pigment roles: tonal body/texture shades follow Upper;
+ // stitched overlays, logos and heel tabs follow Accent. Rubber toe caps
+ // on Chuck/Superstar follow Sole. Preserve every original pigment if unset.
+ const upperShades809={
+  jordan:['#151217','#201c20','#15151a','#352d31'],samba:['#484349','#292429'],tallboot:['#302222'],
+  j11:['#13121d','#3b3543'],corsair:['#936225'],cortez:['#ccc4bd'],oldskool:['#2c2830'],
+  stansmith:['#7f7c6f'],airforce:['#aaa49a','#ded7c9'],dunk:['#aaaeb1'],yeezy:['#9b8e7f'],
+ };
+ const soleShades809={chuck:['#e9e2d1'],superstar:['#c2b9a9','#e4ddd0']};
+ const primaryAccent809={jordan:['#d6273d','#bc142a','#301b21'],samba:['#eee7dd','#f3f0e8'],
+  groveHigh:['#f6f2e9','#d8cdbe','#f3ece0','#e9e3d8'],j3:['#cb1d32'],yeezy:['#87786a']};
+ const recolorCache809=new Map();
+ function color808(raw){
+  if(!edit809.upper&&!edit809.accent&&!edit809.sole)return raw;
+  if(recolorCache809.has(raw))return recolorCache809.get(raw);
+  const original='#'+raw.toString(16).padStart(6,'0');
+  let result;
+  if(original===footColor||upperShades809[id]?.includes(original))result=upper809(original);
+  else if(soleShades809[id]?.includes(original))result=sole809(original,id==='chuck'?'#e9e2d1':'#e4ddd0');
+  else {
+   let ref=base809.accent;
+   if(primaryAccent809[id]?.includes(original)&&id==='groveHigh')ref='#f3ece0';
+   // White canvas patch, mesh, or black trimming keep their relief and
+   // tonal contrast when the user chooses a single accent color.
+   result=accent809(original,ref);
+  }
+  const value=parseInt(result.slice(1),16);recolorCache809.set(raw,value);return value;
+ }
  function upperMaps808(){
   const lite=state.previewLite===true,width=lite?384:640,height=lite?192:320;
-  const key=[id,footColor,id==='checker'?(w/k).toFixed(3):'',width].join('/');
+  const key=[id,footColor,edit809.upper||'',edit809.accent||'',edit809.sole||'',id==='checker'?(w/k).toFixed(3):'',width].join('/');
   if(!upperMaps.has(key)){
    const data=new Uint8Array(width*height*4),normal=new Uint8Array(data.length);
    const palette=new Uint32Array(width*height),heights=new Float32Array(width*height);
@@ -388,7 +424,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,
       if(seam<.0037){pigment*=.82;bump-=.105}
       else if(seam>.006&&seam<.010&&((i+j*.63)%8)<4.1){pigment*=.88;bump+=.12}
     }
-    const n4=n*4;data[n4]=Math.min(255,(c>>16)*pigment);data[n4+1]=Math.min(255,((c>>8)&255)*pigment);data[n4+2]=Math.min(255,(c&255)*pigment);data[n4+3]=255;heights[n]=bump;
+    const n4=n*4,pigmentColor=color808(c);data[n4]=Math.min(255,(pigmentColor>>16)*pigment);data[n4+1]=Math.min(255,((pigmentColor>>8)&255)*pigment);data[n4+2]=Math.min(255,(pigmentColor&255)*pigment);data[n4+3]=255;heights[n]=bump;
    }
    const h=(x,y)=>heights[Math.max(0,Math.min(height-1,y))*width+Math.max(0,Math.min(width-1,x))];
    for(let j=0;j<height;j++)for(let i=0;i<width;i++){
@@ -448,22 +484,34 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,
     // Separate the cap planes so neither can z-fight at the forefoot.
     const overhang=.007*T.MathUtils.smoothstep(u,.63,1)-.0035*(1-T.MathUtils.smoothstep(u,0,.24));
     p.push(x*width*rib+(z>0?.012*(z/end)**1.5:0)*side,y+spring+lift,z+overhang);
-    const slot=j%6<2;
-    color.set(li<(grove?2:3)?(grove?footColor:outsole):crepe);
-    if(id==='j3'&&li>=4&&u<.76)color.set('#bc2032');
-    if(id==='j4'&&li>=4&&u<.43)color.set('#1b1b25');
-    if(id==='j4'&&u>.33&&u<.76&&li<=4)color.set('#bd2036');
-    if(id==='j5'&&li>=4&&u<.53)color.set('#201f26');
-    if(id==='cortez'&&li===4&&u<.75)color.set('#303c67');
+    const slot=j%6<2,lower=li<(grove?2:3);
+    let role=lower&&(isJ||['air','shark','wave','runner'].includes(tool))?'accent':'sole';
+    let ref=lower?(grove?footColor:outsole):crepe;
+    color.set(ref);
+    if(id==='j3'&&li>=4&&u<.76){color.set('#bc2032');role='accent';ref='#bc2032'}
+    if(id==='j4'&&li>=4&&u<.43){color.set('#1b1b25');role='accent';ref='#1b1b25'}
+    if(id==='j4'&&u>.33&&u<.76&&li<=4){color.set('#bd2036');role='accent';ref='#bd2036'}
+    if(id==='j5'&&li>=4&&u<.53){color.set('#201f26');role='accent';ref='#201f26'}
+    if(id==='cortez'&&li===4&&u<.75){color.set('#303c67');role='accent';ref='#303c67'}
     if(li===2&&slot)color.multiplyScalar(.8);
     if(li===4&&!isS&&!grove)color.multiplyScalar(.88);
-    if(tool==='air'&&li>=2&&li<=5&&u>.045&&u<.34)color.set(accent);
-    if(tool==='air'&&li===3&&u>.10&&u<.26)color.set('#a0b1b2');
-    if(tool==='shark'&&li>=2&&li<=4&&u>.39&&u<.67&&Math.cos(u*53)>.08)color.set(accent);
-    if(tool==='wave'&&li===3&&Math.sin(u*17)>.25)color.set(outsole);
-    if(tool==='runner'&&li===3&&u<.47)color.set(accent);
-    if(tool==='foxing'&&li===5&&u>.06&&u<.91)color.set('#514746').lerp(new T.Color(crepe),.45);
+    if(tool==='air'&&li>=2&&li<=5&&u>.045&&u<.34){color.set(accent);role='accent';ref=accent}
+    if(tool==='air'&&li===3&&u>.10&&u<.26){color.set('#a0b1b2');role='window'}
+    if(tool==='shark'&&li>=2&&li<=4&&u>.39&&u<.67&&Math.cos(u*53)>.08){color.set(accent);role='accent';ref=accent}
+    if(tool==='wave'&&li===3&&Math.sin(u*17)>.25){color.set(outsole);role='accent';ref=outsole}
+    if(tool==='runner'&&li===3&&u<.47){color.set(accent);role='accent';ref=accent}
+    if(tool==='foxing'&&li===5&&u>.06&&u<.91){color.set('#514746').lerp(new T.Color(crepe),.45);role='accent';ref=crepe}
     if(tool==='rib'&&li>0&&Math.cos(u*193)>.25)color.multiplyScalar(.79);
+    // Preserve traction-slot shading and molded sidewall contrast. The
+    // primary Sole is independent; branded colored inserts follow Accent.
+    if(role!=='window'&&(edit809.sole||role==='accent'&&edit809.accent)){
+     const raw='#'+color.getHexString();
+     if(role==='accent'&&edit809.accent)color.set(accent809(raw,ref));
+     else if(edit809.sole){
+      color.set(sole809(raw,ref));
+      if(lower)color.multiplyScalar(.72);
+     }
+    }
     rgb.push(color.r,color.g,color.b);uv.push(j/n,li/(levels.length-1));
    }
   }
@@ -509,7 +557,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,
   const cuffDepth=.90;
   collar.scale(1,1,cuffDepth);collar.translate(0,0,-ankleOffset);
   collar.computeVertexNormals();
-  const cuff=add('Padded high-top collar',collar,'#252735',{rough:.85});
+  const cuff=add('Padded high-top collar',collar,accent809('#252735','#282b38'),{rough:.85});
   cuff.userData.ankleBlend={foot:joint,shin,scale:k,height:.206*k};
 
   // The padded tongue bends up and back toward the ankle above the top lace.
@@ -535,18 +583,18 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,
   const tongue=new T.BufferGeometry();
   tongue.setAttribute('position',new T.Float32BufferAttribute(p,3));tongue.setIndex(indices);
   tongue.computeVertexNormals();
-  add('Padded tongue',tongue,'#eae5db',{rough:.84});
+  add('Padded tongue',tongue,accent809('#eae5db','#f3ece0'),{rough:.84});
   const patch=new T.SphereGeometry(1,24,14).scale(.034,.026,.006).rotateX(-.54);
   patch.translate(0,.255,.009);
-  add('Tongue label',patch,footColor);
-  wire('Tongue embroidery',[[-.018,.250,.016],[0,.262,.019],[.018,.251,.016]],.0024,'#fff7e9');
+  add('Tongue label',patch,upperColor);
+  wire('Tongue embroidery',[[-.018,.250,.016],[0,.262,.019],[.018,.251,.016]],.0024,accent809('#fff7e9','#f3ece0'));
 
   for(const [z,y,radius] of tongueShape.slice(0,5)){
    const span=radius*.95;
    wire('Rounded lace',Array.from({length:17},(_,j)=>{
     const t=j/8-1;
     return [t*span,y+.009+.012*(1-t*t),z+.012+.007*(1-t*t)];
-   }),.0080,'#252735');
+   }),.0080,lace809('#252735'));
   }
   // Raised curved emblem on each outside quarter, fitted to the shoe surface.
   const logoCurve=Array.from({length:21},(_,i)=>{
@@ -556,7 +604,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,
    const cos=Math.sqrt(1-signed(rise,1/.75)**2);
    return [side*(r*signed(cos,crossSection)+.003)+(z>0?.012*(z/end)**1.5*side:0),y,z];
   });
-  wire('Raised quarter trim',logoCurve,.007,'#252735');
+  wire('Raised quarter trim',logoCurve,.007,accent809('#252735','#282b38'));
  }
  if(isB){
   const rx=Math.max(.100,legRadius*sx/w+.017);
@@ -566,14 +614,14 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,
   ];
   const shaft=new T.LatheGeometry(ringRows.map(([y,r])=>new T.Vector2(r*rx,y)),52);
   shaft.scale(1,1,.93);shaft.translate(0,0,-.010);
-  const tube=add('Boot shaft',shaft,footColor,{rough:.55,bone:shin});tube.userData.ankleBlend={foot:joint,shin,scale:k,height:bootLip*k};
+  const tube=add('Boot shaft',shaft,upperColor,{rough:.55,bone:shin});tube.userData.ankleBlend={foot:joint,shin,scale:k,height:bootLip*k};
   tube.material=microSurface808(tube.material,'leather',3,2);
   for(const [y,q] of [[.321,.978],[.361,1.012]]){
    const b=new T.LatheGeometry([[y-.009,q-.006],[y-.008,q+.015],[y+.008,q+.015],[y+.009,q-.006]].map(([y,r])=>new T.Vector2(r*rx,y)),44);
-   b.scale(1,1,.93);b.translate(0,0,-.010);add('Boot band',b,'#20191c',{bone:shin});
+   b.scale(1,1,.93);b.translate(0,0,-.010);add('Boot band',b,accent809('#20191c'),{bone:shin});
   }
-  const buckle=new T.BoxGeometry(.012,.037,.049,2,2,2);buckle.translate(side*rx*1.02,.337,-.007);add('Boot buckle',buckle,'#a97648',{bone:shin,rough:.35});
-  const tongue=new T.BoxGeometry(.002,.023,.034);tongue.translate(side*rx*1.089,.337,-.007);add('Buckle inset',tongue,'#292023',{bone:shin});
+  const buckle=new T.BoxGeometry(.012,.037,.049,2,2,2);buckle.translate(side*rx*1.02,.337,-.007);add('Boot buckle',buckle,accent809('#a97648','#a97648'),{bone:shin,rough:.35});
+  const tongue=new T.BoxGeometry(.002,.023,.034);tongue.translate(side*rx*1.089,.337,-.007);add('Buckle inset',tongue,accent809('#292023'),{bone:shin});
  }else if(!grove&&spec?.[10]!=='none'){
   const style=spec?.[10],count=style==='high'?8:style==='mid'||style==='cord'?6:style==='three'?5:style==='padded'?5:style==='fat'?5:isJ?6:5;
   const laceColor=spec?(spec[6]==='knit'?'#9b8e7f':spec[6]==='patent'?'#252333':spec[6]==='jazz'||spec[6]==='canvas'?'#eeeae5':(/^#(?:e|f){1}/i.test(spec[7])?'#dcd7d2':spec[7])):isJ?'#1b181d':'#434046';
@@ -605,14 +653,14 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,
   });
   for(const dir of [-1,1]){
    const seam=rows.map(({x,z})=>surface(dir*(x+.010),z,.001));
-   wire('Eyestay piping',seam,.00155,isJ?'#534449':eyelet);
+   wire('Eyestay piping',seam,.00155,accent809(isJ?'#534449':eyelet));
    for(const {x,z} of rows){
     if(style==='cord')continue;
     const g=new T.TorusGeometry(.0049,.00125,6,14).rotateX(Math.PI/2);
     const slope=(profile(z+.001)[1]-profile(z-.001)[1])/.002;
     g.rotateX(Math.atan(slope));
     g.translate(...surface(dir*x,z,.0014));
-    add('Eyelet',g,eyelet,{rough:.46});
+    add('Eyelet',g,accent809(eyelet),{rough:.46});
    }
    for(let i=1;i<rows.length;i++){
     const a=rows[i-1],b=rows[i];
@@ -624,11 +672,11 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,
      const arch=radius*(dir>0?3.25:1.08)*Math.sin(Math.PI*t);
      return surface(x,z,.001+arch*Math.hypot(1,slope));
     });
-    wire('Cross lace',points,radius,isJ?'#353035':laceColor);
+    wire('Cross lace',points,radius,lace809(isJ?'#353035':laceColor));
    }
   }
   const toe=rows.at(-1);
-  wire('Bottom lace',Array.from({length:17},(_,i)=>surface(toe.x*(i/8-1),toe.z,.003)),radius,laceColor);
+  wire('Bottom lace',Array.from({length:17},(_,i)=>surface(toe.x*(i/8-1),toe.z,.003)),radius,lace809(laceColor));
   if(isJ){
    const perforations=[];
    for(let row=0;row<4;row++){
@@ -650,7 +698,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
    g.setIndex(indices);g.computeVertexNormals();
-   add('Toe perforation insets',g,'#59121b');
+   add('Toe perforation insets',g,accent809('#59121b','#d6273d'));
   }
  }
  if(highTop&&!state.skates60){
