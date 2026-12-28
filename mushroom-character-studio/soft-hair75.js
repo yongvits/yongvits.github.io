@@ -1,4 +1,4 @@
-import {hairMaps752,applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=80.5';
+import {hairMaps752,applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=80.7';
 import {fuseSoft} from './hair-union75.js?v=75.0'
 import {hairLOD75} from './lod75.js?v=75.0';
 import {softSpecs75} from './hair-specs75.js?v=75.0';

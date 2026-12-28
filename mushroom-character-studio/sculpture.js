@@ -1,5 +1,5 @@
 import {hairClearance} from './hair-fit.js?v=53.0';
-import {applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=80.5';
+import {applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=80.7';
 import {hairLOD75} from './lod75.js?v=75.0';
 import {looseSoft75} from './hair-specs75.js?v=75.0';
 import {crossSection} from './faces.js?v=53.0';

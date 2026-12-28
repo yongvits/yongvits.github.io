@@ -7,7 +7,7 @@ import {hairPartAngle782,hairPartTitle782,hairPartLabels783} from './hair-part-v
 import hairPartCards782 from './hair-part-cards782.js?v=78.3';
 import {mouthCards772} from './mouth-cards772.js?v=77.2';
 import {irisFinishes77,irisDefaults77,catchlights77} from './iris77.js?v=77.0';
-import {hairFinishes77,applyHairDetail752} from './hair-detail752.js?v=80.5';
+import {hairFinishes77,applyHairDetail752} from './hair-detail752.js?v=80.7';
 import {expressionPanel76} from './expressions76.js?v=77.2';
 import {applyAO75} from './ao75.js?v=75.2';
 let hairCards75={},hairCardsLoad75;
@@ -22,7 +22,7 @@ import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=77.3';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=80.6';
+import {aim65,preview65} from './light65.js?v=80.7';
 import {paint64} from './paint64.js?v=77.3';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -47,13 +47,13 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=80.6';
+import {gearTile,clearGearTiles} from './gear50.js?v=80.7';
 import {retroHats802,retroBags802,retroPack802} from './retro-accessories802.js?v=80.2';
 import {personality} from './personality.js?v=80.3';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
-import {hasLengths} from './sculpture.js?v=80.5';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=80.6';
+import {hasLengths} from './sculpture.js?v=80.7';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=80.7';
 import {fabrics,collection} from './fabric.js?v=80.5';
 import baseLooks from './looks.js?v=31';
 
@@ -64,7 +64,7 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js?v=77.1';
 import {presets,controls as channels,applyPreset} from './blend.js?v=77.2';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=80.6';
+import {readProject} from './project.js?v=80.7';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed,shirtLetterDefaults805,cleanShirtLetter805,isRaceBib805} from './wardrobe.js?v=80.6';
 import {gaits} from './gait.js?v=52.15';
@@ -73,11 +73,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.6';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.7';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
-import {hairGroups} from './hairstyles.js?v=80.5';
-import {panels} from './options.js?v=80.6';
+import {hairGroups} from './hairstyles.js?v=80.7';
+import {panels} from './options.js?v=80.7';
 
 const roundChibi = {labBody:true,softDetails795:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -203,7 +203,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const {openCity:open}=await import('./city-play68.js?v=80.6');
+      const {openCity:open}=await import('./city-play68.js?v=80.7');
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:false,
@@ -916,6 +916,7 @@ function start(){
       const b=button(name,finish,()=>{state.hairFinish77=id;for(const btn of finish.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.finish795===id));refreshHair77();record()});b.dataset.finish795=id;b.setAttribute('aria-pressed',String(state.hairFinish77===id));
     }
     slider77(area,'Groove depth','hairGroove77',50,'hair');
+    const shadow=slider77(area,'Groove shadow','hairShadow807',30,'hair');shadow.querySelector('input').step=5;shadow.title='Adjusts dark pigment only; Groove depth and normal map stay unchanged.';
     if(canSway){const row=document.createElement('label'),r=document.createElement('input'),o=document.createElement('output');row.className='range';r.type='range';r.value=state.hairSway??50;r.setAttribute('aria-label','Hair sway');o.textContent=r.value+'%';row.append('Hair sway',o,r);r.oninput=()=>{state.hairSway=+r.value;o.textContent=r.value+'%'};r.onchange=()=>{updateModel();record()};area.append(row);}
     const tool=area.querySelector('[data-hair-setting=tools]');if(tool)area.append(tool);
   }
