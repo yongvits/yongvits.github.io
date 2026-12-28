@@ -22,7 +22,7 @@ import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=77.3';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=80.3';
+import {aim65,preview65} from './light65.js?v=80.4';
 import {paint64} from './paint64.js?v=77.3';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -44,13 +44,13 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=80.2';
+import {gearTile,clearGearTiles} from './gear50.js?v=80.4';
 import {retroHats802,retroBags802,retroPack802} from './retro-accessories802.js?v=80.2';
 import {personality} from './personality.js?v=80.3';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=77.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=80.3';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=80.4';
 import {fabrics,collection} from './fabric.js?v=80.2';
 import baseLooks from './looks.js?v=31';
 
@@ -61,7 +61,7 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js?v=77.1';
 import {presets,controls as channels,applyPreset} from './blend.js?v=77.2';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=80.3';
+import {readProject} from './project.js?v=80.4';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=80.2';
 import {gaits} from './gait.js?v=52.15';
@@ -70,11 +70,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.3';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.4';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=77.0';
-import {panels} from './options.js?v=80.2';
+import {panels} from './options.js?v=80.4';
 
 const roundChibi = {labBody:true,softDetails795:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -200,7 +200,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const {openCity:open}=await import('./city-play68.js?v=80.3');
+      const {openCity:open}=await import('./city-play68.js?v=80.4');
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:false,
@@ -1237,8 +1237,8 @@ function start(){
         const fitRow=section(area,'Hat fit');
         const hood=['pilot','trailHood','retroAviator'].includes(state.hat);
         for(const [name,size,shift,tilt] of (hood?[['Fitted',85,50,50]]:[['Mini',14,83,62],['Small',49,50,50],['Classic',85,50,50]])){
-          const btn=button(name,fitRow,()=>{Object.assign(state,{hatSize:size,hatLift:50,hatShift:shift,hatTilt:tilt});closeUp=true;shoeClose=false;controls();updateModel();setView(0);record()});
-          btn.dataset.fit=name;btn.setAttribute('aria-pressed',state.hatLift===50&&state.hatSize===size&&state.hatShift===shift&&state.hatTilt===tilt);
+          const btn=button(name,fitRow,()=>{Object.assign(state,{hatSize:size,hatLift:50,hatShift:shift,hatDepth:50,hatTilt:tilt});closeUp=true;shoeClose=false;controls();updateModel();setView(0);record()});
+          btn.dataset.fit=name;btn.setAttribute('aria-pressed',state.hatLift===50&&state.hatSize===size&&state.hatShift===shift&&state.hatDepth===50&&state.hatTilt===tilt);
         }
       }
       if((key.startsWith('hat')&&key!=='hat'&&state.hat==='none')||(key==='bagTint'&&state.bag==='none'))continue;
@@ -1260,7 +1260,7 @@ function start(){
       if(kind==='range'){
         const row=document.createElement('label'),val=document.createElement('output'),input=document.createElement('input');
         row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];if(['handSize','footSize','volume'].includes(key))input.max=70;
-        const display=v=>hairAdjustKeys791.includes(key)?hairAdjustDisplay791(key,+v):earKeys79.includes(key)?earDisplay79(key,+v):Object.hasOwn(ends,key)?+percent(+v).toFixed(1)+'%':key==='hatSize'?Math.round((['pilot','trailHood','retroAviator'].includes(state.hat)?87+.17*v:25+.8*v))+'%':key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
+        const display=v=>hairAdjustKeys791.includes(key)?hairAdjustDisplay791(key,+v):earKeys79.includes(key)?earDisplay79(key,+v):Object.hasOwn(ends,key)?+percent(+v).toFixed(1)+'%':key==='hatSize'?Math.round((['pilot','trailHood','retroAviator'].includes(state.hat)?87+.17*v:25+.8*v))+'%':key==='hatDepth'?(+v===50?'Center':(+v<50?'Back ':'Front ')+Math.abs(+v-50)*2+'%'):key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
         row.dataset.field=key;input.setAttribute('aria-label',label);val.textContent=display(state[key]);row.append(label,val,input);area.append(row);
         input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);
           if(key.startsWith('hat')){

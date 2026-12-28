@@ -10,8 +10,8 @@ import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v
 import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=77.1';
 import {presets,applyPreset,reactions} from './blend.js?v=77.2';
-import {panels} from './options.js?v=80.2';
-import {defaults} from './character33.js?v=80.3';
+import {panels} from './options.js?v=80.4';
+import {defaults} from './character33.js?v=80.4';
 import {poses,motions} from './rig.js?v=80.3';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};

@@ -11,7 +11,11 @@ export function headwear(head,s,mat,sphere,stroke){
  const offset=((s.hatShift??50)-50)/50*(1-.84*fit)*.56;
  const tilt=-((s.hatTilt??50)-50)/50*(.55-.39*fit)-offset*.64;
  const start=head.children.length;
- const forward=(1-fit)*.22;let seat=1.95;
+ // Head-local +Z points toward the face. A fitted hood has less travel;
+ // small decorative hats have more. Neutral retains the previous fit exactly.
+ const depth=T.MathUtils.clamp(s.hatDepth??50,0,100);
+ const depthTravel=hood?.13:T.MathUtils.lerp(.36,.24,fit);
+ const forward=(1-fit)*.22+(depth-50)/50*depthTravel;let seat=1.95;
  for(const part of head.children){
   if(!['Head','Sculpted hair'].includes(part.name))continue;
   part.updateMatrix();
