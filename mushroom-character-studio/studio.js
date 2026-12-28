@@ -22,13 +22,13 @@ import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=77.3';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=80.7';
+import {aim65,preview65} from './light65.js?v=80.8';
 import {paint64} from './paint64.js?v=77.3';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
 import {ends,percent} from './limbs57.js?v=57.0';
-import wardrobeCards from './outfits58.js?v=58.0';
-import christmasCards805 from './christmas-cards805.js?v=80.5';
+import wardrobeCards from './outfits58.js?v=80.8';
+import christmasCards805 from './christmas-cards805.js?v=80.8';
 import {isChristmas805,holidayHats806,isHolidayHat806,holidayHatScale806,equipChristmas806,holidaySantaBeard806} from './christmas805.js?v=80.6';
 import holidayPartsCards806 from './holiday-parts-cards806.js?v=80.6';
 import {listen} from './pick56.js?v=56.2';
@@ -46,25 +46,25 @@ import {mixName} from './choreo.js?v=53.2';
 import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
-import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=80.7';
+import {footwearPanel} from './footwear-panel.js?v=80.8';
+import {gearTile,clearGearTiles} from './gear50.js?v=80.8';
 import {retroHats802,retroBags802,retroPack802} from './retro-accessories802.js?v=80.2';
 import {personality} from './personality.js?v=80.3';
 import gearTiles from './gear-tiles.js?v=44';
-import bodyCards from './cards33.js?v=58.0';
+import bodyCards from './cards33.js?v=80.8';
 import {hasLengths} from './sculpture.js?v=80.7';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=80.7';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=80.8';
 import {fabrics,collection} from './fabric.js?v=80.5';
 import baseLooks from './looks.js?v=31';
 
 const looks=baseLooks;
 import previews from './previews-v23.js';
 import {printEditor} from './print-editor.js?v=56.2';
-import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
+import {footwearGroup,footwearGroups} from './footwear.js?v=80.8';
 import {lashIcon} from './lashes.js?v=77.1';
 import {presets,controls as channels,applyPreset} from './blend.js?v=77.2';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=80.7';
+import {readProject} from './project.js?v=80.8';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed,shirtLetterDefaults805,cleanShirtLetter805,isRaceBib805} from './wardrobe.js?v=80.6';
 import {gaits} from './gait.js?v=52.15';
@@ -73,11 +73,11 @@ import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.7';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.8';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=80.7';
-import {panels} from './options.js?v=80.7';
+import {panels} from './options.js?v=80.8';
 
 const roundChibi = {labBody:true,softDetails795:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -203,7 +203,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const {openCity:open}=await import('./city-play68.js?v=80.7');
+      const {openCity:open}=await import('./city-play68.js?v=80.8');
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:false,
@@ -426,7 +426,7 @@ function start(){
     portraits.forEach(([,eye,nose,mouth],i)=>byId('faces63').querySelectorAll('button')[i].setAttribute('aria-pressed',state.eyeShape===eye&&!state.eyeL&&!state.eyeR&&state.noseType===nose&&state.mouth===mouth));
     byId('tune60').hidden=mode==='classic';
     byId('streetTitle').textContent=styles64[mode][0];
-    shoePanel?.sync(state.footwear,state.shoeColor,!!state.skates60);
+    shoePanel?.sync(state.footwear,state.shoeColor,!!state.skates60,state.shoeSize808);
     for(const key in streetDefaults){
       const el=byId(key);
       el[el.type==='checkbox'?'checked':'value']=state[key]??streetDefaults[key];
@@ -937,6 +937,7 @@ function start(){
         names:fields.find(field=>field.key==='footwear').values,
         colors:fields.find(field=>field.key==='shoeColor').values,
         groups:footwearGroups,groupFor:footwearGroup,button,
+        onSize(size){if(size===state.shoeSize808)return;editFeature('shoeSize808',size);updateModel();record();},
         onMode(enabled){
           if(!!state.skates60===enabled)return;
           state.skates60=enabled;updateModel();record();
@@ -944,7 +945,7 @@ function start(){
         onColor(color){
           if(color===state.shoeColor)return;
           if(color)editFeature('shoeColor',color);else delete state.shoeColor;
-          shoePanel.sync(state.footwear,state.shoeColor,!!state.skates60);
+          shoePanel.sync(state.footwear,state.shoeColor,!!state.skates60,state.shoeSize808);
           updateModel();record();
         },
         onSelect(value){
@@ -954,7 +955,7 @@ function start(){
             if(!state.socks||state.socks==='off')state.socks='crew';
           }
           editFeature('footwear',value);
-          shoePanel.sync(value,state.shoeColor,!!state.skates60);
+          shoePanel.sync(value,state.shoeColor,!!state.skates60,state.shoeSize808);
           updateGrove(area);
           updateModel();record();
         }
@@ -962,7 +963,7 @@ function start(){
     }else if(shoePanel.root.parentNode!==area){
       clearGearTiles(area);area.replaceChildren(shoePanel.root);
     }
-    shoePanel.sync(state.footwear,state.shoeColor,!!state.skates60);
+    shoePanel.sync(state.footwear,state.shoeColor,!!state.skates60,state.shoeSize808);
     updateGrove(area);
   }
   const sculptKeys=['forehead','templeWidth','cheekWidth','chinWidth'];

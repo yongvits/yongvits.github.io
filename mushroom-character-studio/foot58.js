@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {microSurface808} from './shoe-material808.js';
 
 // Cross sections run from the flat contact patch to the instep.
 // Keep the heel under the shin and roll the toe towards the ankle.
@@ -17,8 +18,8 @@ export function originalFoot(body,mat,x,scale,ankleRadius){
  for(let i=0;i<p.count;i++){
    const [h,w,back,front]=rows[i%rows.length],angle=Math.floor(i/rows.length)*Math.PI/32;
    const a=Math.sin(angle),b=Math.cos(angle);
-   const z=(toe*front-heel*back)/2+(toe*front+heel*back)/2*Math.sign(b)*Math.abs(b)**.83;
-   p.setXYZ(i,width*w*Math.sign(a)*Math.abs(a)**.83*(1+.055*b),h*scale-pivot,z);
+   const z=(toe*front-heel*back)/2+(toe*front+heel*back)/2*Math.sign(b)*Math.abs(b)**.91;
+   p.setXYZ(i,width*w*Math.sign(a)*Math.abs(a)**.91*(1+.055*b),h*scale-pivot,z);
  }
  g.computeVertexNormals();
  const n=g.attributes.normal;
@@ -27,6 +28,6 @@ export function originalFoot(body,mat,x,scale,ankleRadius){
    n.setXYZ(j,v.x,v.y,v.z);n.setXYZ(k,v.x,v.y,v.z);
  }
  for(let i=0;i<p.count;i+=rows.length){n.setXYZ(i,0,-1,0);n.setXYZ(i+rows.length-1,0,1,0)}
- const mesh=new T.Mesh(g,mat);
+ const mesh=new T.Mesh(g,microSurface808(mat,'leather',2,2));
  mesh.name='Shoe';mesh.position.set(x,pivot/sy,0);mesh.scale.set(1/sx,1/sy,1/sz);body.add(mesh);
 }

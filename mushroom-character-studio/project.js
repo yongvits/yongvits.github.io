@@ -11,8 +11,8 @@ import {bottoms,trouserCuts,pantsAllowed,separates,themes,shirtLetterDefaults805
 import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=80.6';
 import {presets,applyPreset,reactions} from './blend.js?v=77.2';
-import {panels} from './options.js?v=80.7';
-import {defaults} from './character33.js?v=80.7';
+import {panels} from './options.js?v=80.8';
+import {defaults} from './character33.js?v=80.8';
 import {poses,motions} from './rig.js?v=80.6';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
@@ -51,6 +51,7 @@ export function readProject(text){
  if(state.hairMix&&Object.keys(library).every(k=>Object.hasOwn(library[k],state.hairMix[k]))){
    clean.hairMix=Object.fromEntries(Object.keys(library).map(k=>[k,state.hairMix[k]]));
  }
+ if(range(state.shoeSize808,85,145))clean.shoeSize808=state.shoeSize808;
  if(range(state.hairSway,0,100))clean.hairSway=state.hairSway;
  if(state.mix)clean.mix=cleanMix(state.mix);
  if(state.live)clean.live=settings(state.live);

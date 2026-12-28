@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {texture808,micro808,microSurface808} from './shoe-material808.js';
 import {shoeCatalog} from './footwear-catalog.js?v=49';
 export {footwearGroup,footwearGroups} from './footwear-catalog.js?v=49';
 
@@ -70,22 +71,18 @@ function modelProfile(spec){
 // Preserve the ankle and the model-specific height landmarks, then roll the
 // last into a round, full toe. The sole samples the same plan as the upper.
 function roundToe(rows,strength){
- const end=rows.at(-1)[0];
- const start=end-.083;
- const at=interpolator(rows),[radius,top]=at(start);
- const toeLift=.028*strength;
+ const end=rows.at(-1)[0],start=end-.091,at=interpolator(rows),[radius,top,baseSpring]=at(start);
+ const lift=.012*strength,springEnd=rows.at(-1)[3],lo0=-.033+baseSpring;
  const leading=rows.filter(([z])=>z<start).map(([z,width,height,spring])=>[
-  z,width,height+toeLift*T.MathUtils.smoothstep(z,start-.082,start),spring
+  z,width,height+lift*T.MathUtils.smoothstep(z,start-.065,start),spring
  ]);
- const spring=rows.at(-1)[3];
- for(const fraction of [0,.23,.45,.64,.79,.90,.966,1]){
-  const z=T.MathUtils.lerp(start,end,fraction);
-  const [width,height,originalSpring]=at(z);
-  const ellipse=Math.sqrt(Math.max(0,1-fraction**2));
-  const toeTop=-.021+(top+.028)*ellipse;
-  leading.push([z,T.MathUtils.lerp(width,radius*ellipse,strength),
-   T.MathUtils.lerp(height,toeTop,strength)+toeLift*ellipse,
-   T.MathUtils.lerp(originalSpring,spring*(.28+.72*fraction**2),.62)]);
+ for(const t of [0,.22,.44,.63,.78,.89,.956,.981,.994,1]){
+  const z=T.MathUtils.lerp(start,end,t),[width,height,oldSpring]=at(z),ellipse=Math.sqrt(Math.max(0,1-t*t));
+  const spring=T.MathUtils.lerp(oldSpring,T.MathUtils.lerp(baseSpring,springEnd,t*t),.6);
+  const base=-.033+spring,capTop=base+(top-lo0)*ellipse+lift*ellipse;
+  // A continuous rounded tip, no inverted/collapsed top over the toe spring.
+  leading.push([z,Math.max(.00035,T.MathUtils.lerp(width,radius*ellipse,strength)),
+   Math.max(base+.0007,T.MathUtils.lerp(height,capTop,strength)+lift*(1-strength)*ellipse),spring]);
  }
  return leading;
 }
@@ -119,17 +116,34 @@ const sideMark=[[.075,.096],[.48,.032],[.54,.026],[.58,.027],[.61,.034],[.627,.0
 const swoosh=[[.09,.62],[.24,.62],[.39,.63],[.52,.65],[.59,.62],[.60,.54],[.57,.45],[.66,.52],[.69,.64],[.66,.73],[.60,.78],[.52,.79],[.43,.77],[.28,.70]];
 const swooshShade='#151217',brightRed='#d6273d',redShade='#bc142a';
 const upperMaps=new Map();
-export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius){
+// Clothing uses this same fit calculation before constructing the ankle.
+// Width tracks the actual distal leg, not the narrow preset last alone.
+// Keep length growth gentle; retain the brand's height/length proportions.
+export function shoeFit808(id,base,manual,ankleRadius,sx,sz){
+ const world=ankleRadius*Math.max(sx,1.06*sz);
+ const scale=base*manual*Math.max(1,Math.min(1.30,Math.sqrt(world/(.104*base))));
+ if(id==='classic'){
+   const radius=Math.max(.112*scale,ankleRadius*sx*1.145);
+   return {scale,width:scale,stance:(radius+.009)/sx};
+ }
+ const spec=shoeCatalog[id],r=shoeProfiles[id]??modelProfile(spec);
+ const widest=Math.max(...r.map(row=>row[1]));
+ // Width of collar sidewall rather than toe width determines usable opening.
+ const mid=Math.max(...r.filter(row=>row[0]<.025&&row[0]>-.115).map(row=>row[1]));
+ const width=Math.max((id==='tallboot'?1.06:.95)*scale,world*.95/Math.max(.071,mid));
+ return {scale,width,stance:(widest*width*1.065+.012)/sx};
+}
+export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius,fitWidth){
  const id=state.footwear,c=colors[id],spec=shoeCatalog[id];if(!c&&!spec)return false;
  const firstPiece=body.children.length;
  const {x:sx,y:sy,z:sz}=body.scale, k=footScale;
  const widest=spec?Math.max(...spec[3],.112):.112;
- const w=Math.min((id==="tallboot"?1.06:.95)*k,Math.max(.07,hipCentre*sx-.016)/(widest*1.06));
+ const w=fitWidth??Math.min((id==="tallboot"?1.06:.95)*k,Math.max(.07,hipCentre*sx-.016)/(widest*1.06));
  const joint=side>0?'Foot_L':'Foot_R',shin='Shin_'+joint.at(-1);
  const grove=id==='groveHigh';
  const isJ=id==='jordan',isS=id==='samba',isB=id==='tallboot';
  const landmarks=shoeProfiles[id]??modelProfile(spec);
- const rows=grove?landmarks:roundToe(landmarks,isB?.59:.81);
+ const rows=roundToe(landmarks,grove?.72:isB?.76:isS?.86:.93);
  const profile=interpolator(rows),start=rows[0][0],end=rows.at(-1)[0];
  const footColor=state.shoeColor||spec?.[7]||(isS?'#221f22':isJ?'#282429':'#372827');
  const lengthScale=isB?1:grove?1.13:1.23;
@@ -149,7 +163,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
   if(name!=='Shoe')o.userData.joint=bone;body.add(o);return o;
  }
  const signed=(v,p)=>Math.sign(v)*Math.abs(v)**p;
- const crossSection=grove?.71:.82;
+ const crossSection=grove?.81:.90;
  function modelColor(u,h,lateral,x,y,z){
   const [, , ,,, sole,pattern,,accent,mid]=spec;
   // Project the upper onto the toe plane and the quarters onto the side plane.
@@ -157,6 +171,12 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
   const across=x*w/k;
   const fabric=lateral>.68?y:across;
   const mesh=(gx,gy)=>Math.cos(along*gx*2.4)*Math.cos(fabric*gy*10)>.35;
+  const circleCell=(px,py,spacing)=>Math.hypot((px/spacing+.5)%1-.5,(py/spacing+.5)%1-.5)<.18;
+  const elephant=(px,py)=>{
+   // Crooked, broken leather-cell outline running across the toe and heel.
+   const a=Math.sin(px*570+Math.sin(py*190)*1.8), b=Math.sin(py*420+.7*Math.sin(px*220));
+   return Math.abs(a*b)>.20?'#5c565a':'#262329';
+  };
   const sideMark=lateral>.48;
   const guard=h>.67+.075*Math.sin(u*13);
   const brandMark=sideMark&&pathContains(swoosh,u,.78-(y+.009)*5.6);
@@ -184,8 +204,8 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
    if(h>.48&&u>.30&&u<.88&&Math.abs(h-(.55-.13*Math.sin((u-.30)*5)))<.023)return '#47414a';
   }else if(pattern==='elephant'){
    if(u<.36&&h<.23)return '#cb1d32';
-   if(u<.45&&y<.063-.205*Math.abs(u-.105))return mesh(220,52)?'#413c41':'#1b1922';
-   if(u>.675&&y<.009+.04*(u-.70))return '#211f27';
+   if(u<.37&&y<.063-.205*Math.abs(u-.105))return elephant(along,fabric);
+   if(u>.675&&y<.011+.06*(u-.70))return elephant(along,fabric);
    if(u>.33&&u<.64&&h<.32&&lateral>.31)return '#928d91';
   }else if(pattern==='cage'){
    if(u<.12&&y<.11)return '#272530';
@@ -245,7 +265,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
    if(sideMark&&u>.32&&u<.65&&[.46,.55,.64].some(y=>Math.abs(h-y)<.029)&&mesh(181,36))return '#7f7c6f';
   }else if(pattern==='tonal'){
    if(brandMark)return accent;
-   if(u>.73&&h<.40&&mesh(169,41))return '#a59f95';
+   if(u>.70&&u<.92&&h<.35&&lateral<.65&&circleCell(along,across,.015))return '#aaa49a';
    if(h>.65&&u>.67||u<.19&&h>.50)return '#ded7c9';
   }else if(pattern==='max90'){
    if(guard)return u<.34?'#413742':accent;
@@ -253,9 +273,9 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
    if(sideMark&&u>.24&&u<.64&&h>.25&&h<.6)return mesh(172,50)?'#999199':'#e1dadd';
   }else if(pattern==='dunk'){
    if(brandMark||u<.25+.09*h&&h>.32||u>.74&&h>.40||h<.27&&u>.27&&u<.72&&lateral>.29)return accent;
-   if(u>.73&&h<.32&&mesh(162,46))return '#a0a2a0';
+   if(u>.69&&u<.91&&h<.32&&lateral<.61&&circleCell(along,across,.016))return '#aaaeb1';
   }else if(pattern==='knit'){
-   if(sideMark&&u>.16&&u<.83&&Math.abs(h-(.59+.13*Math.sin(u*5)))<.078)return '#70665f';
+   if(sideMark&&u>.15&&u<.88&&Math.abs(h-(.58+.10*Math.sin(u*5)))<.091)return '#87786a';
    if(mesh(291,60))return '#9b8e7f';
   }
   return footColor;
@@ -315,42 +335,78 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
     }
    }
  }
- function upperMap(){
-  const lite=state.previewLite===true,width=lite?512:768,height=lite?256:384;
+ function upperMaps808(){
+  const lite=state.previewLite===true,width=lite?384:640,height=lite?192:320;
   const key=[id,footColor,id==='checker'?(w/k).toFixed(3):'',width].join('/');
   if(!upperMaps.has(key)){
-   const data=new Uint8Array(width*height*4);
+   const data=new Uint8Array(width*height*4),normal=new Uint8Array(data.length);
+   const palette=new Uint32Array(width*height),heights=new Float32Array(width*height);
+   const style=spec?.[6];
+   // Original UV-space panel layout serves as the stitch pattern. Material
+   // grain is model-dependent (woven canvas, brushed suede, knitted mesh,
+   // grained leather or polished patent), not a generic photograph.
+   const type=(u,j,c)=>{
+    if(style==='knit')return 'knit';
+    if(style==='patent')return u>.45&&j<height*.65?'patent':'canvas';
+    if(style==='checker'||style==='canvas')return 'canvas';
+    if(style==='jazz')return u<.22||u>.69?'suede':'canvas';
+    if(isS)return u>.69?'suede':'leather';
+    if(style==='tiger')return u>.70||u<.22?'suede':'canvas';
+    if(style==='swoosh'||style==='max90')return u>.27&&u<.68?'canvas':'leather';
+    if(style==='shell'&&u>.715)return 'rubber';
+    return 'leather';
+   };
    for(let i=0;i<width;i++){
-    const u=(i+.5)/width;
-    const [rx,hi,spring]=profile(T.MathUtils.lerp(start,end,u));
-    const lo=-.033+spring;
+    const u=(i+.5)/width,[rx,hi,spring]=profile(T.MathUtils.lerp(start,end,u)),lo=-.033+spring;
     measureSection(rx,lo,hi);
     for(let j=0;j<height;j++){
-     const theta=Math.PI*((j+.5)/height-.5);
-     const color=parseInt(shadeUpper(u,theta,lo,hi,rx).slice(1),16);
-     const n=4*(j*width+i);
-     const grain=grove?.94+.055*Math.sin(i*2.47+j*7.69)*Math.cos(j*3.11+i*.37):1;
-     data[n]=(color>>16)*grain;data[n+1]=((color>>8)&255)*grain;data[n+2]=(color&255)*grain;data[n+3]=255;
+     const theta=Math.PI*((j+.5)/height-.5),n=j*width+i;
+     palette[n]=parseInt(shadeUpper(u,theta,lo,hi,rx).slice(1),16);
     }
    }
-   while(upperMaps.size>=(lite?3:6))upperMaps.delete(upperMaps.keys().next().value);
-   upperMaps.set(key,data);
+   const at=(x,y)=>palette[Math.max(0,Math.min(height-1,y))*width+Math.max(0,Math.min(width-1,x))];
+   const difference=(a,b)=>Math.abs((a>>16)-(b>>16))+Math.abs(((a>>8)&255)-((b>>8)&255))+Math.abs((a&255)-(b&255));
+   for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+    const n=j*width+i,c=palette[n],u=i/width,kind=type(u,j,c);
+    const noise=micro808(i,j,kind),contrast=kind==='patent'?.09:kind==='knit'?.23:kind==='suede'?.17:.12;
+    let pigment=1+noise*contrast-contrast*.13,bump=noise*.65;
+    // Stitching appears just inside larger sewn overlay boundaries; do not
+    // trace checker/knit cells, perforations or moulded rubber ribs.
+    if(style!=='checker'&&style!=='knit'&&kind!=='rubber'){
+      const near=Math.max(difference(c,at(i-2,j)),difference(c,at(i+2,j)),difference(c,at(i,j-2)),difference(c,at(i,j+2)));
+      const edge=Math.max(difference(c,at(i-4,j)),difference(c,at(i+4,j)),difference(c,at(i,j-4)),difference(c,at(i,j+4)));
+      if(near>80){pigment*=.89;bump-=.18}
+      else if(edge>110&&((i+j*1.2)%9)<3.5&&j>height*.16){pigment*=1.15;bump+=.16}
+    }
+    if(style!=='checker'&&style!=='knit'&&style!=='grove'&&kind!=='rubber'){
+      const theta=Math.PI*((j+.5)/height-.5),side=Math.abs(Math.cos(theta)),h=1-riseAt(Math.sin(theta));
+      // Tone-on-tone cap panel and heel quarter stitching remains visible
+      // on white leather, not just where color blocks differ.
+      const front=.715+.115*(1-side),rear=.19+.085*h;
+      const seam= Math.min(h<.84&&h>.08?Math.abs(u-front):1,side>.42&&h<.86?Math.abs(u-rear):1,
+        u>.27&&u<.68&&h>.18&&h<.85?Math.abs(h-(.69-.16*Math.sin((u-.27)*5.3)))*.72:1);
+      if(seam<.0037){pigment*=.82;bump-=.105}
+      else if(seam>.006&&seam<.010&&((i+j*.63)%8)<4.1){pigment*=.88;bump+=.12}
+    }
+    const n4=n*4;data[n4]=Math.min(255,(c>>16)*pigment);data[n4+1]=Math.min(255,((c>>8)&255)*pigment);data[n4+2]=Math.min(255,(c&255)*pigment);data[n4+3]=255;heights[n]=bump;
+   }
+   const h=(x,y)=>heights[Math.max(0,Math.min(height-1,y))*width+Math.max(0,Math.min(width-1,x))];
+   for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+    const x=(h(i+1,j)-h(i-1,j))*.45,y=(h(i,j+1)-h(i,j-1))*.45,p=4*(j*width+i),l=Math.hypot(x,y,1);
+    normal[p]=128-x/l*127;normal[p+1]=128-y/l*127;normal[p+2]=128+127/l;normal[p+3]=255;
+   }
+   while(upperMaps.size>=(lite?3:5))upperMaps.delete(upperMaps.keys().next().value);
+   upperMaps.set(key,{data,normal});
   }
-  const map=new T.DataTexture(upperMaps.get(key),width,height);
-  map.colorSpace=T.SRGBColorSpace;
-  map.generateMipmaps=true;
-  map.minFilter=T.LinearMipmapLinearFilter;
-  map.magFilter=T.LinearFilter;
-  map.anisotropy=4;
-  map.needsUpdate=true;
-  return map;
+  const {data,normal}=upperMaps.get(key);
+  return {map:texture808(data,width,height),normalMap:texture808(normal,width,height,true)};
  }
  function upperShell(){
   const uv=[];
   const lite=state.previewLite===true,heavy=isJ||id==="checker";
-  const A=lite?(heavy?64:56):heavy?128:96,N=lite?(heavy?108:80):heavy?196:144,pos=[],indices=[];
+  const A=lite?56:heavy?96:80,N=lite?88:heavy?160:128,pos=[],indices=[];
   for(let i=0;i<=N;i++){
-   const u=i/N,z=T.MathUtils.lerp(start,end,u),[rx,hi,spring]=profile(z),lo=-.033+spring;
+   const t=i/N,u=.5-.5*Math.cos(t*Math.PI),z=T.MathUtils.lerp(start,end,u),[rx,hi,spring]=profile(z),lo=-.033+spring;
    measureSection(rx,lo,hi);
    for(let j=0;j<A;j++){
     const theta=j/A*Math.PI*2,a=Math.sin(theta),b=Math.cos(theta);
@@ -370,12 +426,12 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
  }
  // Sweep a bevelled unit sole; one ring stack prevents coplanar midsole/outsole faces.
  function soleGeometry(){
-  const N=108,p=[],idx=[],rgb=[],color=new T.Color(),tool=spec?.[5],accent=spec?.[8];const crepe=spec?.[9]??(isS?'#78513e':isB?'#231e22':'#eeede4');
+  const N=108,p=[],idx=[],rgb=[],uv=[],color=new T.Color(),tool=spec?.[5],accent=spec?.[8];const crepe=spec?.[9]??(isS?'#78513e':isB?'#231e22':'#eeede4');
   const outsole=spec?(['air','shark','wave','runner'].includes(tool)?accent:tool==='foxing'?'#654032':tool==='rib'?'#837465':'#5a514e'):(isJ?'#bc182b':isS?'#604031':'#181419');
   const levels=grove?[[-.068,.93],[-.066,1.017],[-.061,1.045],[-.056,1.052],[-.051,1.051],[-.034,1.043],[-.029,1.025],[-.026,.91]]:[[-.068,.90],[-.066,.975],[-.061,1.020],[-.052,1.042],[-.046,1.043],[-.033,1.023],[-.027,.989],[-.025,.91]];
   const plan=[];
   for(let i=0;i<=N;i++){
-   const t=i/N,z=T.MathUtils.lerp(start,end,t),[rx,,spring]=profile(z);
+   const t=.5-.5*Math.cos(i/N*Math.PI),z=T.MathUtils.lerp(start,end,t),[rx,,spring]=profile(z);
    plan.push({x:Math.max(.001,rx),z,spring});
   }
   const ring=[...plan.map(q=>[q.x,q.z,q.spring]),...plan.slice().reverse().map(q=>[-q.x,q.z,q.spring])],n=ring.length;
@@ -388,7 +444,10 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
      tool==='shark'?.012*Math.sin(u*Math.PI)*(Math.min(li,6)/6):tool==='wave'?.007*Math.sin(u*12)*(Math.min(li,6)/6):
      tool==='runner'?.009*(1-u)*(Math.min(li,6)/6):tool==='rib'?.011*Math.sin(u*Math.PI)*(Math.min(li,6)/6):0;
     const rib=tool==='rib'&&li>0?1+.025*Math.cos(u*193):1;
-    p.push(x*width*rib+(z>0?.012*(z/end)**1.5:0)*side,y+spring+lift,z);
+    // Rubber projects a few mm beyond the upper at the rounded toe and heel.
+    // Separate the cap planes so neither can z-fight at the forefoot.
+    const overhang=.007*T.MathUtils.smoothstep(u,.63,1)-.0035*(1-T.MathUtils.smoothstep(u,0,.24));
+    p.push(x*width*rib+(z>0?.012*(z/end)**1.5:0)*side,y+spring+lift,z+overhang);
     const slot=j%6<2;
     color.set(li<(grove?2:3)?(grove?footColor:outsole):crepe);
     if(id==='j3'&&li>=4&&u<.76)color.set('#bc2032');
@@ -405,7 +464,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
     if(tool==='runner'&&li===3&&u<.47)color.set(accent);
     if(tool==='foxing'&&li===5&&u>.06&&u<.91)color.set('#514746').lerp(new T.Color(crepe),.45);
     if(tool==='rib'&&li>0&&Math.cos(u*193)>.25)color.multiplyScalar(.79);
-    rgb.push(color.r,color.g,color.b);
+    rgb.push(color.r,color.g,color.b);uv.push(j/n,li/(levels.length-1));
    }
   }
   for(let l=0;l<levels.length-1;l++)for(let j=0;j<n;j++){
@@ -415,9 +474,10 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
    idx.push(0,j,j+1);
    const a=(levels.length-1)*n;idx.push(a,a+j+1,a+j);
   }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.setIndex(idx);g.computeVertexNormals();return g;
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
  }
- const soleMesh=add('Shoe',soleGeometry(),'#ffffff',{vertexColors:true});
+ const soleMesh=add('Shoe',soleGeometry(),'#ffffff',{vertexColors:true,rough:.83});
+ soleMesh.material=microSurface808(soleMesh.material,'rubber',5,1);
  // Shoe origin is at the sole; use a real ankle hinge above it. High-top
  // uppers and trim share one graduated foot-to-shin weight profile.
  const cuffHeight=cuffY(id),highTop=cuffHeight>=.10;
@@ -429,8 +489,9 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
  const upper=add(spec?spec[0]+' upper':isJ?'Bred leather & Swoosh':isS?'Samba suede, leather & stripes':'Boot leather vamp',upperShell(),'#ffffff',{vertexColors:true,rough:isB?.50:spec?.[6]==='patent'?.36:.68});
  upper.material=upper.material.clone();
  upper.material.vertexColors=false;
- upper.material.map=upperMap();
- upper.material.addEventListener('dispose',()=>upper.material.map.dispose());
+ Object.assign(upper.material,upperMaps808());
+ upper.material.normalScale.set(.52,.52);
+ upper.material.addEventListener('dispose',()=>{upper.material.map.dispose();upper.material.normalMap.dispose()});
  function wire(name,pts,r,color){
   const path=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));
   return add(name,new T.TubeGeometry(path,Math.max(14,pts.length*2),r,8,false),color);
@@ -506,6 +567,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
   const shaft=new T.LatheGeometry(ringRows.map(([y,r])=>new T.Vector2(r*rx,y)),52);
   shaft.scale(1,1,.93);shaft.translate(0,0,-.010);
   const tube=add('Boot shaft',shaft,footColor,{rough:.55,bone:shin});tube.userData.ankleBlend={foot:joint,shin,scale:k,height:bootLip*k};
+  tube.material=microSurface808(tube.material,'leather',3,2);
   for(const [y,q] of [[.321,.978],[.361,1.012]]){
    const b=new T.LatheGeometry([[y-.009,q-.006],[y-.008,q+.015],[y+.008,q+.015],[y+.009,q-.006]].map(([y,r])=>new T.Vector2(r*rx,y)),44);
    b.scale(1,1,.93);b.translate(0,0,-.010);add('Boot band',b,'#20191c',{bone:shin});
@@ -514,7 +576,7 @@ export function makeFootwear(body,state,side,hipCentre,footScale,sole,legRadius)
   const tongue=new T.BoxGeometry(.002,.023,.034);tongue.translate(side*rx*1.089,.337,-.007);add('Buckle inset',tongue,'#292023',{bone:shin});
  }else if(!grove&&spec?.[10]!=='none'){
   const style=spec?.[10],count=style==='high'?8:style==='mid'||style==='cord'?6:style==='three'?5:style==='padded'?5:style==='fat'?5:isJ?6:5;
-  const laceColor=spec?(spec[6]==='knit'?'#9b8e7f':spec[6]==='patent'?'#252333':spec[6]==='jazz'||spec[6]==='canvas'?'#eeeae5':spec[7]):isJ?'#1b181d':'#434046';
+  const laceColor=spec?(spec[6]==='knit'?'#9b8e7f':spec[6]==='patent'?'#252333':spec[6]==='jazz'||spec[6]==='canvas'?'#eeeae5':(/^#(?:e|f){1}/i.test(spec[7])?'#dcd7d2':spec[7])):isJ?'#1b181d':'#434046';
   const eyelet=spec?(style==='high'?'#b3aaa0':spec[8]):isJ?'#33282b':'#625b5c';
   // Invert the upper cross-section to keep each lace on the leather.
   function surface(x,z,lift=0){
