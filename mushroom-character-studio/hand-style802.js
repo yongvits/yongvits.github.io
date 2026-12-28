@@ -51,7 +51,7 @@ function digitGeometry(start,end,radius){
 // intersecting spherical wrist pieces. Radius varies continuously in X/Z.
 function seamlessGlove806(opening,w){
  const cuff=Math.max(.78,opening*1.12),entry=Math.min(cuff*.96,opening*1.015);
- const px=.84*w,pz=.59*w;
+ const px=.90*w,pz=.68*w;
  // Round the rolled lip with a small-radius fillet, then gradually blend
  // its outer dome into the palm. The old squared corner is inside the arm.
  const knots=[
@@ -68,6 +68,15 @@ function seamlessGlove806(opening,w){
   [.23,px*.963,pz*.963],[.43,px*.87,pz*.87],[.64,px*.69,pz*.69],
   [.775,px*.49,pz*.49],[.85,px*.30,pz*.30],[.883,px*.12,pz*.12]
  ];
+ return palmLoft181(knots);
+}
+// Continuous bare wrist and palm. Its buried proximal opening fits the actual
+// distal forearm and gradually broadens into the softly rounded palm.
+function seamlessPalm181(opening,join){
+ const px=.90,pz=.68;
+ return palmLoft181([[-1.31,join*.968,join*.968],[-1.29,join*.985,join*.985],[-1.24,join*.998,join*.998],[-1.15,join,join],[-1.05,join*.986,join*.986],[-.96,Math.max(opening,join*.968),Math.max(opening,join*.968)],[-.82,Math.max(opening*.95,join*.938),Math.max(opening*.95,join*.938)],[-.67,opening*.94,opening*.93],[-.48,Math.max(opening*.95,px*.80),Math.max(opening*.90,pz*.85)],[-.28,Math.max(opening*.95,px*.95),Math.max(opening*.88,pz*.96)],[-.02,Math.max(opening*.96,px),Math.max(opening*.85,pz)],[.23,px*.963,pz*.963],[.43,px*.87,pz*.87],[.64,px*.69,pz*.69],[.775,px*.49,pz*.49],[.85,px*.30,pz*.30],[.883,px*.12,pz*.12]]);
+}
+function palmLoft181(knots){
  // Shape-preserving C1 cubic interpolation of the two radii.
  function slope(i,k){
   const prev=knots[i-1],p=knots[i],next=knots[i+1];
@@ -90,11 +99,11 @@ function seamlessGlove806(opening,w){
  for(let j=0;j<rings.length;j++){
   const [y,rx,rz]=rings[j];
   for(let i=0;i<n;i++){
-   const a=2*Math.PI*i/n;pos.push(rx*Math.cos(a),y,rz*Math.sin(a));uv.push(i/n,(y+1.16)/2.05);
+   const a=2*Math.PI*i/n;pos.push(rx*Math.cos(a),y,rz*Math.sin(a));uv.push(i/n,(y-knots[0][0])/(.89-knots[0][0]));
    if(j){const low=(j-1)*n+i,ln=(j-1)*n+(i+1)%n,high=j*n+i,hn=j*n+(i+1)%n;idx.push(low,high,hn,low,hn,ln);}
   }
  }
- const bottom=pos.length/3,top=bottom+1;pos.push(0,-1.16,0,0,.89,0);uv.push(.5,0,.5,1);
+ const bottom=pos.length/3,top=bottom+1;pos.push(0,knots[0][0],0,0,.89,0);uv.push(.5,0,.5,1);
  for(let i=0;i<n;i++){const k=(i+1)%n,last=(rings.length-1)*n;idx.push(bottom,i,k,top,last+k,last+i);}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
@@ -109,14 +118,15 @@ export function handStyles802(root,body,state){
   for(const thumb of [...body.children])if(thumb.name==='Thumb'&&thumb.userData.joint==='Hand_'+side){
    body.remove(thumb);thumb.geometry.dispose();
   }
-  const dim=hand.scale.clone().multiply(body.scale),radius=(dim.x+dim.y+dim.z)/3;
+  const dim=hand.scale.clone().multiply(body.scale),requestedRadius=(dim.x+dim.y+dim.z)/3;
   const along=hand.position.clone().sub(arm.position).multiply(body.scale).normalize();
-  // Anatomical neutral: both thumbs point forwards; palms face inward.
-  // Dorsal (+Z local) glove marks face outward, not the palmar curl.
-  const across=Z.clone().addScaledVector(along,-Z.dot(along)).normalize().multiplyScalar(sign);
+  // Anatomically mirror the two hands. Turn gently from the old edge-on
+  // neutral toward a readable dorsal three-quarter presentation: thumbs
+  // naturally point forward and toward the torso instead of outside.
+  const roll=.88;
+  const across=Z.clone().addScaledVector(along,-Z.dot(along)).normalize().multiplyScalar(sign).applyAxisAngle(along,sign*roll);
   const front=across.clone().cross(along).normalize();
   const basis=new T.Matrix4().makeBasis(across,along,front);
-  const convert=new T.Matrix4().makeScale(1/body.scale.x,1/body.scale.y,1/body.scale.z).multiply(basis).multiply(new T.Matrix4().makeScale(radius,radius,radius));
   // Locate the actual end of the arm, independent of hand size and body shape.
   const pos=arm.geometry.attributes.position,v=new T.Vector3(),armScale=arm.scale.clone().multiply(body.scale);
   let tip=-Infinity;
@@ -124,15 +134,33 @@ export function handStyles802(root,body,state){
   const wrist=arm.position.clone().multiply(body.scale).addScaledVector(along,tip);
   let wristRad=0;
   for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).multiply(armScale);const t=v.dot(along);if(tip-t<.048){v.addScaledVector(along,-t);wristRad=Math.max(wristRad,v.length())}}
-  // Radius at the sleeve opening follows the forearm, not the hand slider.
-  const opening=T.MathUtils.clamp(wristRad/radius,.40,1.65);
+  // Respect the hand-size slider while guaranteeing enough palm volume
+  // for thicker forearms. Blend the minimum softly so there is no abrupt
+  // size snap when the limb slider crosses its fitting threshold.
+  const minimum=wristRad/.84;
+  const radius=Math.max(requestedRadius,minimum);
+  // Width cannot be narrower than the wrist, while the hand-length slider
+  // remains continuously responsive even at the minimum fitted width.
+  const lengthRadius=T.MathUtils.lerp(requestedRadius,radius,.32);
+  const opening=T.MathUtils.clamp(wristRad/radius,.36,.84);
+  // Match the bare palm shoulder directly to a real forearm section.
+  // Start the circular blend within the sleeve profile; the two nearly
+  // tangent surfaces meet once instead of a rounded cap cutting across it.
+  const proximal=tip-lengthRadius*.53;
+  let lower=null,upper=null;
+  for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).multiply(armScale);const t=v.dot(along);const r=v.addScaledVector(along,-t).length();if(t<=proximal&&(!lower||t>lower.t+.00001))lower={t,r};else if(lower&&Math.abs(t-lower.t)<.00001)lower.r=Math.max(lower.r,r);if(t>=proximal&&(!upper||t<upper.t-.00001))upper={t,r};else if(upper&&Math.abs(t-upper.t)<.00001)upper.r=Math.max(upper.r,r);}
+  const joinRadius=lower&&upper&&upper.t-lower.t>1e-6?T.MathUtils.lerp(lower.r,upper.r,(proximal-lower.t)/(upper.t-lower.t)):lower?.r??upper?.r??wristRad;
+  const join=T.MathUtils.clamp(joinRadius/radius,.38,.92);
+  const convert=new T.Matrix4().makeScale(1/body.scale.x,1/body.scale.y,1/body.scale.z).multiply(basis).multiply(new T.Matrix4().makeScale(radius,lengthRadius,radius));
   hand.userData.handWrist805=wrist.clone().divide(body.scale).toArray();
   hand.userData.handAlong805=along.toArray();
-  const palmOffset=glove?.94:.67;
-  hand.position.copy(wrist.addScaledVector(along,radius*palmOffset).divide(body.scale));
+  hand.userData.handNeutralRoll181=roll;
+  hand.userData.handFit181={radius,lengthRadius,requestedRadius,wristRad,opening};
+  const palmOffset=glove?.94:.74;
+  hand.position.copy(wrist.addScaledVector(along,lengthRadius*palmOffset).divide(body.scale));
   const w=glove?1.08:1;
   if(glove)hand.material=new T.MeshStandardMaterial({color:state.gloveTint||'#f3e6d2',roughness:.74,side:T.DoubleSide});
-  hand.geometry.dispose();hand.geometry=glove?seamlessGlove806(opening,w):rounded([0,-.02,0],[.84*w,.91,.59*w],0,20,14);
+  hand.geometry.dispose();hand.geometry=glove?seamlessGlove806(opening,w):seamlessPalm181(opening,join);
   hand.geometry.applyMatrix4(convert);hand.scale.set(1,1,1);
   const digits=[
    ['Index',[sign*.49*w,.52,.01],[sign*.56*w,1.70,-.045],.265*w],
@@ -145,12 +173,13 @@ export function handStyles802(root,body,state){
    const g=digitGeometry(start,end,r);g.applyMatrix4(convert);
    const m=new T.Mesh(g,hand.material);m.name='Finger_'+digit+'.'+side;m.position.copy(hand.position);body.add(m);
    const chain=[.07,.39,.69].map(t=>a.clone().addScaledVector(d,t).applyMatrix4(convert).add(hand.position).toArray());
-   const tangent=d.clone().applyMatrix4(basis).normalize(),flex=tangent.clone().cross(front).normalize().negate();
+   const tangent=d.clone().multiply(new T.Vector3(radius,lengthRadius,radius)).applyMatrix4(basis).normalize(),flex=tangent.clone().cross(front).normalize().negate();
    m.userData.finger802={digit,side,chain,axis:flex.toArray(),spread:front.toArray(),sign};
   }
   if(glove){
    const color=new T.Color(state.gloveTint||'#f3e6d2').multiplyScalar(.61),seamMat=new T.MeshStandardMaterial({color,roughness:.9});
-   const seams=[];for(const x of [-.36,0,.36])seams.push(groove([[x,.34,.57],[x*.97,.15,.619],[x*.91,-.09,.624]],.020));
+   const seamPoint=(x,y,fac)=>[x,y,.68*w*fac*Math.sqrt(1-(x/(.90*w*fac))**2)+.002];
+   const seams=[];for(const x of [-.36,0,.36])seams.push(groove([seamPoint(x,.34,.92),seamPoint(x*.97,.15,.98),seamPoint(x*.91,-.09,.996)],.016));
    // No seam across the wrist; only the three signature dorsal glove marks.
    const m=new T.Mesh(merge(seams),seamMat);m.name='Hand detail.'+side;m.geometry.applyMatrix4(convert);m.position.copy(hand.position);m.userData.joint='Hand_'+side;body.add(m);
   }

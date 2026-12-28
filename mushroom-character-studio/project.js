@@ -1,6 +1,6 @@
 import {cleanShoeColors809,migrateShoeColors809} from './shoe-colors809.js';
 import {equipChristmas806,isChristmas805} from './christmas805.js?v=80.6';
-import {handPoses802} from './hand-style802.js?v=80.6';
+import {handPoses802} from './hand-style802.js?v=1.81';
 import {irisFinishes77,catchlights77} from './iris77.js?v=77.0';
 import {hairFinishes77} from './hair-detail752.js?v=80.7';
 import {clean76} from './expressions76.js?v=77.2';
@@ -13,8 +13,8 @@ import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=80.6';
 import {presets,applyPreset,reactions} from './blend.js?v=77.2';
 import {panels} from './options.js?v=1.80';
-import {defaults} from './character33.js?v=1.80';
-import {poses,motions} from './rig.js?v=80.6';
+import {defaults} from './character33.js?v=1.81';
+import {poses,motions} from './rig.js?v=1.81';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;

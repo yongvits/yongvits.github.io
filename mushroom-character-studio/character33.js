@@ -1,6 +1,6 @@
 import {dressState805,holidaySilhouette805,holidayBody805,holidayBeard806,holidayNose806,holidaySantaBeard806,isHolidayNose806} from './christmas805.js?v=80.6';
 import {bottomConstruction802} from './garment-details802.js?v=80.2';
-import {handStyles802} from './hand-style802.js?v=80.6';
+import {handStyles802} from './hand-style802.js?v=1.81';
 import {softenHair795} from './cute-finish795.js?v=80.0';
 import {hairAdjustDefaults791,adjustHair791} from './hair-adjust791.js?v=79.1';
 import {earDefaults79,earProfiles79,earTransform79,sculptEar79,adjustEarMesh79} from './ears79.js?v=79.0';

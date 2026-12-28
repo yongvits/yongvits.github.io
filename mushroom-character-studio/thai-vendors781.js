@@ -2,8 +2,8 @@ import {stallLayout793,collides} from './city68.js?v=79.3';
 // Low-LOD skinned townspeople. Reuse the original Character Studio rig and
 // real eye morphs, merge by material map, and retire all high-LOD source meshes.
 import * as T from 'three';
-import {character,defaults} from './character33.js?v=1.80';
-import {autoRig} from './rig.js?v=80.6';
+import {character,defaults} from './character33.js?v=1.81';
+import {autoRig} from './rig.js?v=1.81';
 import {hairLOD75} from './lod75.js?v=75.0';
 import {globePoint78,globeFrame78} from './thai-globe78.js?v=78.0';
 const styles=[
