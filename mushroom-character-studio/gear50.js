@@ -2,7 +2,7 @@ import {holidayHats806} from './christmas805.js?v=80.6';
 import {compact72} from './perf72.js?v=77.3';
 import * as T from 'three';
 import {headwear,carry} from './accessories.js?v=80.6';
-import {material,sphere,stroke,disposeCharacter} from './character33.js?v=1.81';
+import {material,sphere,stroke,disposeCharacter} from './character33.js?v=1.82';
 import {makeFootwear} from './footwear.js?v=1.80';
 import {retroHats802,retroBags802,retroPack802} from './retro-accessories802.js?v=80.2';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';

@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=52.10orbit';
-import {makeCity,cityMotion,buildings,rail} from './city67.js?v=67.0';
+import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=1.82';
+import {makeCity,cityMotion,buildings,rail} from './city67.js?v=1.82';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);
 export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClose,initialSkate=true}){
  const canvas=dialog.querySelector('canvas'),status=dialog.querySelector('[data-play-status]');

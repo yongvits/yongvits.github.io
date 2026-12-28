@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {jumpSample,jumpTiming} from './planet-play.js?v=52.10orbit';
+import {jumpSample,jumpTiming} from './planet-play.js?v=1.82';
 const clamp=T.MathUtils.clamp,TAU=2*Math.PI;
 export const CITY_LIMIT=17.4;
 export const buildings=[

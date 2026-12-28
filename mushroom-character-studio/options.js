@@ -9,7 +9,7 @@ import {styles} from './beard.js?v=80.6';
 import {labels,colors} from './wardrobe.js?v=80.6';
 import {faceNames} from './faces.js?v=53.0';
 import {eyeNames,noseNames} from './features.js?v=80.6';
-import {controls} from './blend.js?v=77.2';
+import {controls} from './blend.js?v=1.82';
 import {hairNames} from './hairstyles.js?v=80.7';
 import {browNames} from './brows.js';
 import {glassesNames} from './glasses.js';

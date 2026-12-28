@@ -340,7 +340,7 @@ export function openPlanet(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onC
     pose(state);
     if(state==='Jump')action.time=Math.max(0,p.jumpTime-dt);
     mixer.update(dt);
-    rig.updateFace({...model.userData.faceWeights,tearClock77:t/1000},action?.time||0,action?.getClip().duration||1);
+    rig.updateFace({...model.userData.faceWeights,tearClock77:t/1000,talkClock182:t/1000},action?.time||0,action?.getClip().duration||1);
     if(t-lastDraw>=(context?(compact72()?32:15):48)){
       const elapsed=lastDraw===-Infinity?dt:Math.min(.10,(t-lastDraw)/1000);lastDraw=t;draw(elapsed);
     }

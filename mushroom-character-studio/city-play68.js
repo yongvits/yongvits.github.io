@@ -1,10 +1,10 @@
 import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=77.3';
 import * as T from 'three';
-import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=77.3';
-import {makeCity,cityMotion,buildings,smallHomes781,bridge781,rail,TRICKS} from './city68.js?v=80.3';
-import {makeVendors781} from './thai-vendors781.js?v=1.81';
+import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=1.82';
+import {makeCity,cityMotion,buildings,smallHomes781,bridge781,rail,TRICKS} from './city68.js?v=1.82';
+import {makeVendors781} from './thai-vendors781.js?v=1.82';
 import {globePoint78,globeFrame78,tangent78,worldBox78,globeRadius78} from './thai-globe78.js?v=78.0';
-import {jumpTiming} from './planet-play.js?v=77.3';
+import {jumpTiming} from './planet-play.js?v=1.82';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);
 // Use the same skeletal joint names and rig as the editor. These are sampled
 // variations of its game jump, with smooth envelopes and a fixed landing pose.
@@ -197,7 +197,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   pose(state);if(['Jump','Spin','Safety Grab'].includes(state))action.time=Math.max(0,p.jumpTime-dt);
   if(state==='Skate glide')action.setEffectiveTimeScale(clamp(p.speed/3.1,.38,1.55));
   mixer.update(dt);
-    rig.updateFace({...model.userData.faceWeights,tearClock77:t/1000},action?.time||0,action?.getClip().duration||1);
+    rig.updateFace({...model.userData.faceWeights,tearClock77:t/1000,talkClock182:t/1000},action?.time||0,action?.getClip().duration||1);
   if(t-lastDraw>=(context?(compact72()?32:15):48)){const elapsed=lastDraw===-Infinity?dt:Math.min(.10,(t-lastDraw)/1000);lastDraw=t;draw(elapsed,t)}
   const label=p.trick||({Idle:'Explore',Walk:'Walking',Run:'Running','Skate glide':p.stance?'Fakie':'Skating',Jump:'Jumping'}[state]||state);
   const text=(t<feedbackUntil?feedback:label)+' · Tokens '+p.score+'/6'+(p.trickScore?' · '+p.trickScore+' pts':'')+(p.score===6?' · All collected!':'');

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {bendGeometry78,planetBase78,globePoint78,globeFrame78} from './thai-globe78.js?v=78.0';
 import {streetGraphic781,townToon781} from './thai-street-art781.js?v=79.2';
-import {jumpSample,jumpTiming} from './planet-play.js?v=77.3';
+import {jumpSample,jumpTiming} from './planet-play.js?v=1.82';
 const clamp=T.MathUtils.clamp,TAU=2*Math.PI;
 export const CITY_LIMIT=17.4;
 export const TRICKS=['180 Spin','360 Spin','Safety Grab','Powerslide','Frontside Grind','Soul Grind'];

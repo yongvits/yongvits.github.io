@@ -56,7 +56,9 @@ export function faceWeights(s,t,duration){
  }
  const gaze=(w.LookLeft-w.LookRight)*(w.CameraBlinkMinus===undefined?1-w.Blink:1);
  w.LookLeft=Math.max(0,gaze);w.LookRight=Math.max(0,-gaze);
- const f=t/duration*5*Math.max(1,Math.round(duration/1.65));
+ // The editor can keep talking while the selected body clip is paused.
+ // Exports omit the preview clock so that speech is still baked to their own timeline.
+ const f=Number.isFinite(s.talkClock182)?s.talkClock182*(5/1.65):t/(duration||1)*5*Math.max(1,Math.round((duration||1)/1.65));
  const syllable=Math.floor(f)%5;
  w[vowels[syllable]]+=w.Talk*Math.sin(Math.PI*f)**2;
  const sum=Math.max(1,vowels.reduce((n,v)=>n+w[v],w.JawOpen+w.CameraClosed));
