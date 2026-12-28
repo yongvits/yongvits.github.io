@@ -1,9 +1,10 @@
 import * as T from 'three';
 import {knitHood,festivalCrown,dressCap} from './hat-details.js?v=47';
+import {retroHats802,retroBags802,retroPack802,retroBagProfile802,makeRetroHat802,makeRetroBag802} from './retro-accessories802.js?v=80.2';
 export function headwear(head,s,mat,sphere,stroke){
  if(!s.hat||s.hat==='none')return;
  const bow=s.hat==='bow';
- const hood=['pilot','trailHood'].includes(s.hat),crown=s.hat==='festivalCrown';
+ const hood=['pilot','trailHood','retroAviator'].includes(s.hat),crown=s.hat==='festivalCrown';
  const rawSize=s.hatSize??85;
  const size=hood?.87+.0017*rawSize:.25+.008*rawSize;
  const fit=bow?0:hood?1:T.MathUtils.smoothstep(size,.70,.93);
@@ -21,7 +22,7 @@ export function headwear(head,s,mat,sphere,stroke){
     seat=Math.max(seat,v.y-Math.tan(tilt)*(v.x-offset));
   }
  }
- const knit=s.hat==='beanie',bucket=['bucket','wideBucket'].includes(s.hat),beret=s.hat==='beret';
+ const knit=s.hat==='beanie',bucket=['bucket','wideBucket','retroBucket','retroExplorer'].includes(s.hat),beret=['beret','retroBeret'].includes(s.hat);
  const low=s.hat==='lowCap',wide=s.hat==='wideBucket';
  const cap=['cap','cordCap','plaidCap'].includes(s.hat)||low;
  const cloth=mat(s.hatTint),trim=mat('#fff0ce');
@@ -44,7 +45,8 @@ export function headwear(head,s,mat,sphere,stroke){
   const m=new T.Mesh(new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),segments),color);
   m.name=name;m.scale.z=.706;head.add(m);return m
  }
- if(hood)knitHood(head,s,mat,sphere,stroke);
+ if(Object.hasOwn(retroHats802,s.hat))makeRetroHat802(head,s,mat);
+ else if(hood)knitHood(head,s,mat,sphere,stroke);
  else if(crown)festivalCrown(head,s,mat,sphere,stroke);
  else if(bow){
   const shade=mat(new T.Color(s.hatTint).multiplyScalar(.65));
@@ -193,7 +195,8 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
  }
  if(!s.bag||s.bag==='none')return;
  const bagStart=body.children.length;
- const pack=['pack','boxPack','cub'].includes(s.bag),box=s.bag==='boxPack',chest=s.bag==='chest';
+ const retro=Object.hasOwn(retroBags802,s.bag);
+ const pack=['pack','boxPack','cub',...retroPack802].includes(s.bag),box=s.bag==='boxPack',chest=s.bag==='chest';
  const profiles={
   cub:{width:.209,height:.202,depth:.113,x:0,h:1.11,boxy:false},
   blossom:{width:.14,height:.14,depth:.066,x:.187,h:.925,boxy:false},
@@ -203,7 +206,7 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
   sling:{width:.158,height:.155,depth:.072,x:.197,h:.92,boxy:false},
   flat:{width:.192,height:.115,depth:.035,x:.193,h:.925,boxy:true}
  };
- const {width,height,depth:depthSize,x,h,boxy}=profiles[s.bag]??profiles.sling;
+ const {width,height,depth:depthSize,x,h,boxy}=retroBagProfile802[s.bag]??profiles[s.bag]??profiles.sling;
  const side=pack?-1:1;
  const layer=s.outer==='jacket'||s.outer==='vest'?.032:0;
  const shoulderWidth=radiusAt(1.29);
@@ -216,7 +219,7 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
  const correction=new T.Vector3(uniform/scaleX,uniform/scaleY,uniform/scaleZ);
  const anchor=new T.Vector3(x,y(h),z);
  const tint=new T.Color(s.bagTint);
- const strapMat=mat(tint.clone().multiplyScalar(.69));
+ const strapMat=mat(({retroSchool:'#a06a42',retroRolltop:'#344e6d',retroDaypack:'#9a4842',retroTote:'#344e6d',retroDuffel:'#a04843'})[s.bag]||tint.clone().multiplyScalar(.69));
  const piping=mat(tint.clone().lerp(new T.Color('#f8dfaf'),.28));
  function panel(name,material,px,py,pz,w,hh,d,square){
   const mesh=sphere(body,name,material,px,py,pz,w,hh,d);
@@ -243,7 +246,26 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
   mesh.userData.bagShoulder=dir;
   return mesh;
  }
- if(pack)for(const dir of [-1,1]){
+ // Product cards keep the same bag shell and hardware, but arrange the straps
+ // as a loose free-standing display instead of conforming to an invisible torso.
+ if(retro&&s.retroProduct802){
+  if(pack){
+   for(const dir of [-1,1])strap('Display shoulder strap',[
+    attachment(x+dir*width*.64,y(h)+height*.76,z+depthSize*.56),
+    attachment(x+dir*width*.88,y(h)+height*.63,z+depthSize*1.2),
+    attachment(x+dir*width*1.02,y(h)+height*.20,z+depthSize*1.45),
+    attachment(x+dir*width*.85,y(h)-height*.76,z+depthSize*.50)
+   ],.020);
+  }else if(!['retroTote','retroDuffel','retroSuitcase'].includes(s.bag)){
+   strap('Display carrying strap',[
+    attachment(x-width*.83,y(h)+height*.42,z),
+    attachment(x-width*.84,y(h)+height*1.15,z-depthSize*.38),
+    attachment(x-width*.20,y(h)+height*1.55,z-depthSize*.40),
+    attachment(x+width*.70,y(h)+height*1.18,z-depthSize*.42),
+    attachment(x+width*.90,y(h)+height*.38,z)
+   ],.019);
+  }
+ }else if(pack)for(const dir of [-1,1]){
   const front=Array.from({length:12},(_,i)=>{
    const t=i/11,level=1.35-.33*t;
    return surface(dir*radiusAt(level)*(.63+.27*t),level,1,clearance);
@@ -272,6 +294,8 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
    attachment(x-width*.57,y(h)+height*.36,z)
   ],.018);
  }
+ if(retro)makeRetroBag802(body,s,mat,{width,height,depthSize,x,h,y,z,side});
+ else {
  const shell=panel('Bag shell',cloth,x,y(h),z,width,height,depthSize,boxy);
  if(chest)shell.rotation.z=-.18;
  const front=z+side*depthSize;
@@ -318,6 +342,7 @@ export function carry(body,s,rings,y,depth,mat,sphere,stroke){
   const top=h+height;
   strap('Grab handle',[[x-.061,y(top-.032),z],[x-.041,y(top+.045),z],
     [x+.043,y(top+.045),z],[x+.063,y(top-.032),z]],.014);
+ }
  }
  for(const part of body.children.slice(bagStart)){
   part.userData.bagPart=true;

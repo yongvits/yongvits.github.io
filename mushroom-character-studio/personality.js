@@ -1,4 +1,4 @@
-import {gestureNames,drawGestureHands,demoGestureBody} from './gesture-hands.js?v=51.12gestures';
+import {gestureNames,drawGestureHands,demoGestureBody} from './gesture-hands.js?v=80.2f';
 import {faceCamera,applyCameraMouth} from './face-camera.js?v=52.4steady';
 import {applyUpperBody} from './upper-camera.js?v=52.4steady';
 import {microphone} from './microphone.js?v=51.8vowels';

@@ -1,3 +1,5 @@
+import {bottomConstruction802} from './garment-details802.js?v=80.2';
+import {handStyles802} from './hand-style802.js?v=80.2f';
 import {softenHair795} from './cute-finish795.js?v=80.0';
 import {hairAdjustDefaults791,adjustHair791} from './hair-adjust791.js?v=79.1';
 import {earDefaults79,earProfiles79,earTransform79,sculptEar79,adjustEarMesh79} from './ears79.js?v=79.0';
@@ -15,7 +17,7 @@ import {originalFoot} from './foot58.js?v=58.0';
 import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
 import {refineArm} from './bend56.js?v=56.0';
 import {lipStroke} from './lips55.js?v=55.0';
-import {headwear,carry} from './accessories.js?v=47';
+import {headwear,carry} from './accessories.js?v=80.2';
 import {sculpt} from './sculpture.js?v=77.0';
 import {makeFootwear,cuffY} from './footwear.js?v=73.0';
 import {addLashes} from './lashes.js?v=77.1';
@@ -25,8 +27,8 @@ import {suit} from './kaiju.js?v=77.0';
 import {inkMesh} from './ink.js?v=59.0';
 import {beard} from './beard.js?v=53.0';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
-import {collection,sleeves,costumeWeave,bottomFabric77} from './fabric.js?v=77.0';
-import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=77.0';
+import {collection,sleeves,costumeWeave} from './fabric.js?v=80.2';
+import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=80.2';
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
@@ -40,7 +42,7 @@ import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
     for(const part of parent.children.slice(start))part.traverse(m=>{if(m.isMesh)m.userData.editKey=key|| (m.userData.bagPart?'bag':'chain')});
   }
 
-export const defaults = {softDetails795:false,...hairAdjustDefaults791,...earDefaults79,...irisDefaults77,hairFinish77:'classic',hairGroove77:50,fabricFinish77:'classic',fabricDetail77:0,stitch77:0,ao75:false,aoAmount75:55,armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',mouthInteriorColor:'#efa9ba',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {handStyle:'round',handPoseL:'Auto',handPoseR:'Auto',gloveTint:'#f3e6d2',softDetails795:false,...hairAdjustDefaults791,...earDefaults79,...irisDefaults77,hairFinish77:'classic',hairGroove77:50,fabricFinish77:'classic',fabricDetail77:0,stitch77:0,ao75:false,aoAmount75:55,armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',mouthInteriorColor:'#efa9ba',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72,side:T.DoubleSide});
@@ -656,10 +658,10 @@ export function character(state) {
       costumeWeave(part,state,catalog[state.outfit][3]);
   }
   if(!(state.outfit in themes.Kaiju||state.outfit in themes.Yokai)){
-    const bottoms=new Set();for(const part of body.children)if(part.isMesh&&part.geometry.attributes.uv&&(part.material===pants||part.name==='Pleated skirt'))bottoms.add(part.material);
-    for(const mat of bottoms)bottomFabric77(mat,state);
+    bottomConstruction802(body,state,pants);
   }
   if(state.labBody&&!(state.outfit in themes.Kaiju))shapeLimbs(body,state);
+  if(!(state.outfit in themes.Kaiju||state.outfit in themes.Yokai))handStyles802(root,body,state);
   body.userData.hem=[y(.44),y(.82)].map(h=>h*body.scale.y);
   root.userData.faceWeights=Object.fromEntries([...Object.keys(controls),'mood','moodPower','naturalEyes','live'].map(k=>[k,state[k]]));
   if(state.ao75){prepareAO75(root);applyAO75(root,state);}

@@ -1,3 +1,4 @@
+import {handClips802,bindFinger802,poseFinger802,animateFingers802} from './hand-style802.js?v=80.2f';
 import {glide} from './street60.js?v=60.0';
 import {makeBend} from './bend56.js?v=56.0';
 import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.2';
@@ -10,7 +11,7 @@ export {sportMotions};
 import * as T from 'three';
 import {extraPoses,gestureTimes,armGesture,bodyGesture} from './gestures.js?v=53.2';
 export const poses=['A-pose','Custom IK','Relaxed','T-pose','Victory','Reach','Bow',...extraPoses];
-export const motions={"Skate glide":2.16,Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,[mixName]:32,...Object.fromEntries(Object.keys(routines).map(k=>[k,4])),[danceName]:64,...gestureTimes,...sportMotions};
+export const motions={"Skate glide":2.16,Idle:3,Wave:2,...Object.fromEntries(Object.entries(gaits).map(([id,g])=>[id,g.time])),Dance:2.4,[mixName]:32,...Object.fromEntries(Object.keys(routines).map(k=>[k,4])),[danceName]:64,...gestureTimes,...sportMotions,...handClips802};
 
 // Normalized targets in shoulder / hip space keep poses portable across builds.
 function solveIK(base,mid,end,target,side,leg){
@@ -35,7 +36,7 @@ function solveIK(base,mid,end,target,side,leg){
 export function autoRig(root){
   root.updateMatrixWorld(true);
   const body=root.getObjectByName('Chibi body'),head=root.getObjectByName('Head assembly');
-  const parts=[...body.children],bones=[],positions=[],bindings=new Map(),arms=[],legs=[],cuffLinks=new Map();
+  const parts=[...body.children],bones=[],positions=[],bindings=new Map(),arms=[],legs=[],cuffLinks=new Map(),fingers802=[],fingerBindings802=new Map();
   const torso=new T.Box3().setFromObject(body.getObjectByName('Torso'));
   function joint(name,parent,pos){
     const bone=new T.Bone();
@@ -68,6 +69,16 @@ export function autoRig(root){
     const shin=joint('Shin_'+side,femur,thigh.clone().lerp(ankle,.5));
     const foot=joint('Foot_'+side,shin,ankle);
     arms.push({side:sign,arm:upper,elbow:lower,palm});
+    for(const mesh of parts){
+      const f=mesh.userData.finger802;if(!f||f.side!==side)continue;
+      let parent=palm;const chain=[];
+      for(let k=0;k<3;k++){
+        parent=joint('Finger_'+f.digit+'_'+side+'_'+(k+1),parent,new T.Vector3().fromArray(f.chain[k]).applyMatrix4(body.matrixWorld));
+        chain.push(parent);
+      }
+      fingerBindings802.set(mesh,[bones.indexOf(palm),...chain.map(b=>bones.indexOf(b))]);
+      fingers802.push({...f,bones:chain,axis:new T.Vector3().fromArray(f.axis),spread:new T.Vector3().fromArray(f.spread)});
+    }
     // Support envelope in ankle space, including the toes and claws.
     const sole=new Map(),contact=new Map(),v=new T.Vector3();
     for(const piece of parts){
@@ -224,6 +235,7 @@ export function autoRig(root){
     if(mesh.parent===head)head.remove(mesh);
     const lock=hairBindings.get(mesh),tube=tubes.get(mesh);
     const g=mesh.geometry;g.applyMatrix4(mesh.matrixWorld);
+    const finger802=fingerBindings802.get(mesh);
     const linked=!bindings.has(mesh)&&mesh.userData.joint&&bones.find(b=>b.name===mesh.userData.joint);
     const boot=mesh.userData.ankleBlend,cuffLink=cuffLinks.get(mesh);
     const strapArm=arms.find(arm=>arm.side===mesh.userData.bagShoulder)?.arm;
@@ -237,6 +249,7 @@ export function autoRig(root){
     const indices=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4);
     const vector=positions[ib].clone().sub(positions[ia]),point=new T.Vector3();
     for(let i=0;i<p.count;i++){
+      if(finger802){bindFinger802(g.attributes.uv.getY(i),finger802,indices,weights,i);continue;}
       if(tube){
         const {chain,curve}=tube;
         const f=curve.getUtoTmapping(g.attributes.uv.getX(i))*(chain.length-1);
@@ -389,7 +402,7 @@ export function autoRig(root){
   }
   const faceMeshes=head.children.filter(m=>m.morphTargetInfluences?.length);
   const updateFace=(s,time,duration)=>setFace(faceMeshes,faceWeights(s,time,duration));
-  function clip(name,{mix,tempo=100,stride=100,targets={},armClearance=12,armSpread=0,leftArm=0,rightArm=0,bakeFace=true}={}){
+  function clip(name,{mix,tempo=100,stride=100,targets={},armClearance=12,armSpread=0,leftArm=0,rightArm=0,bakeFace=true,handPoseL=root.userData.handPose802?.L,handPoseR=root.userData.handPose802?.R}={}){
     const gait=gaits[name]&&{...gaits[name],reach:gaits[name].reach*stride/100};
     const sport=Object.hasOwn(sportMotions,name);
     const legLength=legs[0].shin.position.length()+legs[0].foot.position.length();
@@ -412,6 +425,7 @@ export function autoRig(root){
         if(name==='Victory')angle=142;
         if(name==='Reach'&&k===1)angle=108;
         if(name==='Wave'&&k===1){angle=103;elbow.rotation.z=1.0+.39*Math.sin(phase*2);}
+        if(Object.hasOwn(handClips802,name)&&k===1){angle=97;arm.rotation.x=-.10;elbow.rotation.z=.64+.035*Math.sin(phase);}
         if(name==='Dance'){angle=87+k*44*s;elbow.rotation.z=k*(.45+.32*c);}
         const adjustment=armGesture(name,k,phase);
         if(adjustment){
@@ -491,6 +505,7 @@ export function autoRig(root){
           corrections.get(limb.arm).push(keepArmsClear(limb,armClearance));
         }
       }
+      animateFingers802(fingers802,name,phase,{L:handPoseL,R:handPoseR});
       roundJoints();
       helpers.forEach((b,j)=>shifts[j].push(...b.position.toArray()));
       bones.forEach((b,j)=>rotations[j].push(...b.quaternion.toArray()));
@@ -560,6 +575,10 @@ export function autoRig(root){
     }
     const result=new T.AnimationClip(name,length,tracks);result.strideTime=duration;return result;
   }
-  return {clip,skeleton,updateFace,roundJoints};
+  return {clip,skeleton,updateFace,roundJoints,fingers802,
+    liveFingerPose802(side,pose,amount=1){
+      for(const f of fingers802)if(f.side===side)poseFinger802(f,pose,amount);
+    }
+  };
 }
 

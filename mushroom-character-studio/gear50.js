@@ -1,12 +1,14 @@
 import {compact72} from './perf72.js?v=77.3';
 import * as T from 'three';
-import {headwear,carry} from './accessories.js?v=47';
-import {material,sphere,stroke,disposeCharacter} from './character33.js?v=80.0';
+import {headwear,carry} from './accessories.js?v=80.2';
+import {material,sphere,stroke,disposeCharacter} from './character33.js?v=80.2f';
 import {makeFootwear} from './footwear.js?v=73.0';
+import {retroHats802,retroBags802,retroPack802} from './retro-accessories802.js?v=80.2';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 const cache=new Map(),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);
 let canvas,renderer;const compact=compact72();
-const cacheId=(key,value,state)=>[key,value,key==='hat'?state.hatTint:key==='footwear'?state.shoeColor:state.bagTint].join('/');
+const cardState802=(key,value,state)=> key==='hat'&&value!==state.hat&&retroHats802[value]?{...state,hatTint:retroHats802[value][1]}:key==='bag'&&value!==state.bag&&retroBags802[value]?{...state,bagTint:retroBags802[value][1]}:state;
+const cacheId=(key,value,state)=>{const c=cardState802(key,value,state);return [key,value,key==='hat'?c.hatTint:key==='footwear'?c.shoeColor:c.bagTint].join('/')};
 export function product(key,value,state){
  const id=cacheId(key,value,state);
  if(cache.has(id))return cache.get(id);
@@ -20,15 +22,16 @@ export function product(key,value,state){
    const l=new T.DirectionalLight(0xffffff,k);l.position.set(x,y,z);scene.add(l)
   }
  }
+ state=cardState802(key,value,state);
  const item=new T.Group(),hat=key==='hat';
  if(hat)headwear(item,{hat:value,hatTint:state.hatTint},material,sphere,stroke);
  else if(key==='footwear')for(const side of [-1,1]){
   if(!makeFootwear(item,{...state,footwear:value,previewLite:compact},side,.155,1,.068,.08))
    sphere(item,'Original shoe',material(state.shoeColor||'#423a48'),side*.155,.068,.032,.102,.068,.139);
  }
- else carry(item,{...state,chain:'none',bag:value},[[.36,.5],[.34,1],[.31,1.29],[.23,1.38],[0,1.41]],h=>h,1,material,sphere,stroke);
+ else carry(item,{...state,chain:'none',bag:value,retroProduct802:true},[[.36,.5],[.34,1],[.31,1.29],[.23,1.38],[0,1.41]],h=>h,1,material,sphere,stroke);
  item.rotation.order='YXZ';
- item.rotation.y=key==='footwear'?-.65:hat?-.42:['pack','boxPack','cub'].includes(value)?Math.PI-.095:-.13;
+ item.rotation.y=key==='footwear'?-.65:hat?-.42:['pack','boxPack','cub',...retroPack802].includes(value)?Math.PI-.095:-.13;
  item.rotateOnWorldAxis(new T.Vector3(1,0,0),key==='footwear'?.44:hat?.26:.10);
  scene.add(item);
  const box=new T.Box3().setFromObject(item,true),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());

@@ -2,7 +2,8 @@ import {badge} from './studio-logo.js?v=56.1';
 import * as T from 'three';
 export const colors={'#28364d':'Midnight','#454852':'Graphite','#e9dfc7':'Ivory','#903d44':'Wine','#365b50':'Pine','#c89138':'Mustard','#54759a':'Denim','#846546':'Chestnut','#839070':'Olive','#e4af9a':'Peach','#477e88':'Teal','#b2b9c0':'Silver','#5f78be':'Indigo','#55938b':'Mint','#d37670':'Coral','#c1a253':'Ochre','#89679e':'Purple','#525363':'Charcoal','#926d56':'Brown','#738472':'Green','#a77988':'Pink'};
 const [navy,grey,cream,red,green,gold,blue,brown,olive,pink,teal,silver]=Object.keys(colors);
-import {collection,textile,roughness77} from './fabric.js?v=77.0';
+import {collection,textile,roughness77} from './fabric.js?v=80.2';
+import {topConstruction802} from './garment-details802.js?v=80.2';
 export const themes={
  'Studio 29':collection,
  Custom:{printTee:['Custom T-shirt','#f5efe2',navy,'#dfd5c3'],printLong:['Long sleeve','#f5efe2',navy,'#dfd5c3']},
@@ -321,6 +322,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
      if(t>.24&&t<.265)for(const x of [left-102,edge+36])pixels.fill(trim,base+x,base+x+66);
    }
  }
+ topConstruction802(raw,W,H,s,lo,hi);
  }
  paint();
  const uv=g.attributes.uv;

@@ -36,14 +36,14 @@ export function gestureHold(){
 }
 
 const xs=[-.199,-.066,.074,.208],lengths=[.52,.60,.55,.43];
-const pathFor=(finger,pose)=>{
+const pathFor=(finger,pose,four=false)=>{
  if(finger===4){
   if(pose==='Thumb_Up')return [[-.234,-.05,0],[-.350,.13,.08],[-.370,.34,.10],[-.358,.53,.08]];
   if(pose==='Closed_Fist')return [[-.221,-.12,0],[-.322,-.015,.14],[-.275,.123,.27],[-.131,.19,.276]];
   if(pose==='Victory')return [[-.225,-.12,0],[-.323,-.005,.13],[-.241,.115,.26],[-.101,.135,.28]];
   return [[-.226,-.095,0],[-.345,.005,.032],[-.438,.119,.046],[-.474,.237,.048]];
  }
- const x=xs[finger],length=lengths[finger],base=.166+(finger===1?.024:0)-(finger===3?.035:0);
+ const x=four?[-.152,0,.152][finger]:xs[finger],length=lengths[finger],base=.166+(finger===1?.024:0)-(finger===3?.035:0);
  if(pose==='Open_Palm'||pose==='Victory'&&finger<2){
   const spread=pose==='Victory'?(finger===0?-.146:.127):x*.30;
   return [[x,base,0],[x+spread*.46,base+length*.39,.009],[x+spread*.81,base+length*.76,.010],[x+spread,base+length,.014]];
@@ -51,7 +51,7 @@ const pathFor=(finger,pose)=>{
  const bump=pose==='Thumb_Up'?.043:0,flex=(finger===3?-.041:0);
  return [[x,base,0],[x,base+.145+flex,.085+bump],[x,base+.114+flex,.244+bump],[x*.94,base-.005+flex,.249+bump]];
 };
-export function fingerGeometry(finger,mirror=false){
+export function fingerGeometry(finger,mirror=false,four=false){
  const g=new BufferGeometry(),n=15,sides=9,index=[];
  for(let i=0;i<n;i++)for(let j=0;j<sides;j++){
   const q=(j+1)%sides,a=i*sides+j,b=i*sides+q,c=(i+1)*sides+j,d=(i+1)*sides+q;
@@ -59,7 +59,7 @@ export function fingerGeometry(finger,mirror=false){
  }
  if(mirror)for(let i=0;i<index.length;i+=3){const tmp=index[i+1];index[i+1]=index[i+2];index[i+2]=tmp}
  const profiles=keys.map(key=>{
-  const curve=new CatmullRomCurve3(pathFor(finger,key).map(p=>new Vector3(...p)));
+  const curve=new CatmullRomCurve3(pathFor(finger,key,four).map(p=>new Vector3(...p)));
   const frames=curve.computeFrenetFrames(n,false),pos=[];
   for(let i=0;i<=n;i++){
    const u=i/n,p=curve.getPointAt(u);
@@ -86,7 +86,9 @@ function makeHand(rig,id){
  const dim=original.geometry.boundingBox.getSize(new Vector3());
  const factor=Math.max(.15,Math.min(.38,(dim.x+dim.y+dim.z)/3*1.58));
  const side=id==='R'?-1:1;
+ const four=['four','glove'].includes(root.userData.handStyle802);
  const mitts=[original,...root.children.filter(m=>{
+  if(m.name==='Hand detail.'+id)return true;
   if(m.name!=='Thumb'||!m.geometry)return false;
   m.geometry.computeBoundingBox();return Math.sign(m.geometry.boundingBox.getCenter(new Vector3()).x)===side;
  })];
@@ -98,11 +100,22 @@ function makeHand(rig,id){
  glove.scale.setScalar(factor);
  const palm=new Mesh(new SphereGeometry(1,18,12),original.material);
  palm.position.set(0,-.012,0);palm.scale.set(.300,.350,.242);glove.add(palm);
- const fingers=Array.from({length:5},(_,i)=>new Mesh(fingerGeometry(i,id==='L'),original.material));
+ const fingers=(four?[0,1,2,4]:[0,1,2,3,4]).map(i=>new Mesh(fingerGeometry(i,id==='L',four),original.material));
  glove.add(...fingers);glove.visible=false;for(const m of glove.children)m.visible=false;bone.add(glove);
  return {bone,mitts,glove,fingers,weights:[1,0,0,0],active:false};
 }
 export function drawGestureHands(rig,gestures,dt){
+ if(rig.fingers802?.length){
+  const mapping={Open_Palm:'Open',Closed_Fist:'Fist',Victory:'Peace',Thumb_Up:'Thumb'};
+  const restore=[];
+  for(let i=0;i<2;i++){
+   const pose=mapping[gestures?.[i]];if(!pose)continue;
+   const side=hands[i];
+   for(const f of rig.fingers802)if(f.side===side)for(const b of f.bones)restore.push([b,b.quaternion.clone()]);
+   rig.liveFingerPose802(side,pose,1);
+  }
+  return ()=>{for(const [bone,q] of restore)bone.quaternion.copy(q)};
+ }
  if(!gestures?.some(k=>keys.includes(k))){
   for(const h of slotsByRig.get(rig)||[])if(h)h.active=false;
   return ()=>{};

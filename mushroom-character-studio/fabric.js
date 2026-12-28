@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {sleeveConstruction802} from './garment-details802.js?v=80.2';
 export const collection={
  fieldTee:['Mushroom tee','#fff1ce','#426b56','#246757','cotton'],
  marina:['Harbor polo','#f9f2de','#b46045','#204865','stripe'],
@@ -80,6 +81,7 @@ export function sleeves(arm,s,len,mat,short,long){
    if(!bare&&cuff&&!line&&!(s.outfit in collection))for(let c=0;c<3;c++)raw[k+c]*=.87;
   }
  }
+ sleeveConstruction802(raw,W,H,s,short,long);
  const map=new T.DataTexture(raw,W,H);
  map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true;map.needsUpdate=true;
  const m=mat.clone();m.color.set(0xffffff);m.vertexColors=false;m.map=map;const finish=roughness77(s);if(finish!==null&&!short)m.roughness=finish;m.addEventListener('dispose',()=>map.dispose());

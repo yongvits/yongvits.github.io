@@ -1,4 +1,6 @@
 import {hairAdjustKeys791,hairAdjustDisplay791} from './hair-adjust791.js?v=79.1';
+import handCards802 from './hand-cards802.js?v=80.2f';
+import {handPoses802,handClips802} from './hand-style802.js?v=80.2f';
 import {earKeys79,earView79,earDisplay79} from './ears79.js?v=79.0';
 import earCards79 from './ear-cards79.js?v=79.0';
 import {hairPartAngle782,hairPartTitle782,hairPartLabels783} from './hair-part-views782.js?v=78.3';
@@ -20,7 +22,7 @@ import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=77.3';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=80.0';
+import {aim65,preview65} from './light65.js?v=80.2f';
 import {paint64} from './paint64.js?v=77.3';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -42,13 +44,14 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=80.0';
-import {personality} from './personality.js?v=52.4steady';
+import {gearTile,clearGearTiles} from './gear50.js?v=80.2';
+import {retroHats802,retroBags802,retroPack802} from './retro-accessories802.js?v=80.2';
+import {personality} from './personality.js?v=80.2f';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=77.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=80.0';
-import {fabrics,collection} from './fabric.js?v=77.0';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=80.2f';
+import {fabrics,collection} from './fabric.js?v=80.2';
 import baseLooks from './looks.js?v=31';
 
 const looks=baseLooks;
@@ -58,20 +61,20 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js?v=77.1';
 import {presets,controls as channels,applyPreset} from './blend.js?v=77.2';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=80.0';
+import {readProject} from './project.js?v=80.2f';
 import {editor} from './ink.js?v=59.1';
-import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=77.0';
+import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=80.2';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=77.2';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=80.2f';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.0';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.2f';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=77.0';
-import {panels} from './options.js?v=79.1';
+import {panels} from './options.js?v=80.2';
 
 const roundChibi = {labBody:true,softDetails795:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -197,7 +200,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const {openCity:open}=await import('./city-play68.js?v=80.0');
+      const {openCity:open}=await import('./city-play68.js?v=80.2f');
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:false,
@@ -224,13 +227,28 @@ function start(){
   const armClearance=byId('armClearance'),armValue=byId('armClearanceValue');
   const armSpread=byId('armSpread'),spreadValue=byId('armSpreadValue');
   const left=byId('leftArm'),right=byId('rightArm');
-  const rigSettings=()=>({tempo:state.tempo??100,stride:state.stride??100,leftArm:+left.value,rightArm:+right.value,armClearance:Number(armClearance.value),armSpread:Number(armSpread.value)});
+  const rigSettings=()=>({handPoseL:state.handPoseL||'Auto',handPoseR:state.handPoseR||'Auto',tempo:state.tempo??100,stride:state.stride??100,leftArm:+left.value,rightArm:+right.value,armClearance:Number(armClearance.value),armSpread:Number(armSpread.value)});
   left.oninput=right.oninput=armClearance.oninput=armSpread.oninput=()=>{
     for(const el of [left,right])byId(el.id+'Value').textContent=el.value+'°';
     armValue.textContent=armClearance.value+'°';
     spreadValue.textContent=armSpread.value+'°';
     animate(playing,mixer.existingAction(clip)?.time??0);
   };
+  const handSelectors802=['L','R'].map(side=>byId('handPose'+side+'802'));
+  for(const [i,el] of handSelectors802.entries()){
+    for(const [k,label] of Object.entries(handPoses802))el.add(new Option(label,k));
+    el.onchange=()=>{state[i===0?'handPoseL':'handPoseR']=el.value;animate(playing,mixer.existingAction(clip)?.time??0);record()};
+  }
+  function bothHands802(value){state.handPoseL=state.handPoseR=value;animate(playing,mixer.existingAction(clip)?.time??0);record()}
+  byId('handOpen802').onclick=()=>bothHands802('Open');
+  byId('handAuto802').onclick=()=>bothHands802('Auto');
+  function syncHands802(){
+    const active=!!rig?.fingers802?.length;
+    byId('fingerControls802').hidden=!active;byId('fingerHint802').hidden=active;
+    // CSS display override: hidden must never expose unavailable controls.
+    byId('fingerControls802').style.display=active?'grid':'none';
+    handSelectors802.forEach((el,i)=>el.value=state[i===0?'handPoseL':'handPoseR']||'Auto');
+  }
   poses.forEach(name=>pose.add(new Option(name,name)));
   motion.add(new Option('None',''));
   const sportOptions=document.createElement('optgroup');
@@ -268,6 +286,7 @@ function start(){
     Dance:[danceName,...names53.filter(n=>n.startsWith('Dance')&&n!==mixName&&n!==danceName)],
     Move:names53.filter(n=>/^(Skate glide|Idle|Walk|Run|Zombie|Hop|Side step)/.test(n)),
     Sports:Object.keys(sportMotions),
+    Hands:Object.keys(handClips802),
     Poses:poses,
     Mix:[mixName]
   };
@@ -289,11 +308,11 @@ function start(){
         requestAnimationFrame(alignStudioDock);
       });
       const img=new Image(180,130);img.alt='';img.onerror=()=>{img.onerror=null;img.src=name==='Skate glide'?skate62:previews53.Idle};
-      img.src=name==='Skate glide'?skate62:(previews53[name]||previews53.Idle);tile.prepend(img);
+      img.src=Object.hasOwn(handClips802,name)?handCards802[name.includes('close')?'fist':name.includes('Peace')?'peace':name.includes('Point')?'point':'thumb']:name==='Skate glide'?skate62:(previews53[name]||previews53.Idle);tile.prepend(img);
       tile.dataset.clip=name;tile.setAttribute('aria-pressed',name===selected53);
     }
   }
-  for(const group of ['Dance','Move','Acts','Sports','Poses','Mix'])
+  for(const group of ['Dance','Move','Acts','Sports','Poses','Hands','Mix'])
     button(group,tabs53,()=>browse53(group));
   function sync53(){
     const name=motion.value||pose.value;
@@ -324,7 +343,7 @@ function start(){
     if(playTestOpen){lastDanceTime=lastTime=now;frame=requestAnimationFrame(tick);return}
     if(motionRecorder.active()&&!live.motionReady())void motionRecorder.stop();
     if(document.hidden||lost){lastTime=lastDanceTime=now;frame=requestAnimationFrame(tick);return}
-    const elapsed=Math.max(0,Math.min(videoRecorder.active() ? .10 :1/24,(now-lastTime)/1000));lastTime=now;
+    const elapsed=Math.max(0,Math.min(.15,(now-lastTime)/1000));lastTime=now;
     const songTime=music.clock();
     if(playing&&songTime!==null&&motion.value===mixName){
       mixer.existingAction(clip).time=songTime%clip.duration;mixer.update(0)
@@ -348,7 +367,7 @@ function start(){
     {lastDanceTime=lastTime=performance.now();frame=requestAnimationFrame(tick);}
   }
   function retime(){
-    const fraction=((mixer.existingAction(clip)?.time||0)/clip.strideTime)%1;
+    const fraction=((mixer.existingAction(clip)?.time||0)/clip.duration)%1;
     animate(playing,0,fraction);record()
   }
   const speed62=byId('tempo'),song62=byId('song53');
@@ -359,15 +378,15 @@ function start(){
     byId('tempoOut').textContent=speed62.value+'%';
     syncDance();
   }
-  speed62.oninput=()=>{state.tempo=+speed62.value;setSpeed62()};
+  speed62.oninput=()=>{state.tempo=+speed62.value;setSpeed62();syncUSDZ801();syncGLB802()};
   speed62.onchange=()=>{speed62.oninput();record()};
   byId('speedReset62').onclick=()=>{speed62.value=100;speed62.onchange()};
   byId('stride').oninput=()=>byId('strideOut').textContent=byId('stride').value+'%';
   byId('stride').onchange=()=>{state.stride=+byId('stride').value;retime()};
   byId('gaitReset').onclick=()=>{state.stride=100;retime()};
   function animate(on, time=0,fraction=0){
-    syncUSDZ801();
-    syncReactions();sync53();music.render(motion.value);
+    syncUSDZ801();syncGLB802();
+    syncReactions();sync53();syncHands802();music.render(motion.value);
     const dancing=motion.value===danceName;
     byId('dancePanel').hidden=!dancing;
     byId('neonPlay').textContent=dancing?'↻ Restart Neon Steps':'▶ Neon Steps · 80s pop';
@@ -381,7 +400,7 @@ function start(){
     clip=rig.clip(name,{...rigSettings(),tempo:100,mix:state.mix,targets:state.targets,bakeFace:false});
     const action=mixer.clipAction(clip);
     action.play();setSpeed62();
-    action.time=fraction?fraction*clip.strideTime:time;
+    action.time=fraction?fraction*clip.duration:time;
     if(!time||music.clock()===null)music.locate(action.time);music.mark(action.time,clip.duration);mixer.update(0);playback(on);syncDance();draw();
   }
   pose.onchange=()=>{motion.value='';closeUp=shoeClose=false;if(custom()){toggleIK(true);return}setView(0);animate(false);};
@@ -612,7 +631,12 @@ function start(){
     const selected=selectedDye(state);
     for(const b of byId('panel').querySelectorAll('[data-dye]')){const on=b.dataset.dye===selected;b.setAttribute('aria-pressed',String(on));b.style.outline=on?'2px solid #385540':'';b.style.outlineOffset=on?'1px':'';}
   }
+  let accessoryCollection802='Retro';
   function editFeature(key,value){
+    if(state[key]!==value){
+      if(key==='hat'&&retroHats802[value])state.hatTint=retroHats802[value][1];
+      if(key==='bag'&&retroBags802[value])state.bagTint=retroBags802[value][1];
+    }
     if(key==='hair')delete state.hairMix;
     if(key==='hairTip'&&!state.ombre)state.ombre=85;
     if(key==='eyeShape'){
@@ -1101,6 +1125,8 @@ function start(){
       },record);
     }
     if(panels[active][0]==='Accessories'){
+      const filters=section(area,'Accessory collection');
+      for(const label of ['Retro','Classic','All']){const b=button(label,filters,()=>{accessoryCollection802=label;controls()});b.dataset.accessoryCollection=label;b.setAttribute('aria-pressed',String(label===accessoryCollection802))}
       if(state.outfit in themes.Kaiju||state.outfit in themes.Yokai){const p=document.createElement('p');p.textContent='Hats, bags and necklaces are stored while wearing Kaiju or Yokai.';area.append(p)}
     }
     const eyeFine=panels[active][0]==='Eyes'?eyeMenu(area):null;
@@ -1200,6 +1226,8 @@ function start(){
       const link=document.createElement('a');link.href='./body-lab.html?v=80.0';link.textContent='Compare all 8 in Body Lab';link.target='_blank';bar.append(link)
     }
     for(const {kind,key,label,values} of panels[active][2]){
+      if(['handStyle','gloveTint'].includes(key)&&(state.outfit in themes.Kaiju||state.outfit in themes.Yokai))continue;
+      if(key==='gloveTint'&&state.handStyle!=='glove')continue;
       if(hairPanel){
         const colorKeys=['hairColor','hairTip','ombre','blendStart'];
         const shapeKeys=['strandDetail','hairVolume','crownHeight','hairLength',...hairAdjustKeys791];
@@ -1207,7 +1235,7 @@ function start(){
       }
       if(key==='hatSize'&&state.hat!=='none'){
         const fitRow=section(area,'Hat fit');
-        const hood=['pilot','trailHood'].includes(state.hat);
+        const hood=['pilot','trailHood','retroAviator'].includes(state.hat);
         for(const [name,size,shift,tilt] of (hood?[['Fitted',85,50,50]]:[['Mini',14,83,62],['Small',49,50,50],['Classic',85,50,50]])){
           const btn=button(name,fitRow,()=>{Object.assign(state,{hatSize:size,hatLift:50,hatShift:shift,hatTilt:tilt});closeUp=true;shoeClose=false;controls();updateModel();setView(0);record()});
           btn.dataset.fit=name;btn.setAttribute('aria-pressed',state.hatLift===50&&state.hatSize===size&&state.hatShift===shift&&state.hatTilt===tilt);
@@ -1232,7 +1260,7 @@ function start(){
       if(kind==='range'){
         const row=document.createElement('label'),val=document.createElement('output'),input=document.createElement('input');
         row.className='range';input.type='range';input.min=0;input.max=100;input.value=state[key];if(['handSize','footSize','volume'].includes(key))input.max=70;
-        const display=v=>hairAdjustKeys791.includes(key)?hairAdjustDisplay791(key,+v):earKeys79.includes(key)?earDisplay79(key,+v):Object.hasOwn(ends,key)?+percent(+v).toFixed(1)+'%':key==='hatSize'?Math.round((['pilot','trailHood'].includes(state.hat)?87+.17*v:25+.8*v))+'%':key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
+        const display=v=>hairAdjustKeys791.includes(key)?hairAdjustDisplay791(key,+v):earKeys79.includes(key)?earDisplay79(key,+v):Object.hasOwn(ends,key)?+percent(+v).toFixed(1)+'%':key==='hatSize'?Math.round((['pilot','trailHood','retroAviator'].includes(state.hat)?87+.17*v:25+.8*v))+'%':key==='hatLift'||key==='hatShift'||key==='hatTilt'?v-50:['handSize','footSize','volume'].includes(key)?(75+Number(v))+'%':key==='browAngle'?((v-50)*.9).toFixed(1)+'°':key==='browSize'?Math.round(40+v*1.2)+'%':v;
         row.dataset.field=key;input.setAttribute('aria-label',label);val.textContent=display(state[key]);row.append(label,val,input);area.append(row);
         input.oninput=()=>{editFeature(key,Number(input.value));val.textContent=display(+input.value);
           if(key.startsWith('hat')){
@@ -1385,7 +1413,7 @@ function start(){
           let colorTimer72=0;
           const updateColor72=()=>{
             const value=picker.value.toLowerCase();
-            if(state[key]!==value){editFeature(key,value);liveRebuild72();}
+            if(state[key]!==value){editFeature(key,value);liveRebuild72();if(key==='hatTint'||key==='bagTint'){const type=key==='hatTint'?'hat':'bag',image=Array.from(area.querySelectorAll('button[data-key="'+type+'"]')).find(b=>b.dataset.value===state[type])?.querySelector('img');if(image)gearTile(image,type,state[type],state)}}
             for(const swatch of row.querySelectorAll('button[data-key]'))swatch.setAttribute('aria-pressed',String(swatch.dataset.value.toLowerCase()===value));
             clearTimeout(colorTimer72);colorTimer72=setTimeout(()=>{if(rebuildTimer72)updateModel();record()},260);
           };
@@ -1395,6 +1423,7 @@ function start(){
         }
         const visible=key==='hair'?(isHairPartFilter783()?{}:hairFilter==='lab'?cuts:hairFilter==='all'?{...hairGroups.softWS,...hairGroups.softWL,...hairGroups.softMS,...hairGroups.softML,...hairGroups.feather,...hairGroups.revival,...hairGroups.studio34,...hairGroups.fringe,...values,...cuts}:hairGroups[hairFilter]):key==='hairColor'?{...shades,...values}:values;
         for(const [value,name] of Object.entries(visible)){
+          if(['hat','bag'].includes(key)&&value!=='none'&&value!==state[key]&&accessoryCollection802!=='All'){const retro=Object.hasOwn(key==='hat'?retroHats802:retroBags802,value);if(retro!==(accessoryCollection802==='Retro'))continue}
           if(key==='eyeShape'&&eyeGroup!=='All'&&eyeGroup!==(cinemaEyes[value]?'Cinema':gardenEyes[value]?'Garden':meadowEyes[value]?'Meadow':'Classic'))continue;
           if(key==='outfit'&&theme!=='All'&&(theme===TOKYO_THEME||!Object.hasOwn(themes[theme]||{},value)))continue;
           const b=button(kind==='color'?'':key==='hair'?cuts[value]||name:name,row,()=>{
@@ -1406,7 +1435,7 @@ function start(){
               closeUp=shoeClose=false;
               if(value in themes.Custom)setView(printSide==='print'?0:Math.PI);
             }
-            const time=['hair','bag'].includes(key)?(mixer.existingAction(clip)?.time??0):0;
+            const time=['hair','bag','hat'].includes(key)?(mixer.existingAction(clip)?.time??0):0;
             const keepChoices=['hair','hat','bag'].includes(key);
             if(keepChoices&&state[key]===value&&!(key==='hair'&&state.hairMix)){if(key==='hair')focusHairPart782();return;}
             const movedLayout=key==='hair';
@@ -1421,6 +1450,7 @@ function start(){
                 if(shift)scroller().scrollTop+=shift;
               }
             }else controls();
+            if(['hat','bag'].includes(key)){const y=scroller().scrollTop;controls();scroller().scrollTop=y;}
             if(keepChoices&&pending){cancelAnimationFrame(pending);pending=0;}
             rebuild(time);
             if(key==='outfit')setView(orbit.getAzimuthalAngle());
@@ -1428,11 +1458,12 @@ function start(){
             if(key==='earShape79'){closeUp=true;shoeClose=false;setView(earView79);record();}
             if(key==='hat'){closeUp=true;shoeClose=false;setView(value==='none'?0:.52)}
             if(key==='bag'){
-              // Turn toward the bag while retaining the user's current zoom.
+              // Reset a previous hat close-up before turning to a bag.
+              if(closeUp||shoeClose){closeUp=shoeClose=false;setView(0);}
               const target=orbit.target;
               const delta=camera.position.clone().sub(target);
               target.y=vertical(1.1,dimensions(state))*bodyHeightScale(state);
-              const heading=['pack','boxPack','cub'].includes(value)?Math.PI-.28:.28;
+              const heading=['pack','boxPack','cub',...retroPack802].includes(value)?Math.PI-.28:.28;
               const horizontal=Math.hypot(delta.x,delta.z);
               camera.position.copy(target).add(new T.Vector3(Math.sin(heading)*horizontal,delta.y,Math.cos(heading)*horizontal));
               orbit.update();draw();
@@ -1445,7 +1476,7 @@ function start(){
             const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';img.width=144;img.height=104;if(['hat','bag'].includes(key)&&value!=='none'){
               img.style.background='radial-gradient(ellipse,#fffdf6,#eee8dc)';
               gearTile(img,key,value,state);
-            }else if(key==='earShape79'){img.src=earCards79[value];img.width=img.height=224;img.style.cssText='aspect-ratio:1;height:auto;object-fit:contain;border-radius:12px;background:#efeade';}
+            }else if(key==='handStyle'){img.src=handCards802[value];img.style.cssText='aspect-ratio:10/9;height:auto;object-fit:contain;border-radius:12px;background:#f1eadc';}else if(key==='earShape79'){img.src=earCards79[value];img.width=img.height=224;img.style.cssText='aspect-ratio:1;height:auto;object-fit:contain;border-radius:12px;background:#efeade';}
             else if(key==='mouth'&&mouthCards772[value])img.src=mouthCards772[value];
             else if(faceCards70[key]?.[value])img.src=faceCards70[key][value];
             else if(['mouth','noseType','eyeShape'].includes(key)&&cards63[value])img.src=cards63[value];
@@ -1743,8 +1774,26 @@ function start(){
     exportClips.set(name,checkbox);
   }
   const save=byId('saveGlb'),share=byId('shareGlb'),status=byId('status');
-  let preparedFile;
+  let preparedFile,glbUrl,glbKey;
+  const safeExportName802=v=>String(v).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const selectedClips802=()=>[...new Set([motion.value||pose.value,...[...exportClips].filter(([,box])=>box.checked).map(([name])=>name)])];
+  const keyGLB802=()=>JSON.stringify({state,clips:selectedClips802(),rig:rigSettings(),title:titleField.value});
+  function invalidateGLB802(){
+    if(glbUrl){const old=glbUrl;setTimeout(()=>URL.revokeObjectURL(old),60000)}
+    preparedFile=glbUrl=glbKey=null;result.hidden=true;save.removeAttribute('href');
+  }
+  function syncGLB802(){if(glbKey&&glbKey!==keyGLB802())invalidateGLB802()}
+  for(const box of exportClips.values())box.addEventListener('change',syncGLB802);
+  titleField.addEventListener('input',syncGLB802);
+  save.addEventListener('click',e=>{syncGLB802();if(!preparedFile)e.preventDefault()});
+  function clipForExport802(rig,name,opts){
+    const result=rig.clip(name,{...opts,tempo:100});
+    const scale=Object.hasOwn(motions,name)?100/Math.max(1,opts.tempo||100):1;
+    if(scale!==1){for(const track of result.tracks)track.scale(scale);result.duration*=scale;result.strideTime*=scale}
+    return {clip:result,scale};
+  }
   share.onclick=async()=>{
+    syncGLB802();if(!preparedFile)return;
     try{
       await navigator.share({files:[preparedFile]});
     }catch(error){
@@ -1756,37 +1805,23 @@ function start(){
     exportButton.disabled=true;
     exportButton.textContent='Preparing…';
     status.textContent='Building the rig and animation…';
-    result.hidden=true;
+    invalidateGLB802();
+    const exportKey=keyGLB802(),snapshot=structuredClone(state),names=selectedClips802(),selected=names[0],title=titleField.value.trim();
+    const options={...rigSettings(),mix:snapshot.mix,targets:snapshot.targets};
     let copy,exportRig;
     try{
-      const snapshot={...state},selected=motion.value||pose.value;
-      copy=character(snapshot);
-      exportRig=autoRig(copy);
-      const names=new Set([selected]);
-      for(const [name,checkbox] of exportClips)if(checkbox.checked)names.add(name);
-      const options={...rigSettings(),mix:snapshot.mix,targets:snapshot.targets};
-      const animations=Array.from(names,name=>{
-        const result=exportRig.clip(name,{...options,tempo:100});
-        if(Object.hasOwn(motions,name)&&options.tempo!==100){
-          const scale=100/options.tempo;
-          for(const track of result.tracks)track.scale(scale);
-          result.duration*=scale;
-        }
-        return result;
-      });
+      copy=character(snapshot);exportRig=autoRig(copy);
+      const animations=names.map(name=>clipForExport802(exportRig,name,options).clip);
       const data=await new GLTFExporter().parseAsync(copy,{binary:true,animations,trs:true});
       const header=new DataView(data);
       if(header.getUint32(0,true)!==0x46546c67 || header.getUint32(8,true)!==data.byteLength){
         throw new Error('Incomplete GLB file');
       }
-      const filename='portrait-'+snapshot.outfit+'-'+selected.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.glb';
+      if(exportKey!==keyGLB802())throw Error('Character or motion changed. Export again.');
+      const filename=(safeExportName802(title)||'mushroom-character')+'-'+safeExportName802(snapshot.outfit)+'-'+safeExportName802(selected)+'-'+Date.now().toString(36)+'.glb';
       const file=new File([data],filename,{type:'application/octet-stream'});
       const url=URL.createObjectURL(file);
-      if(preparedFile){
-        const previous=save.href;
-        setTimeout(()=>URL.revokeObjectURL(previous),60000);
-      }
-      preparedFile=file;
+      preparedFile=file;glbKey=exportKey;glbUrl=url;
       save.href=url;
       save.download=filename;
       share.hidden=true;
@@ -1839,21 +1874,25 @@ function start(){
     const animated=byId('usdzMotion').value==='animated',selected=selectedUSDZ801(),exportKey=keyUSDZ801();
     const snapshot=structuredClone(state),opts={...rigSettings(),mix:snapshot.mix,targets:snapshot.targets,bakeFace:false};
     const height=Number(byId('usdzHeight').value),title=titleField.value.trim();
+    const staticName=motion.value||pose.value,staticTime=mixer.existingAction(clip)?.time||0;
 
     status.textContent=animated?'Preparing body motion, facial blend shapes and textures for USDZ…':'Baking the current pose and textures for USDZ…';usdzResult.hidden=true;
     let copy,exportRig;
     try{
       const {makeUSDZ791}=await import('./usdz791.js?v=80.1');
       const options={maxTextureSize:compact?768:1024};
+      copy=character({...snapshot,previewLite:compact});exportRig=autoRig(copy);
       if(animated){
-        copy=character({...snapshot,previewLite:compact});exportRig=autoRig(copy);
-        const clip=exportRig.clip(selected,{...opts,tempo:100});
-        if(Object.hasOwn(motions,selected)&&opts.tempo!==100){const scale=100/opts.tempo;for(const track of clip.tracks)track.scale(scale);clip.duration*=scale;}
-        exportRig.updateFace(snapshot,0,clip.duration);
-        options.animation={skeleton:exportRig.skeleton,clip,face:(t,d)=>exportRig.updateFace(snapshot,t,d)};
+        const {clip,scale}=clipForExport802(exportRig,selected,opts);
+        exportRig.updateFace(snapshot,0,clip.duration/scale);
+        options.animation={skeleton:exportRig.skeleton,clip,face:(t,d)=>exportRig.updateFace(snapshot,t/scale,d/scale)};
+      }else{
+        const still=exportRig.clip(staticName,{...opts,tempo:100}),stillMixer=new T.AnimationMixer(copy);
+        const action=stillMixer.clipAction(still).play();action.time=staticTime%still.duration;stillMixer.update(0);
+        exportRig.updateFace(snapshot,action.time,still.duration);exportRig.roundJoints();copy.updateMatrixWorld(true);
       }
       if(exportKey!==keyUSDZ801())throw Error('Character changed. Export again.');
-      const bytes=await makeUSDZ791(copy||model,height,options);
+      const bytes=await makeUSDZ791(copy,height,options);
       if(exportKey!==keyUSDZ801())throw Error('Character changed. Export again.');
       const safeName=v=>v.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
       const filename=(safeName(title)||'mushroom-character')+'-'+safeName(snapshot.outfit)+'-'+(animated?safeName(selected):'static')+'-'+Date.now().toString(36)+'.usdz';
@@ -1899,7 +1938,7 @@ function start(){
     return {label:styles64[styleOf(state)][0],thumb:thumb.toDataURL('image/webp',.82),data:JSON.stringify({title:titleField.value,version:'Mushroom-1',state,pose:pose.value,motion:motion.value,light:+angle.value,rig:rigSettings(),playing})};
   },data=>{shoeClose=false;loadText(data,'look')});
   function record(){
-    syncUSDZ801();
+    syncUSDZ801();syncGLB802();
     if(touching()&&cursor>=0)return;
     const item=snapshot(),old=timeline[cursor];
     if(old&&old.json===item.json&&old.art===item.art&&old.front===item.front&&old.rear===item.rear){
