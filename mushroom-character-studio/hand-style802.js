@@ -22,18 +22,18 @@ function rounded(centre,radii,angle=0,n=16,rings=10){
 function groove(path,radius=.019){
  return new T.TubeGeometry(new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p))),12,radius,6,false);
 }
-// Dense articulation rings at both knuckles and round fingertip cap. The
+// Dense uniform articulation rings and hemispherical fingertip cap. The
 // palms/fingers overlap beneath the visible silhouette, even when fully curled.
 function digitGeometry(start,end,radius){
  const a=new T.Vector3(...start),b=new T.Vector3(...end),d=b.clone().sub(a),length=d.length(),axis=d.clone().normalize();
  const front=Z.clone().addScaledVector(axis,-axis.dot(Z)).normalize(),cross=axis.clone().cross(front);
- const n=24,sides=14,pos=[],uv=[],idx=[];
+ const n=32,sides=18,pos=[],uv=[],idx=[];
  for(let j=0;j<=n;j++){
   const t=j/n,center=a.clone().addScaledVector(d,t);
-  // Mild knuckle contours; taper into a true hemispherical round tip.
-  const cap=t>.81?Math.sqrt(Math.max(.00008,1-((t-.81)/.19)**2)):1;
-  const knuckle=1+.075*Math.exp(-(((t-.33)/.065)**2))+.05*Math.exp(-(((t-.66)/.06)**2));
-  const r=radius*(1-.13*t)*knuckle*cap*(j===0?.82:1);
+  // No knuckle bulges: one continuous soft silhouette from base to tip.
+  const capLength=Math.min(.29,radius*.89/length);
+  const cap=t>1-capLength?Math.sqrt(Math.max(.00008,1-((t-1+capLength)/capLength)**2)):1;
+  const r=radius*(1-.09*t)*cap;
   for(let i=0;i<sides;i++){
    const q=i/sides*2*Math.PI;
    const p=center.clone().addScaledVector(cross,r*Math.cos(q)).addScaledVector(front,r*.92*Math.sin(q));
@@ -71,16 +71,16 @@ export function handStyles802(root,body,state){
   }
   hand.geometry.dispose();hand.geometry=merge(pieces);hand.geometry.applyMatrix4(convert);hand.scale.set(1,1,1);
   const digits=[
-   ['Index',[sign*.49*w,.52,.01],[sign*.56*w,1.61,.045],.28*w],
-   ['Middle',[0,.56,.0],[0,1.78,.045],.29*w],
-   ['Ring',[-sign*.49*w,.49,.01],[-sign*.57*w,1.56,.045],.27*w],
-   ['Thumb',[sign*.47,-.23,.08],[sign*1.07,.62,.19],.30*w]
+   ['Index',[sign*.49*w,.52,.01],[sign*.56*w,1.70,.045],.265*w],
+   ['Middle',[0,.56,.0],[0,1.87,.045],.275*w],
+   ['Ring',[-sign*.49*w,.49,.01],[-sign*.57*w,1.65,.045],.255*w],
+   ['Thumb',[sign*.47,-.23,.08],[sign*1.10,.68,.19],.28*w]
   ];
   for(const [digit,start,end,r] of digits){
    const a=new T.Vector3(...start),b=new T.Vector3(...end),d=b.clone().sub(a);
    const g=digitGeometry(start,end,r);g.applyMatrix4(convert);
    const m=new T.Mesh(g,hand.material);m.name='Finger_'+digit+'.'+side;m.position.copy(hand.position);body.add(m);
-   const chain=[.08,.40,.70].map(t=>a.clone().addScaledVector(d,t).applyMatrix4(convert).add(hand.position).toArray());
+   const chain=[.07,.39,.69].map(t=>a.clone().addScaledVector(d,t).applyMatrix4(convert).add(hand.position).toArray());
    const tangent=d.clone().applyMatrix4(basis).normalize(),flex=tangent.clone().cross(front).normalize();
    m.userData.finger802={digit,side,chain,axis:flex.toArray(),spread:front.toArray(),sign};
   }
@@ -96,19 +96,22 @@ export function handStyles802(root,body,state){
 // into the palm until well inside the finger socket. There is never a split
 // mesh at the knuckles or a rigid segment substitution.
 export function bindFinger802(t,chain,indices,weights,i){
- const centres=[0,.19,.48,.80],k=centres.findIndex((v,j)=>j>0&&t<=v);
- if(k<0){indices[i*4]=chain[3];weights[i*4]=1;return;}
- const p=T.MathUtils.smoothstep(t,centres[k-1],centres[k]);
- indices[i*4]=chain[k-1];indices[i*4+1]=chain[k];weights[i*4]=1-p;weights[i*4+1]=p;
+ // Overlapping transitions: a continuous C1 weight field instead of
+ // isolated rigid phalanges. All four influences sum to one.
+ const root=T.MathUtils.smoothstep(t,0,.32);
+ const mid=T.MathUtils.smoothstep(t,.13,.66);
+ const tip=T.MathUtils.smoothstep(t,.42,.94);
+ const w=[1-root,root-mid,mid-tip,tip];
+ for(let j=0;j<4;j++){indices[i*4+j]=chain[j];weights[i*4+j]=w[j];}
 }
 function target(digit,pose){
  const folded=pose==='Fist'||pose==='Peace'&&digit==='Ring'||pose==='Point'&&digit!=='Index'||pose==='Thumb'&&digit!=='Thumb';
  if(digit==='Thumb'){
   if(pose==='Thumb')return [0,.12,.08,-.22];
-  if(pose==='Fist'||pose==='Peace'||pose==='Point')return [.40,.62,.34,.64];
+  if(pose==='Fist'||pose==='Peace'||pose==='Point')return [.36,.51,.36,.58];
   return [.03,.12,.08,0];
  }
- return folded?[.90,1.28,.78,0]:[.035,.04,.02,pose==='Peace'?(digit==='Index'?.19:digit==='Middle'?-.12:0):0];
+ return folded?[.78,.84,.78,0]:[.035,.04,.02,pose==='Peace'?(digit==='Index'?.19:digit==='Middle'?-.12:0):0];
 }
 export function poseFinger802(f,pose,amount=1,rest='Open'){
  const a=target(f.digit,rest),b=target(f.digit,pose),angles=a.map((v,i)=>T.MathUtils.lerp(v,b[i],amount));

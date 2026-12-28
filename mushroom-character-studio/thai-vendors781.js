@@ -3,7 +3,7 @@ import {stallLayout793,collides} from './city68.js?v=79.3';
 // real eye morphs, merge by material map, and retire all high-LOD source meshes.
 import * as T from 'three';
 import {character,defaults} from './character33.js?v=80.0';
-import {autoRig} from './rig.js?v=80.2f';
+import {autoRig} from './rig.js?v=80.3';
 import {hairLOD75} from './lod75.js?v=75.0';
 import {globePoint78,globeFrame78} from './thai-globe78.js?v=78.0';
 const styles=[

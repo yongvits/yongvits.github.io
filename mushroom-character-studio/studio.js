@@ -1,6 +1,6 @@
 import {hairAdjustKeys791,hairAdjustDisplay791} from './hair-adjust791.js?v=79.1';
-import handCards802 from './hand-cards802.js?v=80.2f';
-import {handPoses802,handClips802} from './hand-style802.js?v=80.2f';
+import handCards802 from './hand-cards802.js?v=80.3';
+import {handPoses802,handClips802} from './hand-style802.js?v=80.3';
 import {earKeys79,earView79,earDisplay79} from './ears79.js?v=79.0';
 import earCards79 from './ear-cards79.js?v=79.0';
 import {hairPartAngle782,hairPartTitle782,hairPartLabels783} from './hair-part-views782.js?v=78.3';
@@ -22,7 +22,7 @@ import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=77.3';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=80.2f';
+import {aim65,preview65} from './light65.js?v=80.3';
 import {paint64} from './paint64.js?v=77.3';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
@@ -46,11 +46,11 @@ import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
 import {gearTile,clearGearTiles} from './gear50.js?v=80.2';
 import {retroHats802,retroBags802,retroPack802} from './retro-accessories802.js?v=80.2';
-import {personality} from './personality.js?v=80.2f';
+import {personality} from './personality.js?v=80.3';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
 import {hasLengths} from './sculpture.js?v=77.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=80.2f';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=80.3';
 import {fabrics,collection} from './fabric.js?v=80.2';
 import baseLooks from './looks.js?v=31';
 
@@ -61,16 +61,16 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js?v=77.1';
 import {presets,controls as channels,applyPreset} from './blend.js?v=77.2';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=80.2f';
+import {readProject} from './project.js?v=80.3';
 import {editor} from './ink.js?v=59.1';
 import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=80.2';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=80.2f';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=80.3';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.2f';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.3';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
 import {hairGroups} from './hairstyles.js?v=77.0';
@@ -200,7 +200,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const {openCity:open}=await import('./city-play68.js?v=80.2f');
+      const {openCity:open}=await import('./city-play68.js?v=80.3');
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:false,

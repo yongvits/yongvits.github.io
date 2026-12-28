@@ -1,4 +1,4 @@
-import {handClips802,bindFinger802,poseFinger802,animateFingers802} from './hand-style802.js?v=80.2f';
+import {handClips802,bindFinger802,poseFinger802,animateFingers802} from './hand-style802.js?v=80.3';
 import {glide} from './street60.js?v=60.0';
 import {makeBend} from './bend56.js?v=56.0';
 import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.2';
