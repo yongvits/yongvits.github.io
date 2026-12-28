@@ -1,4 +1,4 @@
-import {handClips802,bindFinger802,poseFinger802,animateFingers802} from './hand-style802.js?v=80.3';
+import {handClips802,bindFinger802,poseFinger802,animateFingers802} from './hand-style802.js?v=80.5';
 import {glide} from './street60.js?v=60.0';
 import {makeBend} from './bend56.js?v=56.0';
 import {routines,mixName,sequence,perform,follow,cleanMix} from './choreo.js?v=53.2';
@@ -55,7 +55,7 @@ export function autoRig(root){
     const arm=body.getObjectByName('Arm.'+side),hand=body.getObjectByName('Hand.'+side);
     const leg=parts.find(m=>m.name==='Trouser leg'&&m.position.x*sign>0);
     const shoe=parts.find(m=>m.name==='Shoe'&&m.position.x*sign>0);
-    const shoulder=center(arm),wrist=center(hand),ankle=center(shoe),thigh=ankle.clone();
+    const shoulder=center(arm),wrist=hand.userData.handWrist805?new T.Vector3().fromArray(hand.userData.handWrist805).applyMatrix4(body.matrixWorld):center(hand),ankle=center(shoe),thigh=ankle.clone();
     thigh.z=0;thigh.y=hipPos.y;ankle.z=0;
     // Rotate a skate from its ankle, not the center of the wheel/sole.
     const skate=Number.isFinite(shoe.userData.skateAnkle);
@@ -68,7 +68,7 @@ export function autoRig(root){
     const femur=joint('Thigh_'+side,hips,thigh);
     const shin=joint('Shin_'+side,femur,thigh.clone().lerp(ankle,.5));
     const foot=joint('Foot_'+side,shin,ankle);
-    arms.push({side:sign,arm:upper,elbow:lower,palm});
+    arms.push({side:sign,arm:upper,elbow:lower,palm,handAlong805:hand.userData.handAlong805?new T.Vector3().fromArray(hand.userData.handAlong805):null});
     for(const mesh of parts){
       const f=mesh.userData.finger802;if(!f||f.side!==side)continue;
       let parent=palm;const chain=[];
@@ -504,6 +504,13 @@ export function autoRig(root){
           if(wings.length)clearWings(limb,wings[0].depth);
           corrections.get(limb.arm).push(keepArmsClear(limb,armClearance));
         }
+      }
+      // Neutral wrist is anatomical; rotate only gesture hands to present the
+      // palm to the camera on a wave or held-up finger pose.
+      for(const limb of arms){
+        if(!limb.handAlong805)continue;
+        const show=name==='Victory'||limb.side===1&&(name==='Wave'||Object.hasOwn(handClips802,name)||name==='Reach');
+        if(show)limb.palm.quaternion.multiply(new T.Quaternion().setFromAxisAngle(limb.handAlong805,-limb.side*Math.PI*.5));
       }
       animateFingers802(fingers802,name,phase,{L:handPoseL,R:handPoseR});
       roundJoints();

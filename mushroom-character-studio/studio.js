@@ -1,13 +1,13 @@
 import {hairAdjustKeys791,hairAdjustDisplay791} from './hair-adjust791.js?v=79.1';
 import handCards802 from './hand-cards802.js?v=80.3';
-import {handPoses802,handClips802} from './hand-style802.js?v=80.3';
+import {handPoses802,handClips802} from './hand-style802.js?v=80.5';
 import {earKeys79,earView79,earDisplay79} from './ears79.js?v=79.0';
 import earCards79 from './ear-cards79.js?v=79.0';
 import {hairPartAngle782,hairPartTitle782,hairPartLabels783} from './hair-part-views782.js?v=78.3';
 import hairPartCards782 from './hair-part-cards782.js?v=78.3';
 import {mouthCards772} from './mouth-cards772.js?v=77.2';
 import {irisFinishes77,irisDefaults77,catchlights77} from './iris77.js?v=77.0';
-import {hairFinishes77,applyHairDetail752} from './hair-detail752.js?v=77.0';
+import {hairFinishes77,applyHairDetail752} from './hair-detail752.js?v=80.5';
 import {expressionPanel76} from './expressions76.js?v=77.2';
 import {applyAO75} from './ao75.js?v=75.2';
 let hairCards75={},hairCardsLoad75;
@@ -22,12 +22,14 @@ import {volumeMouths} from './face70.js?v=77.2';
 import {TOKYO_THEME,tokyoPresets,selectedTokyo,applyTokyo,themeFits} from './wardrobe69.js?v=69.0';
 import {shelf64} from './shelf64.js?v=77.3';
 import {styles64,preset64,styleOf,controls64,paints} from './looks64.js?v=64.0';
-import {aim65,preview65} from './light65.js?v=80.4';
+import {aim65,preview65} from './light65.js?v=80.5';
 import {paint64} from './paint64.js?v=77.3';
 import {styled} from './street60.js?v=66.0';
 import {historyTaps} from './gestures591.js?v=59.1';
 import {ends,percent} from './limbs57.js?v=57.0';
 import wardrobeCards from './outfits58.js?v=58.0';
+import christmasCards805 from './christmas-cards805.js?v=80.5';
+import {isChristmas805} from './christmas805.js?v=80.5';
 import {listen} from './pick56.js?v=56.2';
 import {library as library55,looks55,preset55,loose} from './hair-studio.js?v=56.0';
 import hairCards from './hair-cards55.js?v=55.0';
@@ -44,14 +46,14 @@ import {danceName,sections} from './dance.js';
 import {recordMotion} from './motion-recorder.js?v=52.3motion';
 import {avatarRecorder} from './video-recorder.js?v=52.3motion';
 import {footwearPanel} from './footwear-panel.js?v=61.0';
-import {gearTile,clearGearTiles} from './gear50.js?v=80.4';
+import {gearTile,clearGearTiles} from './gear50.js?v=80.5';
 import {retroHats802,retroBags802,retroPack802} from './retro-accessories802.js?v=80.2';
 import {personality} from './personality.js?v=80.3';
 import gearTiles from './gear-tiles.js?v=44';
 import bodyCards from './cards33.js?v=58.0';
-import {hasLengths} from './sculpture.js?v=77.0';
-import {gallery,lights,cuts,shades} from './lab-view.js?v=80.4';
-import {fabrics,collection} from './fabric.js?v=80.2';
+import {hasLengths} from './sculpture.js?v=80.5';
+import {gallery,lights,cuts,shades} from './lab-view.js?v=80.5';
+import {fabrics,collection} from './fabric.js?v=80.5';
 import baseLooks from './looks.js?v=31';
 
 const looks=baseLooks;
@@ -61,20 +63,20 @@ import {footwearGroup,footwearGroups} from './footwear.js?v=73.0';
 import {lashIcon} from './lashes.js?v=77.1';
 import {presets,controls as channels,applyPreset} from './blend.js?v=77.2';
 import tiles from './tiles.js?v=wing11';
-import {readProject} from './project.js?v=80.4';
+import {readProject} from './project.js?v=80.5';
 import {editor} from './ink.js?v=59.1';
-import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed} from './wardrobe.js?v=80.2';
+import {bottoms,separates,themes,catalog,trouserCuts,pantsAllowed,shirtLetterDefaults805,cleanShirtLetter805,isRaceBib805} from './wardrobe.js?v=80.5';
 import {gaits} from './gait.js?v=52.15';
-import {autoRig,poses,motions,sportMotions} from './rig.js?v=80.3';
+import {autoRig,poses,motions,sportMotions} from './rig.js?v=80.5';
 import * as T from 'three';
 import {SoftwareRenderer} from './software-renderer.js?v=77.3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFExporter} from './vendor/GLTFExporter.js';
-import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.4';
+import {defaults,character,disposeCharacter,shapes,setBody} from './character33.js?v=80.5';
 const byId=id=>document.getElementById(id);
 import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
-import {hairGroups} from './hairstyles.js?v=77.0';
-import {panels} from './options.js?v=80.4';
+import {hairGroups} from './hairstyles.js?v=80.5';
+import {panels} from './options.js?v=80.5';
 
 const roundChibi = {labBody:true,softDetails795:true,
   outfit:'fieldTee',shirt:collection.fieldTee[1],pants:collection.fieldTee[2],
@@ -200,7 +202,7 @@ function start(){
     playDialog.querySelector('.planet-keys').textContent=city?'WASD / Arrows · Move  Shift · Boost  Space · Jump  E · Skate  Q · Trick  Drag / pinch · Camera':'WASD / Arrows · Walk  Shift · Run  Space · Jump  Drag · Orbit  Scroll · Zoom';
     playDialog.querySelector('canvas').setAttribute('aria-label','Mushroom Thai Town. Explore the curved planet, skate, jump and grind. Drag or pinch to orbit and zoom.');
     try{
-      const {openCity:open}=await import('./city-play68.js?v=80.4');
+      const {openCity:open}=await import('./city-play68.js?v=80.5');
       live.stopCamera();live.stopMic();
       open(playDialog,{
         SoftwareRenderer,initialSkate:false,
@@ -1058,8 +1060,7 @@ function start(){
     model?.traverse(m=>{
       if(!m.isMesh||!m.material?.userData?.hair74||materials.has(m.material))return;
       materials.add(m.material);applyHairDetail752(m.material,detail,state);
-      if(state.hairFinish77==='classic'&&!m.userData.softHair75&&!m.userData.hairRig752)
-        m.material.normalScale.setScalar((.22+.22*detail)*(.45+1.1*(state.hairGroove77??50)/100));
+
     });
     draw();
   }
@@ -1125,6 +1126,7 @@ function start(){
       },record);
     }
     if(panels[active][0]==='Accessories'){
+      if(isChristmas805(state.outfit)){const note=document.createElement('p');note.className='note55';note.textContent='The costume includes matching headwear. Select None to restore it, or choose another hat.';area.append(note);}
       const filters=section(area,'Accessory collection');
       for(const label of ['Retro','Classic','All']){const b=button(label,filters,()=>{accessoryCollection802=label;controls()});b.dataset.accessoryCollection=label;b.setAttribute('aria-pressed',String(label===accessoryCollection802))}
       if(state.outfit in themes.Kaiju||state.outfit in themes.Yokai){const p=document.createElement('p');p.textContent='Hats, bags and necklaces are stored while wearing Kaiju or Yokai.';area.append(p)}
@@ -1307,6 +1309,17 @@ function start(){
         if(key==='outfit'){
           legend.textContent='Wardrobe';
           const filters=document.createElement('div');filters.className='hair-filters wardrobe-themes';group.insertBefore(filters,row);
+          if(Object.hasOwn(shirtLetterDefaults805,state.outfit)){
+            const kind=state.outfit,letters=document.createElement('fieldset'),caption=document.createElement('legend'),r=document.createElement('input'),bar=document.createElement('div');
+            const race=isRaceBib805(kind);caption.textContent=race?'Race bib number':'Shirt lettering';letters.append(caption);letters.style.cssText='padding:10px;margin:7px 0;border:1px solid #d7cbb6;border-radius:12px;min-width:0';
+            bar.style.cssText='display:flex;gap:8px;align-items:center';letters.append(bar);r.type='text';r.maxLength=race?2:16;if(race){r.inputMode='numeric';r.pattern='[0-9]{2}'}r.autocomplete='off';r.spellcheck=false;r.setAttribute('aria-label',race?'Race bib number':'Shirt lettering');r.placeholder=race?'01':kind==='fieldTee'?'Original logo':kind.startsWith('print')?'Custom front text':'Type letters or numbers';r.value=state.shirtText805?.[kind]??shirtLetterDefaults805[kind];r.style.cssText='min-width:0;width:100%;font-size:16px;padding:8px;border-radius:8px';bar.append(r);
+            const refresh=()=>{const map=model?.getObjectByName('Torso')?.material?.map;if(map?.repaint){map.repaint(state);draw()}else updateModel();};
+            r.oninput=()=>{r.value=cleanShirtLetter805(r.value,kind);state.shirtText805={...state.shirtText805,[kind]:r.value};refresh();syncUSDZ801();syncGLB802()};
+            r.onchange=()=>{if(race){r.value=(cleanShirtLetter805(r.value,kind)||'0').padStart(2,'0');state.shirtText805={...state.shirtText805,[kind]:r.value};refresh()}record()};
+            button('Reset',bar,()=>{const next={...state.shirtText805};delete next[kind];state.shirtText805=next;r.value=shirtLetterDefaults805[kind];refresh();record()});
+            const tip=document.createElement('small');tip.textContent=race?'Type two digits, 00–99.':kind==='fieldTee'||kind.startsWith('print')?'A–Z, 0–9 · up to 16 characters. Text replaces front art; Reset restores it.':'A–Z, 0–9 · up to 16 characters. Blank hides the lettering.';letters.append(tip);
+            group.insertBefore(letters,row);
+          }
           const fit=document.createElement('details');fit.className='wardrobe-fit';fit.open=fitOpen||query77.has('fabric77');fit.ontoggle=()=>{fitOpen=fit.open};
           const fitTitle=document.createElement('summary');fitTitle.textContent='Fit & fabric';fit.append(fitTitle);
           if(separates(state.outfit)||!(state.outfit in themes.Yokai||state.outfit in themes.Kaiju))group.insertBefore(fit,row);
@@ -1429,8 +1442,8 @@ function start(){
           const b=button(kind==='color'?'':key==='hair'?cuts[value]||name:name,row,()=>{
             if(key==='outfit'){
               if(!(value in themes.Custom && state.outfit in themes.Custom)){
-                state.shirt=catalog[value][1];if(value!==state.outfit&&!(state.outfit in themes.Custom&&value in themes.Custom)){delete state.fabric;delete state.fabricSize;}
-                if(state.bottom&&state.bottom!=='auto'||value in collection||!pantsAllowed(value)||!pantsAllowed(state.outfit)||!trouserCuts[state.trouserCut]?.[1])state.pants=catalog[value][2];printSide='print';
+                state.shirt=catalog[value][1];if(value!==state.outfit&&!(state.outfit in themes.Custom&&value in themes.Custom)){delete state.fabric;delete state.fabricSize; if(isChristmas805(value)){delete state.accentColor;delete state.sleeveColor;}}
+                if(state.bottom&&state.bottom!=='auto'||value in collection||isChristmas805(value)||!pantsAllowed(value)||!pantsAllowed(state.outfit)||!trouserCuts[state.trouserCut]?.[1])state.pants=catalog[value][2];printSide='print';
               }
               closeUp=shoeClose=false;
               if(value in themes.Custom)setView(printSide==='print'?0:Math.PI);
@@ -1487,7 +1500,7 @@ function start(){
               img.style.cssText='aspect-ratio:18/13;object-fit:contain;background:#f1eadc;height:auto;border-radius:12px';
               img.src=bodyCards['build-'+value];
             }
-            else if(key==='outfit')img.src=wardrobeCards[value];
+            else if(key==='outfit')img.src=christmasCards805[value]||wardrobeCards[value];
             else if(key==='hair'){img.dataset.card75='cut-'+value;if(hairCards75[img.dataset.card75])img.src=hairCards75[img.dataset.card75];img.width=img.height=192;img.style.cssText='aspect-ratio:1;background:#efeade;height:auto;border-radius:12px;object-fit:contain';} else img.src=gearTiles[key+'-'+value]||looks[key+'-'+value]|| (key==='outfit'&&value in looks?looks[value]:value in themes.Custom?previews[value]:key==='lashStyle'?lashIcon(value):tiles[key+'-'+value]);
             
             b.prepend(img);

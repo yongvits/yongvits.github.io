@@ -1,5 +1,6 @@
+import {dressState805,holidaySilhouette805,holidayBody805,holidayHead805} from './christmas805.js?v=80.5';
 import {bottomConstruction802} from './garment-details802.js?v=80.2';
-import {handStyles802} from './hand-style802.js?v=80.3';
+import {handStyles802} from './hand-style802.js?v=80.5';
 import {softenHair795} from './cute-finish795.js?v=80.0';
 import {hairAdjustDefaults791,adjustHair791} from './hair-adjust791.js?v=79.1';
 import {earDefaults79,earProfiles79,earTransform79,sculptEar79,adjustEarMesh79} from './ears79.js?v=79.0';
@@ -7,10 +8,10 @@ import {makeTears772} from './tears772.js?v=77.2';
 import {irisDefaults77} from './iris77.js?v=77.0';
 import {prepareAO75,applyAO75} from './ao75.js?v=75.2';
 import {hairLOD75} from './lod75.js?v=75.0';
-import {softHair75} from './soft-hair75.js?v=77.0';
+import {softHair75} from './soft-hair75.js?v=80.5';
 import {softSpecs75,isSoft75} from './hair-specs75.js?v=75.0';
-import {scalpTexture75,legacyScalp75} from './scalp75.js?v=79.1';
-import {featherCuts,featherHair74} from './hair74.js?v=77.0';
+import {scalpTexture75,legacyScalp75} from './scalp75.js?v=80.5';
+import {featherCuts,featherHair74} from './hair74.js?v=80.5';
 import {volumeMouths,volumeLipRig,volumeLipNormals} from './face70.js?v=77.2';
 import {styled,wheels} from './street60.js?v=66.0';
 import {originalFoot} from './foot58.js?v=58.0';
@@ -18,22 +19,22 @@ import {sleeveProfile,seat,thickness} from './limbs57.js?v=57.0';
 import {refineArm} from './bend56.js?v=56.0';
 import {lipStroke} from './lips55.js?v=55.0';
 import {headwear,carry} from './accessories.js?v=80.4';
-import {sculpt} from './sculpture.js?v=77.0';
+import {sculpt} from './sculpture.js?v=80.5';
 import {makeFootwear,cuffY} from './footwear.js?v=73.0';
 import {addLashes} from './lashes.js?v=77.1';
 import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=77.2';
-import {dressSpirit} from './yokai.js?v=77.0';
-import {suit} from './kaiju.js?v=77.0';
+import {dressSpirit} from './yokai.js?v=80.5';
+import {suit} from './kaiju.js?v=80.5';
 import {inkMesh} from './ink.js?v=59.0';
 import {beard} from './beard.js?v=53.0';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
-import {collection,sleeves,costumeWeave} from './fabric.js?v=80.2';
-import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=80.2';
+import {collection,sleeves,costumeWeave} from './fabric.js?v=80.5';
+import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=80.5';
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
 import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=77.1';
-import {addHaircut,fringe} from './hairstyles.js?v=77.0';
+import {addHaircut,fringe} from './hairstyles.js?v=80.5';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=55.0';
 import {drawGlasses} from './glasses.js';
@@ -78,7 +79,7 @@ function scalp(parent,mat,state) {
   const m=new T.Mesh(g,mat); m.name='Hair cap'; parent.add(m);
 }
 export function character(state) {
-  state=styled(state);
+  state=dressState805(styled(state));
   state={...state,blush:state.blushOverride??state.blush};
   state.expression='Custom';
   const mix=separates(state.outfit)&&state.bottom&&state.bottom!=='auto';
@@ -141,11 +142,13 @@ export function character(state) {
       [dress?.33*d.waist:waist*1.021,1.038],[shoulder*1.063,1.198]);
     if(dress)rings.splice(5,0,[.443*d.hip,.729]);
   }
+  holidaySilhouette805(rings,id);
   turned('Torso',cloth,rings.map(([r,h])=>[r,y(h)]),.72*d.depth);
   const gearStart=body.children.length;
   if(!special)carry(body,state,rings,y,d.depth,material,sphere,stroke);
   mark(body,gearStart);
   tailoring(body,state,rings,y,d.depth,turned,material);
+  holidayBody805(body,state,rings,y,d.depth,material);
   sphere(body,'Neck',skin,0,y(1.412),0,.126*Math.min(1,headSize(state)*2),.083*d.torso,.12*Math.min(1,headSize(state)*2));
   const sizing=state.labBody===true;
   const feet=75+state.footSize,width=state.width;
@@ -650,6 +653,7 @@ export function character(state) {
   const hatStart=skull.children.length;
   if(!(state.outfit in themes.Yokai||state.outfit in themes.Kaiju))headwear(skull,state,material,sphere,stroke);
   mark(skull,hatStart,'hat');
+  holidayHead805(skull,state,material,faceDepth);
   const spiritStart=skull.children.length;
   if(state.outfit in themes.Yokai)dressSpirit(body,skull,state,d,y,turned,sphere,material,stroke);
   mark(skull,spiritStart,'outfit');

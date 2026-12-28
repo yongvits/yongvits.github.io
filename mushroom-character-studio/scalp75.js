@@ -33,7 +33,7 @@ export function scalpTexture75(head,state,spec,hairColor){
    // is lower-density at edges and solid near the main hair root.
    const gx=u*240,gy=v*128,cx=Math.floor(gx),cy=Math.floor(gy);
    const rx=gx-cx-.30-.40*random(cx,cy,1),ry=gy-cy-.30-.40*random(cx,cy,2);
-   const r=Math.hypot((rx+.13*ry)/.22,ry/.38);
+   const r=Math.hypot((rx+.13*ry)/.22,ry/(isBuzz?.44:.38));
    const mark=(1-smooth(r,.42,1.07))*(random(cx,cy,3)<.15+.85*cover?1:0);
    const grain=(random(ix,iy,4)-.5)*.035*cover;
    baseSkin.copy(skin);
@@ -44,7 +44,7 @@ export function scalpTexture75(head,state,spec,hairColor){
      baseSkin.lerp(cheek,weight*smooth(z,.18,.5));
    }
    color.copy(baseSkin).lerp(shadow,cover*(isBuzz?.98:isFade?.73:.66));
-   color.lerp(follicle,mark*cover*(isBuzz?.74:.58));
+   color.lerp(follicle,mark*cover*(isBuzz?.92:.67));
    color.multiplyScalar(1+grain);
    color.convertLinearToSRGB();
    const j=(iy*w+ix)*4;data[j]=Math.round(T.MathUtils.clamp(color.r,0,1)*255);data[j+1]=Math.round(T.MathUtils.clamp(color.g,0,1)*255);data[j+2]=Math.round(T.MathUtils.clamp(color.b,0,1)*255);data[j+3]=255;

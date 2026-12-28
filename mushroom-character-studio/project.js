@@ -1,18 +1,18 @@
-import {handPoses802} from './hand-style802.js?v=80.3';
+import {handPoses802} from './hand-style802.js?v=80.5';
 import {irisFinishes77,catchlights77} from './iris77.js?v=77.0';
-import {hairFinishes77} from './hair-detail752.js?v=77.0';
+import {hairFinishes77} from './hair-detail752.js?v=80.5';
 import {clean76} from './expressions76.js?v=77.2';
 import {library} from './hair-studio.js?v=56.0';
 import {cleanMix} from './choreo.js?v=53.2';
 import {settings} from './personality.js?v=80.3';
-import {fabrics} from './fabric.js?v=80.2';
-import {bottoms,trouserCuts,pantsAllowed,separates,themes} from './wardrobe.js?v=80.2';
+import {fabrics} from './fabric.js?v=80.5';
+import {bottoms,trouserCuts,pantsAllowed,separates,themes,shirtLetterDefaults805,cleanShirtLetter805} from './wardrobe.js?v=80.5';
 import {sample} from './paths.js';
 import {eyeNames} from './features.js?v=77.1';
 import {presets,applyPreset,reactions} from './blend.js?v=77.2';
-import {panels} from './options.js?v=80.4';
-import {defaults} from './character33.js?v=80.4';
-import {poses,motions} from './rig.js?v=80.3';
+import {panels} from './options.js?v=80.5';
+import {defaults} from './character33.js?v=80.5';
+import {poses,motions} from './rig.js?v=80.5';
 const hex=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
 const check=ok=>{if(!ok)throw Error('Invalid character')};
 const range=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b;
@@ -22,6 +22,7 @@ export function readProject(text){
  for(const [key,min] of Object.entries({armClearance:0,armSpread:-35,leftArm:-55,rightArm:-55}))check(range(rig[key],min,85));
  if(['comet','bolt','moth','gear','jade','prism'].includes(state.outfit))state.outfit='tee';
  const clean={...defaults,labBody:state.labBody===true};
+ if(state.shirtText805&&typeof state.shirtText805==='object'){clean.shirtText805={};for(const k of Object.keys(shirtLetterDefaults805))if(typeof state.shirtText805[k]==='string')clean.shirtText805[k]=cleanShirtLetter805(state.shirtText805[k],k);}
  for(const k of ['handPoseL','handPoseR'])if(Object.hasOwn(handPoses802,state[k]))clean[k]=state[k];
  if(Object.hasOwn(irisFinishes77,state.irisFinish77))clean.irisFinish77=state.irisFinish77;
  if(catchlights77.includes(state.catchlight77))clean.catchlight77=state.catchlight77;

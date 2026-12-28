@@ -192,3 +192,6 @@ main .stage .view button{min-width:34px;padding-inline:7px}
   main .stage canvas{top:42px;height:calc(100% - 98px)}
 }
 
+
+/* Center text within the four Customize category pills, also on iOS Safari. */
+.customize-dock #categories button{display:flex;flex-direction:row;align-items:center;justify-content:center;text-align:center;line-height:1.15;gap:0;}

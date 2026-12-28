@@ -60,28 +60,46 @@ export function handStyles802(root,body,state){
   }
   const dim=hand.scale.clone().multiply(body.scale),radius=(dim.x+dim.y+dim.z)/3;
   const along=hand.position.clone().sub(arm.position).multiply(body.scale).normalize();
-  const front=Z.clone().addScaledVector(along,-Z.dot(along)).normalize(),across=along.clone().cross(front).normalize();
+  // Anatomical neutral: both thumbs point forwards; palms face inward.
+  // Dorsal (+Z local) glove marks face outward, not the palmar curl.
+  const across=Z.clone().addScaledVector(along,-Z.dot(along)).normalize().multiplyScalar(sign);
+  const front=across.clone().cross(along).normalize();
   const basis=new T.Matrix4().makeBasis(across,along,front);
   const convert=new T.Matrix4().makeScale(1/body.scale.x,1/body.scale.y,1/body.scale.z).multiply(basis).multiply(new T.Matrix4().makeScale(radius,radius,radius));
+  // Locate the actual end of the arm, independent of hand size and body shape.
+  const pos=arm.geometry.attributes.position,v=new T.Vector3(),armScale=arm.scale.clone().multiply(body.scale);
+  let tip=-Infinity;
+  for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).multiply(armScale);tip=Math.max(tip,v.dot(along));}
+  const wrist=arm.position.clone().multiply(body.scale).addScaledVector(along,tip);
+  let wristRad=0;
+  for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).multiply(armScale);const t=v.dot(along);if(tip-t<.048){v.addScaledVector(along,-t);wristRad=Math.max(wristRad,v.length())}}
+  // Radius at the sleeve opening follows the forearm, not the hand slider.
+  const opening=T.MathUtils.clamp(wristRad/radius,.40,1.65);
+  hand.userData.handWrist805=wrist.clone().divide(body.scale).toArray();
+  hand.userData.handAlong805=along.toArray();
+  const palmOffset=glove?.94:.67;
+  hand.position.copy(wrist.addScaledVector(along,radius*palmOffset).divide(body.scale));
   const w=glove?1.08:1,pieces=[rounded([0,-.02,0],[.84*w,.91,.59*w],0,20,14)];
   if(glove){
-   pieces.push(rounded([0,-.69,0],[.68,.33,.56],0,14,8));
-   pieces.push(new T.LatheGeometry([[.48,-1.10],[.61,-1.09],[.76,-1.04],[.77,-.93],[.73,-.70],[.62,-.65],[.52,-.65]].map(p=>new T.Vector2(...p)),18));
+   // Solid rounded bridge meets cuff and palm; no visible bare strip between them.
+   const cuff=Math.max(.71,opening*1.16);
+   pieces.push(rounded([0,-.55,0],[Math.max(.75,opening),.57,Math.max(.63,opening*.95)],0,18,12));
+   pieces.push(new T.LatheGeometry([[opening,-1.10],[cuff*.93,-1.10],[cuff,-1.04],[cuff,-.91],[cuff*.96,-.73],[.72,-.62],[.58,-.62]].map(p=>new T.Vector2(...p)),24));
    hand.material=new T.MeshStandardMaterial({color:state.gloveTint||'#f3e6d2',roughness:.74,side:T.DoubleSide});
   }
   hand.geometry.dispose();hand.geometry=merge(pieces);hand.geometry.applyMatrix4(convert);hand.scale.set(1,1,1);
   const digits=[
-   ['Index',[sign*.49*w,.52,.01],[sign*.56*w,1.70,.045],.265*w],
-   ['Middle',[0,.56,.0],[0,1.87,.045],.275*w],
-   ['Ring',[-sign*.49*w,.49,.01],[-sign*.57*w,1.65,.045],.255*w],
-   ['Thumb',[sign*.47,-.23,.08],[sign*1.10,.68,.19],.28*w]
+   ['Index',[sign*.49*w,.52,.01],[sign*.56*w,1.70,-.045],.265*w],
+   ['Middle',[0,.56,.0],[0,1.87,-.045],.275*w],
+   ['Ring',[-sign*.49*w,.49,.01],[-sign*.57*w,1.65,-.045],.255*w],
+   ['Thumb',[sign*.47,-.23,-.08],[sign*1.10,.68,-.19],.28*w]
   ];
   for(const [digit,start,end,r] of digits){
    const a=new T.Vector3(...start),b=new T.Vector3(...end),d=b.clone().sub(a);
    const g=digitGeometry(start,end,r);g.applyMatrix4(convert);
    const m=new T.Mesh(g,hand.material);m.name='Finger_'+digit+'.'+side;m.position.copy(hand.position);body.add(m);
    const chain=[.07,.39,.69].map(t=>a.clone().addScaledVector(d,t).applyMatrix4(convert).add(hand.position).toArray());
-   const tangent=d.clone().applyMatrix4(basis).normalize(),flex=tangent.clone().cross(front).normalize();
+   const tangent=d.clone().applyMatrix4(basis).normalize(),flex=tangent.clone().cross(front).normalize().negate();
    m.userData.finger802={digit,side,chain,axis:flex.toArray(),spread:front.toArray(),sign};
   }
   if(glove){

@@ -69,7 +69,7 @@ export function sleeves(arm,s,len,mat,short,long){
  const uv=arm.geometry.attributes.uv,p=arm.geometry.attributes.position;
  for(let i=0;i<p.count;i++)uv.setY(i,p.getY(i)/len);
  for(let y=0;y<H;y++){
-  const v=(y+.5)/H,bare=short&&v>=.37,cuff=short?v>.321:long&&v>.916;
+  const v=(y+.5)/H,bare=short&&v>=.37,cuff=short?v>(s.outfit==='fieldTee'?.265:.321):long&&v>.916;
   const line=s.outfit==='club29'&&v>.948&&v<.966;
   const color=bare?skin:line?s.shirt===collection.club29[1]?[168,47,64]:[45,44,56]:cuff&&(s.outfit in collection||s.accentColor)?trim:base;
   for(let x=0;x<W;x++){
