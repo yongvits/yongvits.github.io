@@ -1,4 +1,4 @@
-import {hairMaps752,applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=80.7';
+import {hairMaps752,applyHairDetail752,refineHairUV752} from './hair-detail752.js?v=1.84';
 import {fuseSoft} from './hair-union75.js?v=75.0'
 import {hairLOD75} from './lod75.js?v=75.0';
 import {softSpecs75} from './hair-specs75.js?v=75.0';
@@ -277,7 +277,8 @@ function buildSoft75(head,state,source,spec){
  unified.computeVertexNormals();unified.computeBoundingBox();unified.computeBoundingSphere();
  unified.setAttribute('color',new T.Float32BufferAttribute(colors,3));unified.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  mat.map=albedoTexture;mat.normalMap=null; // uniform continuous combed texture over the unified surface
- unified=unwrapHair752(hairLOD75(unified,state.previewLite?(spec.lengths?4500:3200):(spec.lengths?6800:4700)));
+ unified=hairLOD75(unified,state.previewLite?(spec.lengths?4500:3200):(spec.lengths?6800:4700));
+ unified=refineHairUV752(unified,(x,y,z)=>{const az=Math.atan2(x,z),sweep=spec.bang==='side'||spec.bang==='pixie'?.52:.12;return [(az+sweep*(2.32-y)*Math.cos(az)+(spec.wave??0)*.18*Math.sin(y*6+az*2)+Math.PI)/tau,1-(box.max.y-y)/Math.max(.01,box.max.y-box.min.y)];},state.previewLite?12500:19000);
  const mesh=new T.Mesh(unified,mat);mesh.name='Sculpted hair';mesh.userData.lowPolyHair74=true;mesh.userData.hairPart=spec.lengths&&!braidMesh;head.add(mesh);
  if(braidMesh){braidMesh.geometry=hairLOD75(braidMesh.geometry,state.previewLite?1500:2300);head.add(braidMesh);}
 

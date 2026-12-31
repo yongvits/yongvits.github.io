@@ -1,5 +1,5 @@
 import {hairClearance} from './hair-fit.js?v=53.0';
-import {applyHairDetail752,unwrapHair752} from './hair-detail752.js?v=80.7';
+import {applyHairDetail752,refineHairUV752,fairHair752} from './hair-detail752.js?v=1.84';
 import {hairLOD75} from './lod75.js?v=75.0';
 import {looseSoft75} from './hair-specs75.js?v=75.0';
 import {crossSection} from './faces.js?v=53.0';
@@ -73,6 +73,7 @@ export function sculpt(head,first,state,material){
  mesh.userData.braid=state.hair==='sideBraid';
  // Fusing and LOD can pull the exterior triangles back through the
  // scalp. Restore clearance only on outward-facing cap surfaces.
+ fairHair752(mesh.geometry);
  const pa=mesh.geometry.attributes.position,na=mesh.geometry.attributes.normal;
  for(let i=0;i<pa.count;i++){
    const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),h=y-1.43;
@@ -183,7 +184,7 @@ function comb(mesh,state){
  const {sin,cos,exp}=Math, wave=/curl|coil|afro|wave/i.test(key),sweep=/sweep|lob|part|asym|pixie|quiff|business|ivy/i.test(key);
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(x,z),r=Math.hypot(x,z);
-  const t=a+(sweep?.72:.11)*(2.32-y)*cos(a)+(wave?.22:.036)*sin(6*y+3*a);
+  const t=a+(sweep?.60:.11)*(2.32-y)*cos(a)+(wave?.18:.009)*sin(6*y+3*a);
   const stroke=.46*cos(31*t)+.23*sin(57*t+2)+.31*sin(13*t+y);
   const band=y-2.19+.055*cos(3*a)+.026*sin(8*t)+.032*stroke;
   const light=.78+.21*T.MathUtils.smoothstep(y,.96,1.99)+T.MathUtils.smoothstep(r,.09,.46)*(.078*stroke+.49*exp(-band*band/.0048)*(.94+stroke*.66)+.088*exp(-((band+.13)**2)/.002));
@@ -195,7 +196,7 @@ function comb(mesh,state){
  }
  mesh.geometry.setAttribute('color',new T.BufferAttribute(c,3));
  mesh.material=mesh.material.clone();mesh.material.vertexColors=true;mesh.material.color.set(0xffffff);
- unwrapHair752(mesh.geometry,(x,y,z)=>{const a=Math.atan2(x,z);return [(a+(sweep?.72:.11)*(2.32-y)*cos(a)+(wave?.22:.036)*sin(6*y+3*a)+Math.PI)/(2*Math.PI),1-(box.max.y-y)/Math.max(.01,box.max.y-box.min.y)];});
+ refineHairUV752(mesh.geometry,(x,y,z)=>{const a=Math.atan2(x,z);return [(a+(sweep?.60:.11)*(2.32-y)*cos(a)+(wave?.18:.009)*sin(6*y+3*a)+Math.PI)/(2*Math.PI),1-(box.max.y-y)/Math.max(.01,box.max.y-box.min.y)];},state.previewLite?12500:19000);
  applyHairDetail752(mesh.material,detail,state);
 
 }

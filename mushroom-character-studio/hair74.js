@@ -1,4 +1,4 @@
-import {hairMaps752,applyHairDetail752} from './hair-detail752.js?v=80.7';
+import {hairMaps752,applyHairDetail752} from './hair-detail752.js?v=1.84';
 import * as T from 'three';
 import {crossSection} from './faces.js?v=53.0';
 import {fitHairMesh,closeHairline} from './hair-fit.js?v=53.0';

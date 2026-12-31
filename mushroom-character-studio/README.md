@@ -9,3 +9,5 @@ Extract the archive and run `python3 -m http.server 8000` in the directory conta
 - v1.83: Face > Nose includes Nose depth (Original to Flush). Solid noses move along the head-local depth axis without changing their scale or height; contour noses keep the ink on the face while reducing sculpted relief. Existing projects default to Original.
 
 - v1.83: Thai Town supports full spherical traversal. Walk, run and skate across continuous garden paths; the avatar and camera follow the local surface, including the far side. Buildings, market, rail, bridge and collectible positions retain their original chart coordinates.
+
+- v1.84: fine hair strands use matched 2048 × 256 color and normal textures; smooth UV flow and adaptive local refinement reduce visible bends near the hairline. Original hair shapes, colors, strand controls and customization remain available.
