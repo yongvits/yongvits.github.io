@@ -5,3 +5,5 @@ Extract the archive and run `python3 -m http.server 8000` in the directory conta
 - sources.html and vendor/ include references and third-party licensing.
 - tiles.js contains model previews. Export PNG captures the current camera on a transparent background. Export GLB includes the full model. Reloading restores defaults.
 - Run python3 package_source.py after edits to rebuild source.zip.
+
+- v1.83: Face > Nose includes Nose depth (Original to Flush). Solid noses move along the head-local depth axis without changing their scale or height; contour noses keep the ink on the face while reducing sculpted relief. Existing projects default to Original.

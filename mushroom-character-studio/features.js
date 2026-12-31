@@ -314,5 +314,6 @@ export function noseRelief(x,y,s){
   if(isHolidayNose806(s.noseType)||['bead','pebble','triangle','snub','bridge'].includes(s.noseType))return 0;
   const scale=.76+s.nose*.005,dx=x/scale,dy=(y-1.312-(s.noseY-50)*.0018)/scale;
   const w=s.noseType==='flat'?.13:.095,h=s.noseType==='long'?.155:.105;
-  return scale*(s.noseType.startsWith('hill')||s.noseType==='dots'||s.noseType==='petite'?.041:.077)*Math.exp(-((dx/w)**2)-((dy/h)**2));
+  const depth=T.MathUtils.clamp(Number.isFinite(s.noseDepth)?s.noseDepth:100,0,100)/100;
+  return depth*scale*(s.noseType.startsWith('hill')||s.noseType==='dots'||s.noseType==='petite'?.041:.077)*Math.exp(-((dx/w)**2)-((dy/h)**2));
 }

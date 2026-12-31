@@ -34,7 +34,7 @@ import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 
-import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=80.6';
+import {drawEye,drawNose,drawSpot,drawBrow,noseRelief} from './features.js?v=1.83';
 import {addHaircut,fringe} from './hairstyles.js?v=80.7';
 import {fitHairMesh,closeHairline,thickenHairSheet} from './hair-fit.js?v=53.0';
 import {chibiHair,addChibiHair} from './chibi-hair.js?v=55.0';
@@ -44,7 +44,7 @@ import {dimensions,vertical,bodyHeightScale} from './shaping.js?v=53.0';
     for(const part of parent.children.slice(start))part.traverse(m=>{if(m.isMesh)m.userData.editKey=key|| (m.userData.bagPart?'bag':'chain')});
   }
 
-export const defaults = {holidayParts806:true,handStyle:'round',handPoseL:'Auto',handPoseR:'Auto',gloveTint:'#f3e6d2',softDetails795:false,...hairAdjustDefaults791,...earDefaults79,...irisDefaults77,hairFinish77:'classic',hairGroove77:50,hairShadow807:30,shoeSize808:100,shoeColors809:{},fabricFinish77:'classic',fabricDetail77:0,stitch77:0,ao75:false,aoAmount75:55,armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',mouthInteriorColor:'#efa9ba',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatDepth:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
+export const defaults = {holidayParts806:true,handStyle:'round',handPoseL:'Auto',handPoseR:'Auto',gloveTint:'#f3e6d2',softDetails795:false,...hairAdjustDefaults791,...earDefaults79,...irisDefaults77,hairFinish77:'classic',hairGroove77:50,hairShadow807:30,shoeSize808:100,shoeColors809:{},fabricFinish77:'classic',fabricDetail77:0,stitch77:0,ao75:false,aoAmount75:55,armTop:50,armEnd:50,legTop:50,legEnd:50,pupilColor:'#2b232a',mouthInteriorColor:'#efa9ba',lipFullness:50,lipDepth:50,pupilSize:50,shineX:50,shineY:50,mood:'Base',moodPower:85,naturalEyes:true,hatSize:85,hatLift:50,hatShift:50,hatDepth:50,hatTilt:50,hat:'none',bag:'none',chain:'none',hatTint:'#365b50',bagTint:'#903d44',hairTip:'#e1a34f',ombre:0,blendStart:50,strandDetail:50,handSize:25,footSize:25,volume:25,earStyle:'none',earTint:'#e9ad45',hairVolume:50,crownHeight:50,hairLength:50,lashStyle:'auto',lashLength:50,lashWeight:50,browSize:50,browAngle:50,browX:50,browGap:50,...Object.fromEntries(Object.keys(controls).map(k=>[k,0])),yokaiBody:50,yokaiArms:50,yokaiLegs:50,armLength:50,monsterBody:50,monsterArms:50,monsterLegs:50,expression:'Custom',blush:'off',proportion:'Super Chibi',build:'classic',shoulders:50,waist:50,hips:50,depth:50,legs:50,torso:50,eyeAngle:50,browY:50,mouthY:50,noseY:50,noseDepth:100,noseType:'button',frames:'off',frameColor:'#312d39',facialHair:'off', face:'oval',eyeShape:'almond',pupil:'round',spacing:50,eyeY:50,brows:'soft',mouth:'smile',mouthWidth:50,mole:'off',moleSize:50,moleX:50,moleY:50,freckles:'off',height:50,width:50,headSize:50,footwear:'classic',outfit:'tee',shirt:'#5f78be',pants:'#525363',armReach:50,bodyMass:50,forehead:50,templeWidth:50,cheekWidth:50,chinWidth:50,jaw:50, nose:50, eyes:50, hair:'sweep', skin:'#df9d77', iris:'#382b28', hairColor:'#342a38' };
 const tau = 2*Math.PI;
 const clamp = (x,min,max)=>Math.max(min,Math.min(max,x));
 const material = color => new T.MeshStandardMaterial({color,roughness:0.72,side:T.DoubleSide});
@@ -544,7 +544,26 @@ export function character(state) {
       nose.geometry.computeVertexNormals();
     }
   }else drawNose(skull,state,faceDepth,material(new T.Color(state.skin).multiplyScalar(.32)));
-  fitFeatures(skull.children.slice(noseStart));mark(skull,noseStart,'noseType');
+  const noseParts=skull.children.slice(noseStart);
+  fitFeatures(noseParts);
+  const solidNose=isHolidayNose806(state.noseType)||['bead','pebble','triangle','snub','bridge'].includes(state.noseType);
+  const noseDepth=clamp(Number.isFinite(state.noseDepth)?state.noseDepth:100,0,100)/100;
+  if(solidNose&&!state.ink?.noseType?.length&&noseDepth<1){
+    // Measure the tip against the fitted head surface, rather than shrinking the nose.
+    // Both carrot and reindeer highlight travel with the rest of the nose.
+    const v=new T.Vector3();let protrusion=0;
+    for(const part of noseParts){
+      part.updateMatrix();
+      const pos=part.geometry.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        v.fromBufferAttribute(pos,i).applyMatrix4(part.matrix);
+        protrusion=Math.max(protrusion,v.z-faceDepth(v.x,v.y));
+      }
+    }
+    const inset=Math.max(0,protrusion-.003)*(1-noseDepth);
+    for(const part of noseParts){part.position.z-=inset;part.updateMatrix();}
+  }
+  mark(skull,noseStart,'noseType');
   function faceDepth(x,y){
     const sx=.79*crossSection(state.face,y-1.43,state.jaw,state);
     return .70*Math.sqrt(Math.max(.01,1-(x/sx)**2-(y-1.43)**2))+relief(x,y);
