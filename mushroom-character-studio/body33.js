@@ -1,6 +1,6 @@
-import {character,defaults,shapes} from './character33.js?v=1.84'
+import {character,defaults,shapes} from './character33.js?v=1.85'
 import {autoRig} from './rig.js?v=1.82'
-import {collection} from './fabric.js?v=80.5'
+import {collection} from './fabric.js?v=1.85'
 export {collection,shapes}
 export function make(values,outfit='fieldTee'){
  const [height,width,legs,torso,headSize,hands,feet,bulk,armTop=50,armEnd=50,legTop=50,legEnd=50]=values

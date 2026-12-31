@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {headwear,carry} from './accessories.js?v=45';
-import {material,sphere,stroke,disposeCharacter} from './character33.js?v=1.84';
+import {material,sphere,stroke,disposeCharacter} from './character33.js?v=1.85';
 import {SoftwareRenderer} from './software-renderer.js?v=28.1';
 const cache=new Map(),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,30);
 let canvas,renderer;

@@ -1,3 +1,4 @@
+import {clothKind85,clothRelief85,paintCloth85,applyCloth85} from './cloth-detail85.js?v=1.85';
 // Material construction details in rest-space UVs: no new vertices or joints.
 // Map pixels stay attached to the original garment through every skeletal pose.
 import * as T from 'three';
@@ -80,7 +81,7 @@ export function sleeveConstruction802(raw,W,H,s,short,long){
  line(raw,W,H,[[u+.009,.075],[u+.009,above]],{ink:.04*f,thread:.20*f,step:10,pixels:1});
 }
 
-function makeBottom(mesh,s,style){
+function makeBottom(mesh,s,style,hasSeat=false){
  const g=mesh.geometry,uv=g.attributes.uv,p=g.attributes.position;
  if(!uv||!p)return null;
  const [lo,hi]=bounds(mesh),height=hi-lo;
@@ -100,7 +101,8 @@ function makeBottom(mesh,s,style){
  const clothHeight=Math.max(.001,hi-fabricLo),minV=clamp((fabricLo-lo)/height);
  for(let i=0;i<p.count;i++)uv.setY(i,(p.getY(i)-lo)/height);
  uv.needsUpdate=true;
- const W=256,H=waist?128:384,raw=new Uint8Array(W*H*4),source=mesh.material;
+ const high=!!clothKind85(s,'bottom'),W=high?512:256,H=(waist?128:384)*(high?2:1),raw=new Uint8Array(W*H*4),source=mesh.material;
+ const seams85=[];const bottomLine=(pts,opt={})=>{const options={...opt,pixels:(opt.pixels??1.4)*(high?2:1),step:(opt.step??0)*(high?2:1)};line(raw,W,H,pts,options);seams85.push({points:pts,options});};
  const rgb=source.color.clone().convertLinearToSRGB().toArray().map(x=>Math.round(255*x));
  const neutral=source.vertexColors||!!split;const color=neutral?[255,255,255]:rgb;
  const {jean,tailored,sport,strength,grain}=style;
@@ -125,54 +127,87 @@ function makeBottom(mesh,s,style){
  const f=strength,top=.96;
  if(waist){
   // Waistband + subtle topstitch. Upper area often covered by untucked top.
-  line(raw,W,H,[[0,.72],[1,.72]],{ink:.20*f,thread:0,pixels:1.5});
-  line(raw,W,H,[[0,.765],[1,.765]],{ink:.06*f,thread:.32*f,step:8,pixels:1.2});
-  line(raw,W,H,[[0,.885],[1,.885]],{ink:.15*f,thread:0,pixels:1.35});
+  bottomLine([[0,.72],[1,.72]],{ink:.20*f,thread:0,pixels:1.5});
+  bottomLine([[0,.765],[1,.765]],{ink:.06*f,thread:.32*f,step:8,pixels:1.2});
+  bottomLine([[0,.885],[1,.885]],{ink:.15*f,thread:0,pixels:1.35});
+  // The rounded waist uses SphereGeometry UVs (front +Z at u=.25,
+  // back -Z at u=.75). Keep both pocket pairs on this hip mesh; they
+  // follow the Hips joint instead of moving down with the legs.
+  if(!sport){
+   for(const sign of [-1,1]){
+    // Front slash pocket: rounded opening starts under waistband and
+    // curves outward to the side seam.
+    const front=.25,pts=[
+      [front+sign*.105,.755],[front+sign*.105,.64],
+      [front+sign*.116,.55],[front+sign*.145,.47],
+      [front+sign*.195,.405],[front+sign*.235,.38]
+    ];
+    bottomLine(pts,{ink:.36*f,thread:0,pixels:1.8});
+    if(jean)bottomLine(pts.map(([x,y])=>[x-sign*.010,y-.025]),{ink:.045*f,thread:.42*f,step:8,pixels:1.2});
+    if(jean){
+     // Project the pocket in back-view seat coordinates, then invert
+     // the rounded seat's superellipsoid mapping at every sampled point.
+     // This keeps its vertical edges straight instead of warping at the hips.
+     const cx=sign*.46,w=.225,low=.27,high=.685;
+     const outline=[[cx-w,high],[cx-w,low+.075],[cx,low],[cx+w,low+.075],[cx+w,high],[cx-w,high]];
+     const toUV=([xx,v])=>{
+      const pow=x=>Math.sign(x)*Math.pow(Math.abs(x),1/.67);
+      const r=Math.sqrt(Math.max(.002,1-pow(v*2-1)**2));
+      return [.75-Math.asin(clamp(pow(xx)/r,-.995,.995))/(2*Math.PI),v];
+     };
+     const sampled=points=>points.flatMap((p,i)=>i===points.length-1?[toUV(p)]:Array.from({length:8},(_,k)=>toUV([p[0]+(points[i+1][0]-p[0])*k/8,p[1]+(points[i+1][1]-p[1])*k/8])));
+     bottomLine(sampled(outline),{ink:.19*f,thread:0,pixels:1.15});
+     bottomLine(sampled(outline.map(([x,y])=>[cx+(x-cx)*.86,low+.025+(y-low)*.86])),{ink:.025*f,thread:.34*f,step:7,pixels:.85});
+
+    }
+   }
+  }
  }else{
   if(!boot||split){
    const lineV=hem+.006*(1-minV),inside=minV+(1-minV)*rollH*.60;
-   line(raw,W,H,[[0,lineV],[1,lineV]],{ink:.26*f,thread:0,pixels:1.8});
-   line(raw,W,H,[[0,lineV+.013],[1,lineV+.013]],{ink:.03*f,thread:.36*f,step:8,pixels:1.2});
-   if(rolled)line(raw,W,H,[[0,inside],[1,inside]],{ink:.06*f,thread:.32*f,step:7,pixels:1.2});
+   bottomLine([[0,lineV],[1,lineV]],{ink:.26*f,thread:0,pixels:1.8});
+   bottomLine([[0,lineV+.013],[1,lineV+.013]],{ink:.03*f,thread:.36*f,step:8,pixels:1.2});
+   if(rolled)bottomLine([[0,inside],[1,inside]],{ink:.06*f,thread:.32*f,step:7,pixels:1.2});
   }
   // Existing lathe front is u=0. Outer seam mirrored per leg.
   for(const u of [.25,.75]){
-   line(raw,W,H,[[u,Math.min(top,hem+.015)],[u,top]],{ink:.24*f,thread:0,pixels:1.7});
-   if(!sport)line(raw,W,H,[[u+.011,Math.min(top,hem+.015)],[u+.011,top]],{ink:.07*f,thread:.34*f,step:8,pixels:1.15});
+   bottomLine([[u,Math.min(top,hem+.015)],[u,top]],{ink:.24*f,thread:0,pixels:1.7});
+   if(!sport)bottomLine([[u+.011,Math.min(top,hem+.015)],[u+.011,top]],{ink:.07*f,thread:.34*f,step:8,pixels:1.15});
   }
-  if(!skirt&&!sport){
+  if(!hasSeat&&!skirt&&!sport){
    const sign=Math.sign(mesh.position.x)||1,pocketLo=Math.max(hem+.075,.64),pocketHi=Math.min(.91,pocketLo+.24);
    if(pocketHi-pocketLo>.10){
     // Curved front pocket opening on the outside thigh, only on casual trousers.
     const a=sign*.245,b=sign*.19,c=sign*.12,e=sign*.095;
     const pts=[[a,pocketLo],[b,pocketLo+.035],[c,pocketHi-.055],[e,pocketHi]];
-    line(raw,W,H,pts,{ink:.36*f,thread:0,pixels:1.8});
-    if(jean)line(raw,W,H,pts.map(([x,y])=>[x-sign*.01,y-.012]),{ink:.045*f,thread:.42*f,step:8,pixels:1.2});
+    bottomLine(pts,{ink:.36*f,thread:0,pixels:1.8});
+    if(jean)bottomLine(pts.map(([x,y])=>[x-sign*.01,y-.012]),{ink:.045*f,thread:.42*f,step:8,pixels:1.2});
     // Proper five-sided patch pockets on the back of casual canvas/jeans.
     if(jean){
-     const cx=.5-sign*.012,w=.105,low=Math.max(.61,hem+.045),high=low+.18;
+     const cx=.5-sign*.012,w=.105,low=Math.max(.68,hem+.045),high=Math.min(.94,low+.19);
      if(high<.94){
       const pp=[[cx-w,high],[cx-w,low+.037],[cx,low],[cx+w,low+.037],[cx+w,high],[cx-w,high]];
-      line(raw,W,H,pp,{ink:.19*f,thread:0,pixels:1.45});
-      line(raw,W,H,pp.map(([x,y])=>[cx+(x-cx)*.90,low+.012+(y-low)*.87]),{ink:.04*f,thread:.38*f,step:8,pixels:1.05});
+      bottomLine(pp,{ink:.19*f,thread:0,pixels:1.45});
+      bottomLine(pp.map(([x,y])=>[cx+(x-cx)*.90,low+.012+(y-low)*.87]),{ink:.04*f,thread:.38*f,step:8,pixels:1.05});
      }
     }
    }
   }
  }
+ const relief85=clothRelief85(W,H,s,'bottom',{minV,hem,waist,skirt,seams:seams85});paintCloth85(raw,relief85);
  const tex=new T.DataTexture(raw,W,H);tex.colorSpace=T.SRGBColorSpace;tex.generateMipmaps=true;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true;
- const mat=source.clone();if(!neutral)mat.color.set(0xffffff);mat.map=tex;
+ const mat=source.clone();if(!neutral)mat.color.set(0xffffff);mat.map=tex;applyCloth85(mat,relief85);
  mat.roughness=({matte:.88,soft:.59,satin:.31})[s.fabricFinish77]??(jean?.86:source.roughness);
  mat.userData.garmentDetails802=true;mat.addEventListener('dispose',()=>tex.dispose());
  mesh.material=mat;return source;
 }
 
 export function bottomConstruction802(body,s,originalPants){
- const style=style802(s),unused=new Set();
+ const style=style802(s),unused=new Set(),hasSeat=body.children.some(m=>m.isMesh&&m.name==='Pants waist');
  for(const m of body.children){
    if(!m.isMesh)continue;
    if(m.name==='Pants waist'||m.name==='Pleated skirt'||m.name.startsWith('Shorts.')||(m.name==='Trouser leg'&&(m.material===originalPants||m.userData.split))){
-    const original=makeBottom(m,s,style);if(original)unused.add(original);
+    const original=makeBottom(m,s,style,hasSeat);if(original)unused.add(original);
    }
  }
  // Source pants material can be shared with another body mesh; retain if live.

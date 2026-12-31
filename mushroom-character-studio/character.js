@@ -3,13 +3,13 @@ import {sculpt} from './sculpture.js?v=1.84';
 import {makeFootwear,cuffY} from './footwear.js?v=knee2';
 import {addLashes} from './lashes.js?v=77.1';
 import {controls,mouthRig,gazeInk} from './blend.js?v=77.2';
-import {dressSpirit} from './yokai.js?v=studio20';
-import {suit} from './kaiju.js?v=studio20';
+import {dressSpirit} from './yokai.js?v=1.85';
+import {suit} from './kaiju.js?v=1.85';
 import {inkMesh} from './ink.js?v=32';
 import {beard} from './beard.js?v=32';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
-import {collection,sleeves,costumeWeave} from './fabric.js?v=32';
-import {catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=32';
+import {collection,sleeves,costumeWeave} from './fabric.js?v=1.85';
+import {catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=1.85';
 import {faceScale,crossSection} from './faces.js?v=32';
 import * as T from 'three';
 

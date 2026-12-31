@@ -1,5 +1,5 @@
 import {dressState805,holidaySilhouette805,holidayBody805,holidayBeard806,holidayNose806,holidaySantaBeard806,isHolidayNose806} from './christmas805.js?v=80.6';
-import {bottomConstruction802} from './garment-details802.js?v=80.2';
+import {bottomConstruction802} from './garment-details802.js?v=1.85';
 import {handStyles802} from './hand-style802.js?v=1.81';
 import {softenHair795} from './cute-finish795.js?v=80.0';
 import {hairAdjustDefaults791,adjustHair791} from './hair-adjust791.js?v=79.1';
@@ -24,13 +24,13 @@ import {sculpt} from './sculpture.js?v=1.84';
 import {makeFootwear,cuffY,shoeFit808} from './footwear.js?v=1.80';
 import {addLashes} from './lashes.js?v=77.1';
 import {controls,mouthRig,gazeInk,browRig} from './blend.js?v=1.82';
-import {dressSpirit} from './yokai.js?v=80.6';
-import {suit} from './kaiju.js?v=80.6';
+import {dressSpirit} from './yokai.js?v=1.85';
+import {suit} from './kaiju.js?v=1.85';
 import {inkMesh} from './ink.js?v=59.0';
 import {beard} from './beard.js?v=80.6';
 import {expressions,headSize,skinBlush} from './retro.js?v=clean-skin-1';
-import {collection,sleeves,costumeWeave} from './fabric.js?v=80.5';
-import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=80.6';
+import {collection,sleeves,costumeWeave} from './fabric.js?v=1.85';
+import {separates,catalog,tailoring,themes,skirts,trouserCuts,pantsAllowed} from './wardrobe.js?v=1.85';
 import {faceScale,crossSection} from './faces.js?v=53.0';
 import * as T from 'three';
 

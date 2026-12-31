@@ -1,10 +1,11 @@
+import {clothRelief85,paintCloth85,applyCloth85} from './cloth-detail85.js?v=1.85';
 import {christmasCatalog805,holidayPanels805,isChristmas805} from './christmas805.js?v=80.6';
 import {badge} from './studio-logo.js?v=56.1';
 import * as T from 'three';
 export const colors={'#28364d':'Midnight','#454852':'Graphite','#e9dfc7':'Ivory','#903d44':'Wine','#365b50':'Pine','#c89138':'Mustard','#54759a':'Denim','#846546':'Chestnut','#839070':'Olive','#e4af9a':'Peach','#477e88':'Teal','#b2b9c0':'Silver','#5f78be':'Indigo','#55938b':'Mint','#d37670':'Coral','#c1a253':'Ochre','#89679e':'Purple','#525363':'Charcoal','#926d56':'Brown','#738472':'Green','#a77988':'Pink'};
 const [navy,grey,cream,red,green,gold,blue,brown,olive,pink,teal,silver]=Object.keys(colors);
-import {collection,textile,roughness77} from './fabric.js?v=80.5';
-import {topConstruction802} from './garment-details802.js?v=80.2';
+import {collection,textile,roughness77} from './fabric.js?v=1.85';
+import {topConstruction802} from './garment-details802.js?v=1.85';
 // Editable lettering on existing lettered garments, kept per garment.
 export const shirtLetterDefaults805={club29:'M',pe:'01',relay:'01',varsity:'',fieldTee:'',printTee:'',printLong:''};
 export const isRaceBib805=id=>id==='pe'||id==='relay';
@@ -303,6 +304,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
  g.rotateY(Math.PI);
  const W=1024,H=512,lo=rings[0][1],hi=rings.at(-1)[1],tau=2*Math.PI;
  const raw=new Uint8Array(W*H*4),pixels=new Uint32Array(raw.buffer);
+ const relief85=clothRelief85(W,H,s,'top',{hem:.028/(hi-lo)});
  const pack=c=>{const n=parseInt(c.slice(1),16);return 0xff000000|((n&255)<<16)|(n&65280)|(n>>>16)};
  function paint(prints=s){
  pixels.fill(pack(s.shirt));
@@ -366,6 +368,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
    }
  }
  topConstruction802(raw,W,H,s,lo,hi);
+ paintCloth85(raw,relief85);
  }
  paint();
  const uv=g.attributes.uv;
@@ -373,7 +376,7 @@ export function tailoring(body,s,rings,y,depth,turned,material){
  const map=new T.DataTexture(raw,W,H);
  map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
  map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;
- torso.material=material('#ffffff');torso.material.map=map;const finish=roughness77(s);if(finish!==null)torso.material.roughness=finish;
+ torso.material=material('#ffffff');torso.material.map=map;applyCloth85(torso.material,relief85);const finish=roughness77(s);if(finish!==null)torso.material.roughness=finish;
  if(Object.hasOwn(shirtLetterDefaults805,id)||id in themes.Custom||id==='fieldTee')map.repaint=prints=>{paint(prints);map.needsUpdate=true};
  torso.material.addEventListener('dispose',()=>map.dispose());
 }

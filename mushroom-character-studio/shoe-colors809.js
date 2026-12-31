@@ -1,7 +1,7 @@
 import {shoeCatalog} from './footwear-catalog.js?v=49';
 import {dressState805,isChristmas805} from './christmas805.js?v=80.6';
-import {themes} from './wardrobe.js?v=80.6';
-import {collection} from './fabric.js?v=80.5';
+import {themes} from './wardrobe.js?v=1.85';
+import {collection} from './fabric.js?v=1.85';
 
 export const shoeParts809=['upper','accent','sole','laces'];
 export const shoePartNames809={upper:'Upper',accent:'Accent',sole:'Sole',laces:'Laces'};
