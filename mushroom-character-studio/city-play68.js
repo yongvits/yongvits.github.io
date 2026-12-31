@@ -1,9 +1,9 @@
 import {compact72,gameBuffer72,disposeGame72} from './perf72.js?v=77.3';
 import * as T from 'three';
 import {planetCameraControls,viewMove,gameJumpClip} from './planet-play.js?v=1.82';
-import {makeCity,cityMotion,buildings,smallHomes781,bridge781,rail,TRICKS} from './city68.js?v=1.82';
+import {makeCity,cityMotion,buildings,smallHomes781,bridge781,rail,TRICKS} from './city68.js?v=1.83';
 import {makeVendors781} from './thai-vendors781.js?v=1.82';
-import {globePoint78,globeFrame78,tangent78,worldBox78,globeRadius78} from './thai-globe78.js?v=78.0';
+import {globePoint78,globeFrame78,tangent78,worldBox78,globeRadius78} from './thai-globe78.js?v=1.83';
 import {jumpTiming} from './planet-play.js?v=1.82';
 const clamp=T.MathUtils.clamp,up=new T.Vector3(0,1,0);
 // Use the same skeletal joint names and rig as the editor. These are sampled
@@ -82,7 +82,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,1,.05,140);
  const world=makeCity(scene),motion=cityMotion(),npcs=makeVendors781(scene,world.market,{compact:compact72(),software:!context});
  const marketDemo=new URLSearchParams(location.search).has('market'),cameraHeading=marketDemo?1.08:.32;
- if(marketDemo){motion.state.pos.set(1.35,0,-11.9);motion.state.facing.set(Math.sin(cameraHeading),0,Math.cos(cameraHeading));}
+ if(marketDemo){motion.teleport(1.35,-11.9);motion.state.facing.set(Math.sin(cameraHeading),0,Math.cos(cameraHeading));}
  if(context){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   world.sun.castShadow=true;world.sun.shadow.mapSize.set(512,512);world.sun.shadow.camera.left=-5;world.sun.shadow.camera.right=5;world.sun.shadow.camera.top=5;world.sun.shadow.camera.bottom=-5;world.sun.shadow.camera.near=.10;world.sun.shadow.camera.far=19;world.sun.shadow.bias=-.0003;world.sun.shadow.normalBias=.022;world.sun.shadow.camera.updateProjectionMatrix();
@@ -135,13 +135,13 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
  }
  function draw(dt,t,immediate=false){
   const p=motion.state;
-  const coord=globeFrame78(p.pos.x,p.pos.z),globeUp=coord.up;
+  const coord=p.travel,globeUp=coord.up;
   const grindYaw=p.grinding?(p.grindStyle==='Soul Grind'?.35:Math.PI/2)*(1-Math.exp(-16*p.trickAge)):0;
-  globePoint78(p.pos.x,p.pos.y,p.pos.z,frame.position);
-  forward.copy(tangent78(p.pos.x,p.pos.z,p.facing.x,p.facing.z,globeUp)).applyAxisAngle(globeUp,p.trickYaw+grindYaw);
+  frame.position.copy(origin).addScaledVector(globeUp,globeRadius78+p.pos.y);
+  forward.copy(coord.east).multiplyScalar(p.facing.x).addScaledVector(coord.north,p.facing.z).normalize().applyAxisAngle(globeUp,p.trickYaw+grindYaw);
   right.crossVectors(globeUp,forward).normalize();
   frame.quaternion.setFromRotationMatrix(basis.makeBasis(right,globeUp,forward));
-  globePoint78(p.pos.x,p.ground+.022,p.pos.z,shadow.position);shadow.quaternion.setFromUnitVectors(planeNormal,globeUp);
+  shadow.position.copy(origin).addScaledVector(globeUp,globeRadius78+p.ground+.022);shadow.quaternion.setFromUnitVectors(planeNormal,globeUp);
   shadow.scale.setScalar(1+p.height*.42);shadow.material.opacity=.3/(1+2*p.height);
   for(const [i,token] of world.tokens.entries()){
    const anchor=token.userData.anchor78??(token.userData.anchor78={x:token.position.x,z:token.position.z});
@@ -151,10 +151,10 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
    token.quaternion.setFromRotationMatrix(basis.makeBasis(tb.east,tb.up,tb.north));token.rotateY(t*.0018+i);
   }
   const blend=immediate||!snapped?1:1-Math.exp(-10*dt);snapped=true;
-  const goal=globePoint78(p.pos.x,p.ground+p.height*.35,p.pos.z);
+  const goal=origin.clone().addScaledVector(globeUp,globeRadius78+p.ground+p.height*.35);
   cameraAim.lerp(goal,blend);
   north.lerp(globeUp,blend).normalize();
-  heading.copy(tangent78(p.pos.x,p.pos.z,Math.sin(orbit.yaw+cameraHeading),Math.cos(orbit.yaw+cameraHeading),globeUp));heading.addScaledVector(north,-heading.dot(north)).normalize();
+  heading.copy(coord.east).multiplyScalar(Math.sin(orbit.yaw+cameraHeading)).addScaledVector(coord.north,Math.cos(orbit.yaw+cameraHeading)).normalize();heading.addScaledVector(north,-heading.dot(north)).normalize();
   const distance=(camera.aspect<.8?4.35:4.70)/Math.exp(orbit.zoom),tilt=clamp(.21+orbit.tilt,.10,1.24);
   target.copy(cameraAim).addScaledVector(heading,.38).addScaledVector(north,.77);
   desired.copy(target).addScaledVector(north,Math.sin(tilt)*distance).addScaledVector(heading,-Math.cos(tilt)*distance);
@@ -167,15 +167,15 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
   worldMix+=(Number(overview)-worldMix)*(immediate?1:1-Math.exp(-5*dt));
   if(worldMix>.0001){
    const halfV=T.MathUtils.degToRad(camera.fov*.5),half=Math.min(halfV,Math.atan(Math.tan(halfV)*camera.aspect));
-   const range=(globeRadius78+5.7)/Math.sin(half)*1.06/Math.exp(orbit.zoom*.28);
-   const angle=clamp(1.07+orbit.tilt,.48,1.28),yaw=orbit.yaw+.38;
-   const far=origin.clone().add(new T.Vector3(range*Math.cos(angle)*Math.sin(yaw),range*Math.sin(angle),-range*Math.cos(angle)*Math.cos(yaw)));
+   const range=(globeRadius78+4.4)/Math.sin(half)*1.02/Math.exp(orbit.zoom*.28);
+   const angle=clamp(1.07+orbit.tilt,.48,1.28);
+   const far=origin.clone().addScaledVector(globeUp,range*Math.sin(angle)).addScaledVector(heading,-range*Math.cos(angle));
    desired.lerp(far,worldMix);target.lerp(origin,worldMix);
   }
   camera.position.copy(desired);camera.up.copy(north).lerp(up,worldMix).normalize();camera.lookAt(target);
   const trainLead=((t*.0024+8)%45)-20;for(const car of world.trainCars){const x=trainLead-car.userData.offset,z=world.trainZ;car.visible=Math.abs(x)<16;globePoint78(x,world.trainY,z,car.position);const f=globeFrame78(x,z);car.quaternion.setFromRotationMatrix(basis.makeBasis(f.east,f.up,f.north));}
   if(context){
-   const floor=globePoint78(p.pos.x,p.ground,p.pos.z);
+   const floor=origin.clone().addScaledVector(globeUp,globeRadius78+p.ground);
    world.sun.target.position.copy(floor);world.sun.position.copy(floor).addScaledVector(globeUp,5.1).addScaledVector(coord.east,-5.5).addScaledVector(coord.north,3.5);
    world.sun.target.updateMatrixWorld();world.sun.shadow.autoUpdate=!overview;world.sun.shadow.needsUpdate=!overview;
    shadow.material.opacity=overview?.24:.12/(1+2*p.height);
@@ -183,7 +183,7 @@ export function openCity(dialog,{makeAvatar,SoftwareRenderer,disposeAvatar,onClo
 
   npcs.update(t,immediate?0:dt,p.pos,overview);
   renderer.angle=24;renderer.render(scene,camera);
-  if(new URLSearchParams(location.search).has('perf'))window.thaiWorld78=()=>({chart:p.pos.toArray(),surface:frame.position.toArray(),up:globeUp.toArray(),radius:globeRadius78,overview,bridge:p.bridge,ground:p.ground,vendorTriangles:npcs.counts,npcs:npcs.stats(),signCount:world.signMeshes.length,signRatios:world.signMeshes.map(m=>m.userData.signRatio781),train:world.trainCars.map(c=>c.position.toArray()),triangles:renderer.info?.render?.triangles??null,buffer:[canvas.width,canvas.height]});
+  if(new URLSearchParams(location.search).has('perf'))window.thaiWorld78=()=>({chart:p.pos.toArray(),surface:frame.position.toArray(),up:globeUp.toArray(),radius:globeRadius78,distance:p.distance,heading:heading.toArray(),overview,bridge:p.bridge,ground:p.ground,vendorTriangles:npcs.counts,npcs:npcs.stats(),signCount:world.signMeshes.length,signRatios:world.signMeshes.map(m=>m.userData.signRatio781),train:world.trainCars.map(c=>c.position.toArray()),triangles:renderer.info?.render?.triangles??null,buffer:[canvas.width,canvas.height]});
  }
  function tick(t){
   if(closed||document.hidden)return;if(lost){last=t;raf=requestAnimationFrame(tick);return;}const dt=last?Math.min(.055,(t-last)/1000):1/60;last=t;

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {bendGeometry78,planetBase78,globePoint78,globeFrame78} from './thai-globe78.js?v=78.0';
+import {bendGeometry78,planetBase78,globePoint78,globeFrame78,globeChart78,globeTerrain78,globeRadius78,parkBlocked78,tangent78} from './thai-globe78.js?v=1.83';
 import {streetGraphic781,townToon781} from './thai-street-art781.js?v=79.2';
 import {jumpSample,jumpTiming} from './planet-play.js?v=1.82';
 const clamp=T.MathUtils.clamp,TAU=2*Math.PI;
@@ -61,17 +61,47 @@ export const ramp={x:-4.5,z:3,w:2.6,d:4.0,h:.54};
 export const spots=[[-3.5,-10.3],[3.5,-7.5],[-4.4,-2.6],[4.6,3.2],[-3.8,10.7],[3.7,14.4]];
 export function surfaceHeight(x,z){
  const q=Math.abs(z-ramp.z)/(ramp.d*.5);
- return Math.abs(x-ramp.x)<=ramp.w*.5&&q<=1?ramp.h*(1-q):0;
+ return Math.abs(x-ramp.x)<=ramp.w*.5&&q<=1?ramp.h*(1-q):globeTerrain78(x,z);
 }
 export function collides(x,z,pad=.28){
- return Math.abs(x)>CITY_LIMIT-pad||Math.abs(z)>CITY_LIMIT-pad||
-  allObstacles793.some(b=>Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad);
+ // No rectangular boundary: only actual buildings and terrain objects block movement.
+ if(Math.max(Math.abs(x),Math.abs(z))>22)return parkBlocked78(x,z,pad);
+ return allObstacles793.some(b=>Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad)||
+  (Math.abs(z-19)<1.25+pad&&Array.from({length:8},(_,i)=>-15.5+i*4.4).some(bx=>Math.abs(bx)>3.5&&Math.abs(x-bx)<1.95+pad))||
+  (Math.abs(x)<1.35+pad&&Math.abs(z-19.4)<1.29+pad)||parkBlocked78(x,z,pad);
 }
 export function cityMotion(){
  const pos=new T.Vector3(1.70,0,-13.0),facing=new T.Vector3(.31,0,.951),velocity=new T.Vector2();
- const state={pos,facing,speed:0,ground:0,jumpTime:-1,jumpPhase:'ground',height:0,grinding:false,skate:false,score:0,picked:new Set(),grinds:0,trick:'',trickYaw:0,trickLean:0,trickAge:0,trickScore:0,trickCount:0,lastTrick:'',stance:0,bridge:false,grindStyle:'Frontside Grind'};
+ const travel=globeFrame78(pos.x,pos.z);
+ const state={pos,facing,travel,distance:0,speed:0,ground:0,jumpTime:-1,jumpPhase:'ground',height:0,grinding:false,skate:false,score:0,picked:new Set(),grinds:0,trick:'',trickYaw:0,trickLean:0,trickAge:0,trickScore:0,trickCount:0,lastTrick:'',stance:0,bridge:false,grindStyle:'Frontside Grind'};
  let railDir=1,railCooldown=0,jumpBase=0,jumpLift=0,jumpBoost=1,slideAge=-1,slideSide=1,spinBase=0,railRequest='Frontside Grind';
- const reset=()=>{pos.set(1.70,0,-13.0);facing.set(.31,0,.951);velocity.set(0,0);Object.assign(state,{speed:0,ground:0,jumpTime:-1,jumpPhase:'ground',height:0,grinding:false,score:0,grinds:0,trick:'',trickYaw:0,trickLean:0,trickAge:0,trickScore:0,trickCount:0,lastTrick:'',stance:0,bridge:false,grindStyle:'Frontside Grind'});slideAge=-1;spinBase=0;railRequest='Frontside Grind';state.picked.clear();railCooldown=jumpBase=jumpLift=0;jumpBoost=1};
+ // Integrate on the sphere, not the chart. Parallel transport keeps the player
+ // and follow camera continuous even where the original chart has a pole seam.
+ const axis=new T.Vector3(),goal=new T.Vector3(),nextUp=new T.Vector3(),rotation=new T.Quaternion();
+ let lastX=pos.x,lastZ=pos.z;
+ function syncChart(x,z,reorient=false){
+  const f=globeFrame78(x,z);
+  if(reorient){travel.up.copy(f.up);travel.east.copy(f.east);travel.north.copy(f.north);}
+  else{
+   rotation.setFromUnitVectors(travel.up,f.up);
+   travel.up.copy(f.up);travel.east.applyQuaternion(rotation).normalize();travel.north.crossVectors(travel.east,travel.up).normalize();
+  }
+  pos.x=lastX=x;pos.z=lastZ=z;
+ }
+ function teleport(x,z){syncChart(x,z,true);pos.y=state.ground=surfaceHeight(x,z);velocity.set(0,0);}
+ function walk(amount,side,actorBlocked){
+  if(Math.abs(amount)<1e-10)return true;
+  goal.copy(side?travel.east:travel.north);
+  axis.crossVectors(travel.up,goal).normalize();
+  rotation.setFromAxisAngle(axis,amount/globeRadius78);
+  nextUp.copy(travel.up).applyQuaternion(rotation).normalize();
+  const {x,z}=globeChart78(nextUp);
+  const b=bridge781,railBlocks=state.bridge&&bridgeLevel781(pos.x)>.25&&Math.abs(z-b.z)>b.half-.14;
+  if(collides(x,z)||railBlocks||actorBlocked(x,z,pos.x,pos.z))return false;
+  travel.up.copy(nextUp);travel.east.applyQuaternion(rotation).normalize();travel.north.crossVectors(travel.east,travel.up).normalize();
+  pos.x=lastX=x;pos.z=lastZ=z;state.distance+=Math.abs(amount);return true;
+ }
+ const reset=()=>{teleport(1.70,-13.0);state.distance=0;facing.set(.31,0,.951);velocity.set(0,0);Object.assign(state,{speed:0,ground:0,jumpTime:-1,jumpPhase:'ground',height:0,grinding:false,score:0,grinds:0,trick:'',trickYaw:0,trickLean:0,trickAge:0,trickScore:0,trickCount:0,lastTrick:'',stance:0,bridge:false,grindStyle:'Frontside Grind'});slideAge=-1;spinBase=0;railRequest='Frontside Grind';state.picked.clear();railCooldown=jumpBase=jumpLift=0;jumpBoost=1};
  function setSkate(on){state.skate=!!on;if(!on){state.trick='';state.trickYaw=state.trickLean=state.stance=0;slideAge=-1;if(state.grinding){state.grinding=false;state.height=0;railCooldown=.4}}}
  function reward(name,points){state.lastTrick=name;state.trickCount++;state.trickScore+=points}
  function clearTrick(){state.trick='';state.trickAge=0;state.trickYaw=state.stance;state.trickLean=0}
@@ -93,6 +123,7 @@ export function cityMotion(){
   jumpBase=state.ground;jumpLift=0;jumpBoost=1;railRequest='Frontside Grind';state.jumpTime=0;return true;
  }
  function step(x,z,run,dt,actorBlocked=()=>false){
+  if(Math.abs(lastX-pos.x)>1e-8||Math.abs(lastZ-pos.z)>1e-8)syncChart(pos.x,pos.z,true);
   dt=clamp(dt,0,.055);railCooldown=Math.max(0,railCooldown-dt);
   const mag=Math.min(1,Math.hypot(x,z)),speed=(state.skate?(run?5.0:3.15):(run?3.45:1.72))*mag;
   const turn=new T.Vector2(-x,z);if(mag)turn.normalize();
@@ -106,15 +137,16 @@ export function cityMotion(){
   }else velocity.lerp(turn.multiplyScalar(speed),1-Math.exp(-rate*dt));
   if(state.grinding){
    velocity.set(railDir*3.5,0);
-   pos.x+=velocity.x*dt;pos.z=rail.z;
-   facing.set(railDir,0,0);state.height=rail.height;state.ground=0;state.trickAge+=dt;
+   syncChart(pos.x+velocity.x*dt,rail.z);
+   const f=tangent78(pos.x,pos.z,railDir,0,travel.up);
+   facing.set(f.dot(travel.east),0,f.dot(travel.north));state.height=rail.height;state.ground=0;state.trickAge+=dt;
    if(pos.x<rail.a||pos.x>rail.b){state.grinding=false;clearTrick();railCooldown=.6;jumpLift=rail.height;jumpBase=0;jumpBoost=.22;state.jumpTime=jumpTiming.plant}
   }else{
    // Axis-by-axis slide prevents clipping through a shop or trapping a diagonal input.
-   const nx=pos.x+velocity.x*dt,nz=pos.z+velocity.y*dt;
-   if(!collides(nx,pos.z)&&!actorBlocked(nx,pos.z,pos.x,pos.z))pos.x=nx;else velocity.x=0;
-   const b=bridge781,railBlocks=state.bridge&&bridgeLevel781(pos.x)>.25&&Math.abs(nz-b.z)>b.half-.14;
-   if(!collides(pos.x,nz)&&!railBlocks&&!actorBlocked(pos.x,nz,pos.x,pos.z))pos.z=nz;else velocity.y=0;
+   const beforeX=pos.x;
+   if(!walk(velocity.x*dt,true,actorBlocked))velocity.x=0;
+   if(!walk(velocity.y*dt,false,actorBlocked))velocity.y=0;
+   const b=bridge781;
    if(velocity.length()>.035){
     const goal=Math.atan2(velocity.x,velocity.y),angle=Math.atan2(facing.x,facing.z);
     const delta=Math.atan2(Math.sin(goal-angle),Math.cos(goal-angle));
@@ -140,8 +172,8 @@ export function cityMotion(){
     const actual=state.ground+state.height;
     // A short forgiving landing window makes grinding intentional and playable.
     if(state.skate&&!airTricks.has(state.trick)&&railCooldown===0&&f>.44&&f<.90&&Math.abs(pos.z-rail.z)<.55&&pos.x>rail.a+.16&&pos.x<rail.b-.16&&actual>rail.height-.13&&actual<rail.height+.25&&velocity.length()>.30){
-     railDir=Math.abs(velocity.x)>.17?Math.sign(velocity.x):(pos.x<0?1:-1);
-     state.grinding=true;state.jumpTime=-1;state.jumpPhase='ground';state.height=rail.height;state.ground=0;state.grinds++;pos.z=rail.z;state.grindStyle=railRequest;state.trick=railRequest;state.trickAge=0;state.stance=0;state.trickYaw=0;reward(railRequest,railRequest==='Soul Grind'?150:100);
+     railDir=Math.abs(pos.x-beforeX)>.005?Math.sign(pos.x-beforeX):(pos.x<0?1:-1);
+     state.grinding=true;state.jumpTime=-1;state.jumpPhase='ground';state.height=rail.height;state.ground=0;state.grinds++;syncChart(pos.x,rail.z);state.grindStyle=railRequest;state.trick=railRequest;state.trickAge=0;state.stance=0;state.trickYaw=0;reward(railRequest,railRequest==='Soul Grind'?150:100);
     }else if(sample.phase==='ground'){
      state.jumpTime=-1;state.height=0;
      if(airTricks.has(state.trick)){
@@ -156,7 +188,7 @@ export function cityMotion(){
   spots.forEach(([sx,sz],i)=>{if(!state.picked.has(i)&&Math.hypot(pos.x-sx,pos.z-sz)<.64){state.picked.add(i);state.score++}});
   return state;
  }
- return {state,reset,setSkate,jump,trick,step};
+ return {state,reset,setSkate,jump,trick,step,teleport};
 }
 // Compact static geometry batches: dozens of facade pieces share one draw call.
 export function makeCity(scene){

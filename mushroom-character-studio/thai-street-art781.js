@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {globePoint78,globeFrame78} from './thai-globe78.js?v=78.0';
+import {globePoint78,globeFrame78} from './thai-globe78.js?v=1.83';
 import {foodKind792,paintMenu792,paintPoster792} from './thai-food-art792.js?v=79.2';
 // Sign canvas follows the actual physical sign ratio. Text is uniformly sized,
 // not squeezed with canvas.fillText(maxWidth), and the panel stays planar.
