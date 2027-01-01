@@ -1,6 +1,6 @@
 /* Original Mushroom Studio GLB exporter. Exports exact GNM mesh, UV, normals and
    optional 88-joint skinning (five influences per vertex),
-   16 signed expression channels plus 10 additive face-shape channels as glTF morph targets. */
+   16 signed expression channels and 4 paired eye-expression channels as glTF morph targets. */
 (function(root){
 'use strict';
 function decode(str,T){const b=atob(str),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new T(a.buffer)}
@@ -15,25 +15,37 @@ function makeGLB(solver, identity, expression, rotations, translation, rigged, s
  const morphs=[];
  function deltaFrom(v){const d=new Float32Array(verts.length);for(let i=0;i<d.length;i++)d[i]=v[i]-verts[i];return d}
  // Positive and negative keys make the entire signed -3..+3 expression range
- // available in Blender via ordinary 0..1 shape-key sliders.
+ // available in Blender/Nomad via ordinary 0..1 shape-key sliders.
+ // Move the shared same-sign left/right expression portion into the paired eye keys,
+ // leaving asymmetric residuals on the original separate keys.
+ const residual=Float32Array.from(expression||new Float32Array(solver.numExpression)),common=new Float32Array(4);
+ for(let k=0;k<4;k++){
+   const l=residual[k],r=residual[k+4];
+   if(l*r>0)common[k]=Math.sign(l)*Math.min(Math.abs(l),Math.abs(r));
+   residual[k]-=common[k];residual[k+4]-=common[k];
+ }
  for(let k=0;k<solver.numExpression;k++){
    const ex=new Float32Array(solver.numExpression);ex[k]=3;
    const positive=deltaFrom(solver.evaluate(identity,ex,rr,tt));
    const negative=Float32Array.from(positive,d=>-d);
    const name='Expr_'+raw.expressionLabels[k];
-   morphs.push({name:name+'_Positive',delta:positive,weight:Math.max(0,expression?.[k]||0)/3},
-               {name:name+'_Negative',delta:negative,weight:Math.max(0,-(expression?.[k]||0))/3});
+   morphs.push({name:name+'_Positive',delta:positive,weight:Math.max(0,residual[k]||0)/3},
+               {name:name+'_Negative',delta:negative,weight:Math.max(0,-(residual[k]||0))/3});
  }
- // Only face identity modes are morph targets. Body/hand/skeleton settings
- // remain baked into the mesh and the exported bones stay aligned.
- for(let k=24;k<34;k++){
-   const shape=Float32Array.from(identity);shape[k]+=1;
-   const label='Face_'+String(k-23).padStart(2,'0');
-   morphs.push({name:'Shape_'+label,delta:deltaFrom(solver.evaluate(shape,neutralExpr,rr,tt)),weight:0});
+ // Additional Both Eyes targets use precisely the sum of the same L/R GNM modes.
+ // Face identity changes are baked into the base and not exported as morph targets.
+ // The default combined weights preserve the original mirrored expression exactly.
+ for(let k=0;k<4;k++){
+   const ex=new Float32Array(solver.numExpression);ex[k]=3;ex[k+4]=3;
+   const positive=deltaFrom(solver.evaluate(identity,ex,rr,tt));
+   const negative=Float32Array.from(positive,d=>-d);
+   const name='Expr_Both_Eyes_'+String(k+1).padStart(2,'0');
+   morphs.push({name:name+'_Positive',delta:positive,weight:Math.max(0,common[k])/3},
+               {name:name+'_Negative',delta:negative,weight:Math.max(0,-common[k])/3});
  }
  // Restore live solver after evaluation; its scratch buffers are shared by the editor.
  solver.evaluate(identity,expression,rr,tt);solver.computeNormals();
- const g={asset:{version:'2.0',generator:'Mushroom GNM Base Editor / Google GNM v4',copyright:'Google GNM (Apache-2.0); Mushroom Studio editor'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:'Mushroom_GNM',children:[1,2],extras:{GNM:settings}}],meshes:[],materials:[{name:'Neutral Clay',pbrMetallicRoughness:{baseColorFactor:[.56,.58,.60,1],metallicFactor:0,roughnessFactor:.75}},{name:'Eyes and oral anatomy',doubleSided:true,pbrMetallicRoughness:{baseColorFactor:[1,1,1,1],metallicFactor:0,roughnessFactor:.5}}],buffers:[{byteLength:0}],bufferViews:[],accessors:[]};
+ const g={asset:{version:'2.0',generator:'Mushroom GNM Base Editor / Google GNM v4',copyright:'Google GNM (Apache-2.0); Mushroom Studio editor'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:'Mushroom_GNM',children:[1],extras:{GNM:settings}}],meshes:[],materials:[{name:'Avatar_Vertex_Colors',doubleSided:true,pbrMetallicRoughness:{baseColorFactor:[1,1,1,1],metallicFactor:0,roughnessFactor:.75}}],buffers:[{byteLength:0}],bufferViews:[],accessors:[]};
  let pieces=[],offset=0;
  function view(a,target){const byteOffset=offset,b=new Uint8Array(a.buffer,a.byteOffset,a.byteLength),padded=(b.length+3)&~3;const out=new Uint8Array(padded);out.set(b);pieces.push(out);offset+=padded;
  return g.bufferViews.push({buffer:0,byteOffset,byteLength:b.length,...(target?{target}:{})})-1;}
@@ -62,11 +74,21 @@ function makeGLB(solver, identity, expression, rotations, translation, rigged, s
  }
  const colors=decode(raw.innerRegion,Uint8Array),RGB=[[215,215,215],[242,242,240],[64,102,138],[18,20,24],[238,234,224],[204,126,134],[192,108,118],[74,38,42]];
  const srgb=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4};
- const innerColor=new Float32Array(innerRemap.length*3);for(let i=0;i<innerRemap.length;i++)innerColor.set((RGB[colors[i]]||RGB[0]).map(srgb),i*3);
- function mesh(name,map,tri,material,uv){
-  let attr={POSITION:acc(remap(verts,map,3),'VEC3',5126,34962,true),NORMAL:acc(remap(norms,map,3),'VEC3',5126,34962)};
-  if(uv){let tex=decode(raw.skinUvCoords,Float32Array);let uvTop=new Float32Array(tex);for(let i=1;i<uvTop.length;i+=2)uvTop[i]=1-uvTop[i];attr.TEXCOORD_0=acc(uvTop,'VEC2',5126,34962)}else attr.COLOR_0=acc(innerColor,'VEC3',5126,34962);
-  const primitive={attributes:attr,indices:acc(tri,'SCALAR',5123,34963),material,mode:4};
+ // One mesh AND one primitive prevent importers such as Nomad from
+ // splitting the eyes or teeth into separate objects by material.
+ // Keep disconnected anatomical islands, vertex colors and all skin weights.
+ const map=new Uint16Array(skinRemap.length+innerRemap.length);map.set(skinRemap);map.set(innerRemap,skinRemap.length);
+ const tri=new Uint16Array(skinTri.length+innerTri.length);tri.set(skinTri);
+ for(let i=0;i<innerTri.length;i++)tri[skinTri.length+i]=innerTri[i]+skinRemap.length;
+ const vertexColor=new Float32Array(map.length*3);
+ for(let i=0;i<skinRemap.length;i++)vertexColor.set([.56,.58,.60],i*3);
+ for(let i=0;i<innerRemap.length;i++)vertexColor.set((RGB[colors[i]]||RGB[0]).map(srgb),(skinRemap.length+i)*3);
+ const uvTop=new Float32Array(map.length*2),tex=decode(raw.skinUvCoords,Float32Array);uvTop.set(tex);
+ for(let i=1;i<tex.length;i+=2)uvTop[i]=1-uvTop[i]; // preserve body UVs; oral anatomy is vertex colored
+ function mesh(name,map,tri){
+  let attr={POSITION:acc(remap(verts,map,3),'VEC3',5126,34962,true),NORMAL:acc(remap(norms,map,3),'VEC3',5126,34962),
+            TEXCOORD_0:acc(uvTop,'VEC2',5126,34962),COLOR_0:acc(vertexColor,'VEC3',5126,34962)};
+  const primitive={attributes:attr,indices:acc(tri,'SCALAR',5123,34963),material:0,mode:4};
   let m={name,primitives:[primitive]};
   if(rigged){
     const j0=new Uint8Array(map.length*4),w0=new Float32Array(map.length*4),j1=new Uint8Array(map.length*4),w1=new Float32Array(map.length*4);
@@ -76,10 +98,10 @@ function makeGLB(solver, identity, expression, rotations, translation, rigged, s
   primitive.targets=morphs.map(morph=>({POSITION:morphAcc(morph.delta,map)}));
   m.weights=morphs.map(morph=>morph.weight);
   m.extras={targetNames:morphs.map(morph=>morph.name)};
-  // Both exported meshes carry the same named channels for synchronized expressions.
+  // All anatomical vertices share one set of expression keys.
   const n=g.meshes.push(m)-1;g.nodes.push({name,mesh:n,...(rigged?{skin:0}:{})});
  }
- mesh('Body_Clay',skinRemap,skinTri,0,true);mesh('Eyes_Teeth_Tongue',innerRemap,innerTri,1,false);
+ mesh('Avatar_Combined',map,tri);
  if(rigged){
   // For portable rigging, all 88 bind transforms are translations; twist
   // helpers are attached to the corresponding control bone at its origin.
@@ -92,7 +114,7 @@ function makeGLB(solver, identity, expression, rotations, translation, rigged, s
     joints.push(n);const off=d*16;ibm[off]=ibm[off+5]=ibm[off+10]=ibm[off+15]=1;ibm[off+12]=-q[0];ibm[off+13]=-q[1];ibm[off+14]=-q[2];
     if(p<0)nodes[0].children.push(n);else nodes[joints[p]].children.push(n);
   }
-  for(let i=3;i<nodes.length;i++)if(!nodes[i].children.length)delete nodes[i].children;
+  for(let i=2;i<nodes.length;i++)if(!nodes[i].children.length)delete nodes[i].children;
   g.skins=[{name:'GNM_88_joint_skin',skeleton:joints[0],joints,inverseBindMatrices:acc(ibm,'MAT4',5126)}];
  }
  g.buffers[0].byteLength=offset;
