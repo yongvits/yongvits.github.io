@@ -13,4 +13,4 @@
 
 .pose-grid .card img{aspect-ratio:4/5;object-fit:contain}.pose-grid .card .name{min-height:28px}
 
-.nomad-connect{display:grid;grid-template-columns:minmax(0,2fr) minmax(85px,1fr);gap:8px}.nomad-connect label{font-size:13px;font-weight:650}.nomad-connect input{font:inherit;width:100%;border:1px solid #dbe4dd;border-radius:8px;padding:8px;margin-top:4px}.nomad-check{display:flex;align-items:center;gap:7px;font-size:13px;padding:8px 0}#nomadDialog{max-height:min(90dvh,780px);overflow:auto}.actions{flex-wrap:wrap;justify-content:flex-end}.actions button{flex:none}#nomadDialog h3{margin:8px 0}#nomadConnectionStatus{font-weight:650;color:#31563d}
+.actions{flex-wrap:wrap;justify-content:flex-end}.actions button{flex:none}
