@@ -72,3 +72,31 @@ main .gb4-pane-head{display:none}
 @media(max-width:820px) and (orientation:portrait){.mark.studio-logo{width:35px;height:35px}.edit-actions .reset-category{font-size:11px;padding:4px 5px}}
 @media(max-width:360px) and (orientation:portrait){.mark.studio-logo{display:block;width:30px;height:30px}h1{font-size:14px}.eyebrow{font-size:8px}.file-actions{gap:3px}header button{padding:6px 5px;font-size:11px}.brand{gap:4px}}
 @media(max-width:950px) and (orientation:landscape){.mark.studio-logo{width:32px;height:32px}}
+/* Actual GNM portrait thumbnails, compact base portraits, responsive gallery. */
+.preset-right{display:flex;align-items:center;gap:8px}
+.preset-title .browse-faces{min-height:26px;padding:3px 8px;font-size:11px;color:#315c45;background:#f3f8f3;border-color:#cbdace;border-radius:8px;white-space:nowrap}
+.preset .buttons button{display:flex;align-items:center;justify-content:center;gap:5px;padding:4px 5px;min-width:0}
+.preset .buttons img{width:29px;height:33px;object-fit:cover;display:block;border-radius:6px;flex:none;mix-blend-mode:multiply}
+.preset .buttons button.selected img{outline:1px solid #779b7c}
+.face-library{margin-bottom:11px;border:1px solid #dfe5de;border-radius:11px;background:#fff;overflow:hidden}
+.face-library>summary{display:flex;align-items:center;gap:7px;list-style:none;cursor:pointer;min-height:43px;padding:10px 12px;font-size:15px;font-weight:750}
+.face-library>summary::-webkit-details-marker{display:none}
+.face-library>summary::after{content:"+";font-size:20px;font-weight:400;color:#345c44;margin-left:auto}
+.face-library[open]>summary::after{content:"−"}
+.preset-count{font-size:11px;font-weight:650;color:#56735e;background:#e7eee6;border-radius:7px;padding:3px 7px}
+.face-library-content{padding:0 10px 10px;border-top:1px solid #e4e9e3}
+.face-caption{font-size:12px;line-height:1.35;color:#627168;margin:9px 0}
+.face-filters{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.face-filters button{font-size:13px;min-height:36px;padding:5px}
+.face-selection{font-size:12px;font-weight:650;margin:9px 0 6px;color:#42604d}
+.face-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.face-card{display:flex;flex-direction:column;align-items:stretch;padding:3px;gap:3px;font-size:12px;font-weight:700;background:#f6f8f6;min-width:0;border-radius:9px;overflow:hidden;text-align:left}
+.face-card img{width:100%;height:auto;aspect-ratio:7/8;object-fit:cover;display:block;border-radius:6px;background:#e5ebe7}
+.face-card .face-card-name{padding:0 4px;line-height:1.25}
+.face-card small{font-size:10px;line-height:1.25;font-weight:400;padding:1px 4px 5px;color:#607167}
+.face-card.selected{border:2px solid #3f7553;padding:2px;background:#e2eee4}
+.face-card.selected .face-card-name{color:#254d3a}
+.face-edit-sliders{display:block;width:100%;min-height:37px;margin-top:9px;font-size:13px;color:#315c45;background:#f5f8f3}
+@media(min-width:1180px){.face-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:820px) and (orientation:portrait){.preset .buttons img{width:25px;height:28px}.preset .buttons button{font-size:12px;padding:3px 4px;gap:4px}.preset-title .browse-faces{font-size:10px;min-height:23px;padding:2px 5px}.face-library>summary{min-height:37px;padding:7px 9px;font-size:14px}.face-library-content{padding:0 7px 7px}.face-card small{display:none}.face-card-name{min-height:24px}.face-grid{gap:6px}}
+@media(max-width:950px) and (orientation:landscape){.preset .buttons img{width:24px;height:27px}.face-card small{display:none}}

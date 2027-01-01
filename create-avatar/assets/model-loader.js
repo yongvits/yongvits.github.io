@@ -11,6 +11,6 @@
   let data;if(typeof DecompressionStream==='function'){data=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).json()}else data=JSON.parse(new TextDecoder().decode(fflate.gunzipSync(z)));
   if(data.numVertices!==37105||data.numIdentityInteractive!==42||data.numExpressionInteractive!==16)throw Error('Invalid GNM source model');
   window.GNM_BODY_DATA=data;
-  const app=document.createElement('script');app.src='app.js?v=09';document.body.append(app);
+  const app=document.createElement('script');app.src='app.js?v=10';document.body.append(app);
  }catch(e){document.querySelector('#editor').innerHTML='<div class="loading"><b>Unable to load avatar</b><small>Please reload and try again.</small></div>';console.error(e)}
 })();
