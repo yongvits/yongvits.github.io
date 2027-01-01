@@ -14,3 +14,5 @@
 .pose-grid .card img{aspect-ratio:4/5;object-fit:contain}.pose-grid .card .name{min-height:28px}
 
 .actions{flex-wrap:wrap;justify-content:flex-end}.actions button{flex:none}
+
+.bust-settings{border:1px solid #9bb5a4;border-radius:12px;padding:8px 10px;margin:5px 0 12px;background:rgba(112,160,125,.075)}.bust-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.bust-heading .group-title{margin:2px;font-size:12px;letter-spacing:.08em;color:inherit}.bust-heading button{font-size:12px;min-height:30px;padding:5px 8px}.bust-settings .identity-note{margin:5px 0;color:inherit;opacity:.8}.bust-settings .slider:last-child{border-bottom:0}.bust-range{display:flex;justify-content:space-between;font-size:11px;opacity:.75;margin:0 2px 2px}
