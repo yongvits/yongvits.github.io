@@ -99,6 +99,61 @@
     return 2.0 * Math.atan2(along, Math.abs(real));
   }
 
+  // Mushroom Studio localized face-design controls. Applied in bind space to
+  // the original GNM topology; no extra vertices, no exported identity morphs.
+  // Smooth compact falloffs avoid a seam in the neck and keep anatomical islands.
+  const FACE_DESIGN_LABELS=['Jaw width','Chin length','Cheek fullness','Brow depth','Nose projection','Nose width','Eye spacing','Lip fullness'];
+  function appendFaceDesign(solver) {
+    const base=solver.numIdentity,J=solver.numControlJoints, V=solver.numVertices;
+    const v=solver.templateVertices, jp=solver.templateJoints;
+    const skin=new Uint8Array(V),eye=new Uint8Array(V);
+    for(const k of decodeB64(solver.raw.skinUvRemap,Uint16Array))skin[k]=1;
+    const inner=decodeB64(solver.raw.innerRemap,Uint16Array),regions=decodeB64(solver.raw.innerRegion,Uint8Array);
+    for(let i=0;i<inner.length;i++)if(regions[i]>=1&&regions[i]<=3)eye[inner[i]]=1;
+    const smooth=(a,b,x)=>{let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+    const bell=(x,c,r)=>Math.exp(-(((x-c)/r)**2));
+    const out=FACE_DESIGN_LABELS.map(()=>({indices:[],deltas:[]}));
+    function put(mode,i,x,y,z) {if(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))>1e-7){out[mode].indices.push(i);out[mode].deltas.push(x,y,z)}}
+    for(let i=0;i<V;i++){
+      const p=i*3,x=v[p],y=v[p+1],z=v[p+2],a=Math.abs(x),sign=x<0?-1:1;
+      if(y<1.455)continue;
+      const front=smooth(.015,.09,z),neck=smooth(1.455,1.495,y);
+      // Jaw width: lower side cheeks and mandibular contour, softly fades at the chin.
+      let w=bell(y,1.541,.038)*smooth(.018,.052,a)*smooth(-.025,.063,z)*neck;
+      put(0,i,sign*.0068*w,0,0);
+      // Chin length: isolated lower central jaw, with a slight forward shift.
+      w=bell(y,1.508,.022)*bell(a,0,.045)*smooth(.075,.125,z)*neck;
+      put(1,i,0,-.0055*w,.0025*w);
+      // Cheek fullness: soft outward volume over the zygomatic area.
+      w=bell(y,1.578,.024)*bell(a,.051,.027)*front;
+      if(skin[i])put(2,i,sign*.0027*w,0,.0040*w);
+      // Brow depth: forehead/orbital ridge above the eye, not the eyeball.
+      w=bell(y,1.627,.018)*bell(a,.035,.027)*smooth(.078,.126,z);
+      if(skin[i])put(3,i,0,0,.0040*w);
+      // Nose: independent bridge/tip projection and alar width.
+      if(skin[i]){
+        w=bell(y,1.573,.024)*bell(a,0,.020)*smooth(.118,.151,z);
+        put(4,i,0,0,.0057*w);
+        w=bell(y,1.560,.014)*bell(a,.014,.012)*smooth(.112,.142,z);
+        put(5,i,sign*.0033*w,0,0);
+      }
+      // Eye spacing: translate each full eyeball and nearby orbit together.
+      const ji=sign>0?solver.jointMap.left_eye:solver.jointMap.right_eye, q=ji*3;
+      const dx=x-jp[q],dy=y-jp[q+1],dz=z-jp[q+2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+      w=eye[i]?1:1-smooth(.014,.040,d);
+      // Keep midline continuous; front lid blend remains full around the globe.
+      w*=smooth(.004,.016,a);
+      put(6,i,sign*.0030*w,0,0);
+      // Lips: soft central vermilion volume, fades toward cheeks and lower nose.
+      w=bell(y,1.541,.011)*bell(a,0,.037)*smooth(.123,.143,z);
+      if(skin[i])put(7,i,0,0,.0030*w);
+    }
+    for(const m of out)solver.idSparse.push({indices:Uint16Array.from(m.indices),deltas:Float32Array.from(m.deltas),count:m.indices.length});
+    const next=new Float32Array((base+out.length)*J*3);next.set(solver.idJointBasis);
+    for(const [name,sign] of [['left_eye',1],['right_eye',-1]])next[(base+6)*J*3+solver.jointMap[name]*3]=sign*.0030;
+    solver.idJointBasis=next;solver.numIdentity=base+out.length;
+  }
+
   class GNMBodySolver {
     constructor(raw) {
       this.raw = raw;
@@ -127,6 +182,7 @@
       this.idSparse = unpackSparseBasis(raw.identityBasis);
       this.idJointBasis = decodeB64(raw.jointIdentityBasis, Float32Array);
       this.exSparse = unpackSparseBasis(raw.expressionBasis);
+      appendFaceDesign(this);
 
       // Scratch buffers
       this.vBind = new Float32Array(this.numVertices * 3);
@@ -155,7 +211,7 @@
       if (identity) {
         const jStride = J * 3;
         for (let k = 0; k < this.numIdentity; k++) {
-          const c = identity[k];
+          const c = identity[k] || 0;
           if (c === 0) continue;
           const comp = this.idSparse[k];
           const idx = comp.indices;
@@ -625,7 +681,7 @@
     controls.enableDamping = true;
     controls.dampingFactor = 0.09;
     controls.minDistance = 0.28;
-    controls.maxDistance = 7.5;
+    controls.maxDistance = 12;
     controls.update();
 
     // Sculpted 3-point studio lighting (matching studio renders!)
@@ -773,30 +829,72 @@
       innerNormAttr.needsUpdate = true;
       dirtyMesh = false;
       needsRender = true;
+      followFocusedPart();
     }
 
     // Smooth camera lerp animation
     let camAnim = null;
     const camBtns = {};
-    function focusCamera(key, instant) {
-      const p = CAM_PRESETS[key];
-      if (!p) return;
-      state.camPreset = key;
-      Object.keys(camBtns).forEach((k) => camBtns[k].classList.toggle('is-active', k === key));
-      if (instant) {
-        camera.position.set(...p.pos);
-        controls.target.set(...p.target);
-        controls.update();
-        camAnim = null;
-        needsRender = true;
-      } else {
-        camAnim = {
-          t0: performance.now(), dur: 420,
-          p0: camera.position.clone(), t0Vec: controls.target.clone(),
-          p1: new THREE.Vector3(...p.pos), t1Vec: new THREE.Vector3(...p.target),
-        };
-        needsRender = true;
+    let fitAuto=true,focusCenter=null,fitReady=false;
+    const partHead=[],partHand=[],allParts=[];
+    // Select template indices once; their deformed positions are resolved every
+    // time the model is edited, including body proportions and articulated pose.
+    const handBone=solver.jointMap.left_hand;
+    for(let i=0;i<solver.numVertices;i++){
+      allParts.push(i);
+      const x=solver.templateVertices[i*3],y=solver.templateVertices[i*3+1];
+      if(y>=1.485&&Math.abs(x)<.125)partHead.push(i);
+      let w=0;
+      for(let k=0;k<5;k++){const b=solver.rigCtrlIdx[solver.sparseJ[i*5+k]];if(b===handBone||(b>handBone&&b<=55))w+=solver.sparseW[i*5+k]}
+      if(w>.35)partHand.push(i);
+    }
+    const dirs={full:[0,0,1],side:[1,0,0],back:[0,0,-1],head:[.06,.015,1],hand:[.36,.10,1]};
+    function fitView(key,dirInput){
+      const indices=key==='head'?partHead:key==='hand'?partHand:allParts;
+      const src=solver.vOut, lo=new THREE.Vector3(Infinity,Infinity,Infinity),hi=new THREE.Vector3(-Infinity,-Infinity,-Infinity);
+      for(const i of indices){const q=i*3;lo.x=Math.min(lo.x,src[q]);lo.y=Math.min(lo.y,src[q+1]);lo.z=Math.min(lo.z,src[q+2]);hi.x=Math.max(hi.x,src[q]);hi.y=Math.max(hi.y,src[q+1]);hi.z=Math.max(hi.z,src[q+2])}
+      const center=lo.clone().add(hi).multiplyScalar(.5);
+      let defaultDir=new THREE.Vector3(...dirs[key]);
+      if(key==='hand'&&!dirInput){
+        // Face the actual palm plane (rather than looking at stacked fingers
+        // edge-on), based on wrist and finger joints in the current pose.
+        const jointPositions=state.rotationsBone.some(v=>Math.abs(v)>1e-9)?solver.worldT:solver.jBind;
+        const jp=n=>{const i=solver.jointMap[n]*3;return new THREE.Vector3(jointPositions[i],jointPositions[i+1],jointPositions[i+2])};
+        const along=jp('left_hand_middle_2').sub(jp('left_hand')),across=jp('left_hand_index_1').sub(jp('left_hand_pinky_1'));
+        const normal=along.cross(across);
+        if(normal.lengthSq()>1e-9){normal.normalize();if(normal.z<0)normal.negate();defaultDir=normal}
       }
+      const dir=(dirInput?dirInput.clone():defaultDir).normalize();
+      let right=new THREE.Vector3(0,1,0).cross(dir);if(right.lengthSq()<1e-6)right.set(1,0,0);right.normalize();
+      const up=dir.clone().cross(right).normalize();
+      const tan=Math.tan(camera.fov*Math.PI/360),margin=(key==='head'||key==='hand') ? .78 : .82;
+      const hx=Math.max(.001,tan*camera.aspect*margin),hy=tan*margin;
+      let distance=.28;
+      for(const i of indices){const q=i*3,dx=src[q]-center.x,dy=src[q+1]-center.y,dz=src[q+2]-center.z;
+        const depth=dx*dir.x+dy*dir.y+dz*dir.z,px=Math.abs(dx*right.x+dy*right.y+dz*right.z),py=Math.abs(dx*up.x+dy*up.y+dz*up.z);
+        distance=Math.max(distance,depth+Math.max(px/hx,py/hy)+.015);
+      }
+      return {center,position:center.clone().addScaledVector(dir,Math.min(controls.maxDistance,distance)),distance};
+    }
+    function followFocusedPart(){
+      if(!fitReady)return;
+      const key=state.camPreset;
+      const dir=camera.position.clone().sub(controls.target);
+      const f=fitView(key,fitAuto?null:dir);
+      if(fitAuto){camAnim=null;camera.position.copy(f.position);controls.target.copy(f.center);controls.update()}
+      else if(focusCenter){const shift=f.center.clone().sub(focusCenter);camera.position.add(shift);controls.target.add(shift);controls.update()}
+      focusCenter=f.center.clone();needsRender=true;
+    }
+    function focusCamera(key, instant) {
+      if(!dirs[key])return;
+      if(dirtyMesh)updateMeshNow();
+      state.camPreset=key;fitAuto=true;fitReady=true;
+      controls.enablePan=!(key==='head'||key==='hand');
+      Object.keys(camBtns).forEach(k=>camBtns[k].classList.toggle('is-active',k===key));
+      const f=fitView(key);focusCenter=f.center.clone();
+      if(instant){camera.position.copy(f.position);controls.target.copy(f.center);controls.update();camAnim=null;needsRender=true}
+      else camAnim={t0:performance.now(),dur:320,p0:camera.position.clone(),t0Vec:controls.target.clone(),p1:f.position,t1Vec:f.center};
+      needsRender=true;
     }
 
     // Top HUD
@@ -902,7 +1000,7 @@
       val.className = 'gb4-val';
       const fmt = cfg.unit === '°'
         ? (x) => (x > 0 ? '+' : '') + Math.round(x) + '°'
-        : (x) => (x >= 0 ? '+' : '') + x.toFixed(2) + 'σ';
+        : (x) => (x >= 0 ? '+' : '') + x.toFixed(2) + (cfg.unit==='design'?'':'σ');
       val.textContent = fmt(0);
       inp.addEventListener('input', () => {
         const v = parseFloat(inp.value);
@@ -1020,6 +1118,11 @@
     // Tab 3: Head Deltas (face_000..009)
     const pHead = makeTab('head', 'Face');
     addPaneHead(pHead, '183-dim head deltas (100 face, 80 teeth, 3 eyeball).', 'head', 'Focus Head');
+    const gDesign = makeGroup(pHead, 'Face design', '8 controls');
+    for(let i=0;i<FACE_DESIGN_LABELS.length;i++){
+      const idx=42+i;
+      addSlider(gDesign,{tab:'head',key:`id_${idx}`,label:FACE_DESIGN_LABELS[i],unit:'design',min:-1.5,max:1.5,step:0.01,onChange:(v)=>{state.identity[idx]=v}});
+    }
     const gHead = makeGroup(pHead, 'Head / Face Identity Deltas', '10 controls');
     for (let i = 0; i < 10; i++) {
       const idx = 24 + i;
@@ -1141,6 +1244,7 @@
         for (let i = 16; i < 24; i++) state.identity[i] = (Math.random() * 2 - 1) * 1.1;
       } else if (tab === 'head') {
         for (let i = 24; i < 34; i++) state.identity[i] = (Math.random() * 2 - 1) * 1.15;
+        for(let i=42;i<solver.numIdentity;i++)state.identity[i]=(Math.random()*2-1)*.65;
       } else if (tab === 'hand') {
         for (let i = 34; i < 42; i++) state.identity[i] = (Math.random() * 2 - 1) * 1.15;
       } else if (tab === 'expr') {
@@ -1173,8 +1277,8 @@
     }
     function settings(){return {schema:'mushroom-gnm-v4',identity:Array.from(state.identity),expression:Array.from(state.expression),pose:{...state.poseVals},mirrorEyes:state.mirrorEyes}}
     function loadSettings(x){
-      if(!x||x.schema!=='mushroom-gnm-v4'||!Array.isArray(x.identity)||x.identity.length!==solver.numIdentity||!Array.isArray(x.expression)||x.expression.length!==solver.numExpression||![...x.identity,...x.expression].every(Number.isFinite))throw Error('Invalid GNM project');
-      state.identity.set(x.identity.map(v=>Math.max(-3,Math.min(3,v))));
+      if(!x||x.schema!=='mushroom-gnm-v4'||!Array.isArray(x.identity)||(x.identity.length!==solver.numIdentity&&x.identity.length!==42)||!Array.isArray(x.expression)||x.expression.length!==solver.numExpression||![...x.identity,...x.expression].every(Number.isFinite))throw Error('Invalid GNM project');
+      state.identity.fill(0);state.identity.set(x.identity.map((v,i)=>Math.max(i>=42?-1.5:-3,Math.min(i>=42?1.5:3,v))));
       state.expression.set(x.expression.map(v=>Math.max(-3,Math.min(3,v))));
       state.poseVals={};
       for(const grp of POSE_GROUPS)for(const item of grp.items){const v=x.pose?.[item.key]||0;state.poseVals[item.key]=Number.isFinite(v)?Math.max(item.min,Math.min(item.max,v)):0}
@@ -1195,10 +1299,11 @@
 
     // Initial evaluation & render loop
     updateMeshNow();
+    focusCamera('full',true);
     loadingEl.remove();
 
     controls.addEventListener('change', () => { needsRender = true; });
-    controls.addEventListener('start', () => { camAnim = null; });
+    controls.addEventListener('start', () => { camAnim = null; fitAuto=false; });
 
     let ro = null;
     if ('ResizeObserver' in window) {
@@ -1208,6 +1313,7 @@
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
+        if(fitReady){const f=fitView(state.camPreset,fitAuto?null:camera.position.clone().sub(controls.target));camAnim=null;camera.position.copy(f.position);controls.target.copy(f.center);focusCenter=f.center.clone();controls.update()}
         needsRender = true;
       });
       ro.observe(canvasWrap);
@@ -1238,7 +1344,7 @@
       updateMeshNow,
       focusCamera: focusCamera,
       zoomCamera: function(factor) {
-        camAnim = null;
+        camAnim = null;fitAuto=false;
         const d = camera.position.clone().sub(controls.target);
         const length = Math.max(controls.minDistance, Math.min(controls.maxDistance, d.length()*factor));
         camera.position.copy(controls.target.clone().add(d.setLength(length)));

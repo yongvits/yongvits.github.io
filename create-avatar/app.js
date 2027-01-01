@@ -12,9 +12,9 @@ function syncHistory(){undoBtn.disabled=cursor===0;redoBtn.disabled=cursor>=hist
 function record(){const current=snap();if(history[cursor]&&JSON.stringify(current)===JSON.stringify(history[cursor]))return;history.splice(cursor+1);history.push(current);if(history.length>60)history.shift();cursor=history.length-1;syncHistory()}
 const categoryNames=['Body','Build','Face','Hands','Expression','Pose'];
 function resetCategory(){
- const x=snap(),base=window.GNM_PRESETS?.[active]||new Array(42).fill(0);
+ const x=snap(),base=window.GNM_PRESETS?.[active]||new Array(studio.solver.numIdentity).fill(0);
  // Reset only the active category. Preserve the selected base and all other edits.
- if(activeCategory<=3){const ranges=[[0,16],[16,24],[24,34],[34,42]],range=ranges[activeCategory];for(let j=range[0];j<range[1];j++)x.identity[j]=base[j]||0}
+ if(activeCategory<=3){const ranges=[[0,16],[16,24],[24,34],[34,42]],range=ranges[activeCategory];for(let j=range[0];j<range[1];j++)x.identity[j]=base[j]||0;if(activeCategory===2)for(let j=42;j<x.identity.length;j++)x.identity[j]=base[j]||0}
  else if(activeCategory===4)x.expression.fill(0);
  else{x.pose={};$$('.pose-presets .is-active').forEach(b=>b.classList.remove('is-active'))}
  studio.loadSettings(x);record();status(categoryNames[activeCategory]+' reset');
@@ -43,7 +43,7 @@ function organize(){
   random.addEventListener('click',()=>{record();status('Category randomized')});
   actions.append(undoBtn,redoBtn,random,reset);
   const categoryLabels=['Body','Build','Face','Hands','Expression','Pose'];
-  const descriptions=['Change height and proportions. More detailed controls are below.','Adjust body volume and individual shape modes.','Customize the face using ten GNM shape modes.','Fine-tune hand shape with eight GNM modes.','Adjust eyes, mouth and facial expressions.','Choose a starting pose, then adjust individual joints.'];
+  const descriptions=['Change height and proportions. More detailed controls are below.','Adjust body volume and individual shape modes.','Adjust facial proportions directly, with advanced GNM shape modes below.','Fine-tune hand shape with eight GNM modes.','Adjust eyes, mouth and facial expressions.','Choose a starting pose, then adjust individual joints.'];
   const views=['full','full','head','hand','head','full'];
   const groups=panes.map(p=>$$('.gb4-group',p));
   tabBar.setAttribute('role','tablist');
@@ -65,7 +65,7 @@ function organize(){
   for(let i=1;i<8;i++)renamedRow('id_'+i,'Skeleton mode '+(i+1),'GNM correlated skeletal mode '+(i+1));
   heading(groups[1][0],'Body shape','8 controls');renamedRow('id_16','Body volume','GNM body shape mode 1');
   for(let i=17;i<24;i++)renamedRow('id_'+i,'Build mode '+(i-15),'GNM body shape mode '+(i-15));
-  heading(groups[2][0],'Face shape','10 controls');for(let i=24;i<34;i++)renamedRow('id_'+i,'Face shape '+(i-23),'GNM face identity mode '+(i-23));
+  heading(groups[2][0],'Face design','8 controls');heading(groups[2][1],'GNM face modes','10 controls');const advFace=document.createElement('details');advFace.className='advanced-section';const sumFace=document.createElement('summary');sumFace.textContent='Advanced face modes';advFace.append(sumFace);groups[2][1].before(advFace);advFace.append(groups[2][1]);for(let i=24;i<34;i++)renamedRow('id_'+i,'Face shape '+(i-23),'GNM face identity mode '+(i-23));
   heading(groups[3][0],'Hand shape','8 controls');for(let i=34;i<42;i++)renamedRow('id_'+i,'Hand shape '+(i-33),'GNM bilateral hand identity mode '+(i-33));
   heading(groups[4][0],'Eye expressions','8 controls');heading(groups[4][1],'Mouth & details','8 controls');
   const poseGroup=$$('.gb4-hud-bottom .gb4-hud-group')[1];poseGroup.classList.add('pose-presets');
