@@ -1,0 +1,1 @@
+import {defineConfig} from 'vite';import path from 'node:path';const here=import.meta.dirname;export default defineConfig({root:path.join(here,'studio'),base:'./',publicDir:path.join(here,'studio-public'),build:{outDir:path.join(here,'dist'),emptyOutDir:true},server:{fs:{allow:[here]}}})

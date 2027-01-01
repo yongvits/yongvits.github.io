@@ -1,0 +1,90 @@
+{
+  "name": "humanforge",
+  "version": "0.9.0",
+  "description": "Open-source avatar SDK for React and React Native: realistic MakeHuman-based 3D humans (CC0) and a women-first 2D avatar creator (Forge2D) with hijabs, modest wear and a rules engine.",
+  "license": "MIT",
+  "author": "abdulrehman043",
+  "homepage": "https://github.com/abdulrehman043/humanforge#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abdulrehman043/humanforge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/abdulrehman043/humanforge/issues"
+  },
+  "keywords": [
+    "avatar",
+    "avatar-creator",
+    "3d",
+    "2d",
+    "react",
+    "react-native",
+    "expo",
+    "threejs",
+    "makehuman",
+    "selfie-to-avatar",
+    "blendshapes",
+    "arkit",
+    "mixamo",
+    "glb",
+    "svg",
+    "hijab",
+    "modest-fashion",
+    "metaperson-alternative"
+  ],
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./mood": "./src/mood.ts",
+    "./human": "./src/human/index.ts",
+    "./human/export": "./src/human/export.ts",
+    "./human/selfie": "./src/human/selfie.ts",
+    "./web": "./src/web/index.ts",
+    "./native": "./src/native/index.ts",
+    "./forge2d": "./src/forge2d/index.ts",
+    "./forge2d/ForgeEditor": "./src/forge2d/ForgeEditor.tsx",
+    "./forge2d/ForgeAvatar": "./src/forge2d/ForgeAvatar.tsx",
+    "./forge2d/native": "./src/forge2d/native/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "demo": "vite",
+    "build:human": "tsx tools/build-human.ts",
+    "build:garments": "tsx tools/build-garments.mts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx scripts/human-smoke.mts && tsx scripts/fit-test.mts && tsx scripts/editor-test.mts && tsx scripts/forge2d-test.mts",
+    "build:facemap": "tsx tools/build-facemap.mts",
+    "build:previews": "tsx tools/build-previews.mts",
+    "build:mobile": "tsx tools/build-mobile-textures.mts",
+    "demo:forge2d": "vite --config vite.forge2d.config.ts",
+    "demo:forge2d-native": "vite --config vite.forge2d-native.config.ts",
+    "qa:forge2d": "tsx tools/forge2d/qa.mts",
+    "sheet:forge2d": "tsx tools/forge2d/contact-sheet.mts",
+    "build:thumbs-forge2d": "tsx tools/forge2d/build-thumbs.mts"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.186.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.186.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.6.3",
+    "vite": "^8.3.4"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "fflate": "^0.8.3",
+    "@gltf-transform/extensions": "^4.5.1"
+  }
+}
