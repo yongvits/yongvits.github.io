@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import {centerFingerRig} from './finger-rig';
 import {fixShoulderWeights} from './shoulder-skin';
-import type {MotionData} from './motion-import';
+import {decodePackedMotion,type MotionData} from './motion-import';
+import {importedPoseData} from './action-poses';
+const importedStatic=new Map(importedPoseData.map(p=>[p.id,decodePackedMotion(p.data)]));
+import {mixamoActions} from './mixamo-presets';
+import {ikTargets,emptyIK,cleanIK,solveTwoBone,type IKConfig,type IKTarget} from './ik';
 import type {HumanAvatar} from '../src/human/runtime';
-export const poses=[{id:'a',name:'A-pose'},{id:'t',name:'T-pose'},{id:'relaxed',name:'Relaxed'},{id:'hips',name:'Hands on hips'},{id:'wave',name:'Wave'},{id:'stride',name:'Stride'},{id:'crouch',name:'Crouch'},{id:'reach',name:'Reach up'},{id:'celebrate',name:'Celebrate'},{id:'point',name:'Point'},{id:'salute',name:'Salute'},{id:'lunge',name:'Lunge'},{id:'seat',name:'Seated'},{id:'ready',name:'Ready'},{id:'stretch',name:'Stretch'}] as const;
-export const actions=[{id:'idle',name:'Idle',duration:3},{id:'walk',name:'Walk',duration:1.15},{id:'run',name:'Run',duration:.72},{id:'wave',name:'Wave',duration:2.3},{id:'jump',name:'Jump',duration:1.6}] as const;
+export const poses=[{id:'a',name:'A-pose'},{id:'t',name:'T-pose'},{id:'relaxed',name:'Relaxed'},{id:'hips',name:'Hands on hips'},...importedPoseData.map(({id,name})=>({id,name}))] as const;
+export const actions=mixamoActions;
 export const handPoses=[{id:'follow',name:'Follow motion'},{id:'open',name:'Open palm'},{id:'relaxed',name:'Relaxed'},{id:'fist',name:'Fist'},{id:'point',name:'Point'},{id:'peace',name:'Peace'},{id:'thumbs',name:'Thumbs up'},{id:'rock',name:'Rock'}] as const;
 export type HandPose=typeof handPoses[number]['id'];
 const cleanHand=(v:unknown):HandPose=>handPoses.some(h=>h.id===v)?v as HandPose:'follow';
-export type PoseState={mode:'pose'|'action',preset:string,action:string,speed:number,phase:number,leftHand:HandPose,rightHand:HandPose};
-export const DEFAULT_POSE:PoseState={mode:'pose',preset:'a',action:'idle',speed:1,phase:0,leftHand:'follow',rightHand:'follow'};
-export function cleanPose(p?:Partial<PoseState>):PoseState{return{mode:p?.mode==='action'?'action':'pose',preset:poses.some(x=>x.id===p?.preset)?p!.preset!:'a',action:actions.some(x=>x.id===p?.action)?p!.action!:'idle',speed:Math.max(.25,Math.min(2,Number.isFinite(p?.speed)?p!.speed!:1)),phase:Math.max(0,Math.min(1,Number.isFinite(p?.phase)?p!.phase!:0)),leftHand:cleanHand(p?.leftHand),rightHand:cleanHand(p?.rightHand)}}
+export type PoseState={mode:'pose'|'action'|'ik',ik?:IKConfig,motionIK?:Record<string,IKConfig>,preset:string,action:string,speed:number,phase:number,leftHand:HandPose,rightHand:HandPose};
+export const DEFAULT_POSE:PoseState={mode:'pose',preset:'a',action:'mixamo-walking',speed:1,phase:0,leftHand:'follow',rightHand:'follow'};
+export function cleanPose(p?:Partial<PoseState>):PoseState{return{mode:p?.mode==='action'?'action':p?.mode==='ik'?'ik':'pose',ik:cleanIK(p?.ik),motionIK:Object.fromEntries(actions.filter(a=>p?.motionIK?.[a.id]).map(a=>[a.id,cleanIK(p!.motionIK![a.id])])),preset:poses.some(x=>x.id===p?.preset)?p!.preset!:'a',action:actions.some(x=>x.id===p?.action)?p!.action!:'mixamo-walking',speed:Math.max(.25,Math.min(2,Number.isFinite(p?.speed)?p!.speed!:1)),phase:Math.max(0,Math.min(1,Number.isFinite(p?.phase)?p!.phase!:0)),leftHand:cleanHand(p?.leftHand),rightHand:cleanHand(p?.rightHand)}}
 type BoneState={position:THREE.Vector3,quaternion:THREE.Quaternion,scale:THREE.Vector3};
 const vec=(x:number,y:number,z:number)=>new THREE.Vector3(x,y,z);
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
@@ -86,58 +90,60 @@ export class PoseRig{
   }
   const h=this.restPos.get('Hips')!.y-this.floor;this.ground(mix(a.lift,b.lift,w)*h);
  }
+ ikScale(){return Math.max(.2,(this.restPos.get('Head')?.y??1.6)-this.floor)}
+ ikPosition(target:IKTarget){return this.pos(target)}
+ ikChain(target:IKTarget){const side=target.startsWith('Left')?'Left':'Right',arm=target.endsWith('Hand');return {root:this.pos(side+(arm?'Arm':'UpLeg')),joint:this.pos(side+(arm?'ForeArm':'Leg')),end:this.pos(target)}}
+ private applyIK(cfg:IKConfig|undefined){
+  if(!cfg)return;const scale=this.ikScale(),offset=(key:IKTarget)=>new THREE.Vector3(...(cfg.offsets[key]??[0,0,0])).multiplyScalar(scale);
+  const rootShift=offset('Hips'),rootChanged=rootShift.lengthSq()>1e-12;
+  const chains=ikTargets.filter(k=>k!=='Hips').map(key=>{const side=key.startsWith('Left')?'Left':'Right',arm=key.endsWith('Hand'),a=side+(arm?'Arm':'UpLeg'),b=side+(arm?'ForeArm':'Leg'),c=key;return{key,arm,a,b,c,baseA:this.pos(a),baseB:this.pos(b),baseC:this.pos(c),q:this.bone(c).getWorldQuaternion(new THREE.Quaternion())}});
+  if(rootChanged){const hips=this.bone('Hips');hips.position.add(rootShift.clone().applyQuaternion(hips.parent!.getWorldQuaternion(new THREE.Quaternion()).invert()));this.av.group.updateMatrixWorld(true)}
+  for(const chain of chains){const {key,arm,a,b,c,baseA,baseB,baseC,q}=chain,delta=offset(key),swivel=cfg.swivel[key]??0;if(!rootChanged&&delta.lengthSq()<1e-12&&!swivel)continue;
+    const start=this.pos(a),middle=baseB.clone().add(rootShift),end=baseC.clone().add(rootShift),target=baseC.clone().add(delta);
+    // Maintain the foot sole above the rest floor while moving the ankle.
+    if(!arm){const toe=this.pos(key.replace('Foot','ToeBase'));const toeOffset=toe.y-end.y;target.y=Math.max(target.y,this.floor-Math.min(toeOffset,0))}
+    const solved=solveTwoBone(start,middle,end,target,vec(0,0,1),swivel,arm?150:145);
+    this.aim(a,b,solved.joint.clone().sub(start));this.aim(b,c,solved.end.clone().sub(this.pos(b)));this.orient(c,q);
+  }
+  this.av.group.updateMatrixWorld(true)
+ }
  private handPose(side:'Left'|'Right',pose:HandPose){
-  if(!pose||pose==='follow')return;const hand=this.bone(side+'Hand'),sign=side==='Left'?1:-1;
-  // The flexion axis comes from this avatar's actual hand landmarks, not assumed local XYZ.
-  const r=(n:string)=>this.restPos.get(side+n)!,forward=r('HandMiddle1').clone().sub(r('Hand')).normalize(),across=r('HandPinky1').clone().sub(r('HandIndex1')).normalize();
-  const palm=forward.clone().cross(across).normalize().multiplyScalar(-sign),flex=forward.clone().cross(palm).normalize();
-  const delta=hand.getWorldQuaternion(new THREE.Quaternion()).multiply(this.restWorld.get(side+'Hand')!.clone().invert());palm.applyQuaternion(delta);flex.applyQuaternion(delta);
-  for(const digit of ['Index','Middle','Ring','Pinky','Thumb'])for(let j=1;j<=3;j++){const n=side+'Hand'+digit+j,b=this.bone(n),r=this.rest[this.av.bones.indexOf(b)];b.quaternion.copy(r.quaternion);b.updateWorldMatrix(false,true);}
-  for(const digit of ['Index','Middle','Ring','Pinky','Thumb']){
-   const extended=pose==='open'||pose==='point'&&digit==='Index'||pose==='peace'&&['Index','Middle'].includes(digit)||pose==='rock'&&['Index','Pinky'].includes(digit)||pose==='thumbs'&&digit==='Thumb';
-   const degrees=extended?[0,0,0]:pose==='relaxed'?[10,16,8]:digit==='Thumb'?[17,26,18]:[44,59,32];
-   const direction=r('Hand'+digit+2).clone().sub(r('Hand'+digit+1)).normalize().applyQuaternion(delta),digitAxis=direction.clone().cross(palm).normalize();
-   for(let j=1;j<=3;j++){const n=side+'Hand'+digit+j,b=this.bone(n);let axis=digitAxis.clone();if(digit==='Thumb'){const along=r('HandThumb2').clone().sub(r('HandThumb1')).normalize().applyQuaternion(delta);axis=along.cross(palm).normalize();if(j===1){const toward=this.pos(side+'HandMiddle1').sub(this.pos(n)).normalize(),current=this.pos(side+'HandThumb2').sub(this.pos(n)).normalize();axis=current.cross(toward).normalize();}}
-    if(axis.lengthSq()>.01&&degrees[j-1])this.orient(n,new THREE.Quaternion().setFromAxisAngle(axis,degrees[j-1]*deg).multiply(b.getWorldQuaternion(new THREE.Quaternion())));
-    if(j===1&&pose==='peace'&&['Index','Middle'].includes(digit)){const angle=(digit==='Index'?-sign:sign)*8;this.orient(n,new THREE.Quaternion().setFromAxisAngle(palm,angle*deg).multiply(b.getWorldQuaternion(new THREE.Quaternion())))}
-   }
+  if(!pose||pose==='follow')return;const hand=this.bone(side+'Hand'),sign=side==='Left'?1:-1,r=(n:string)=>this.restPos.get(side+n)!;
+  const forward=r('HandMiddle1').clone().sub(r('Hand')).normalize(),across=r('HandPinky1').clone().sub(r('HandIndex1'));across.addScaledVector(forward,-across.dot(forward)).normalize();
+  const palm=forward.clone().cross(across).normalize().multiplyScalar(-sign);
+  const delta=hand.getWorldQuaternion(new THREE.Quaternion()).multiply(this.restWorld.get(side+'Hand')!.clone().invert());palm.applyQuaternion(delta);forward.applyQuaternion(delta);across.applyQuaternion(delta);
+  for(const digit of ['Index','Middle','Ring','Pinky','Thumb'])for(let j=1;j<=3;j++){const n=side+'Hand'+digit+j,b=this.bone(n),rest=this.rest[this.av.bones.indexOf(b)];b.quaternion.copy(rest.quaternion);b.updateWorldMatrix(false,true);}
+  for(const digit of ['Index','Middle','Ring','Pinky']){
+   const extended=pose==='open'||pose==='point'&&digit==='Index'||pose==='peace'&&['Index','Middle'].includes(digit)||pose==='rock'&&['Index','Pinky'].includes(digit);
+   const degrees=extended?[0,0,0]:pose==='relaxed'?[13,23,11]:digit==='Pinky'?[65,88,44]:digit==='Ring'?[68,90,47]:[68,90,47];
+   const root=side+'Hand'+digit+'1',first=this.pos(side+'Hand'+digit+'2').sub(this.pos(root)).normalize();
+   if(!extended&&pose!=='relaxed'){const aligned=first.clone().addScaledVector(across,-first.dot(across)*.88).normalize();this.aim(root,side+'Hand'+digit+'2',aligned);}
+   const hinge=(extended||pose==='relaxed'?first:forward).clone().cross(palm).normalize();
+   for(let j=1;j<=3;j++){const n=side+'Hand'+digit+j,b=this.bone(n);if(degrees[j-1])this.orient(n,new THREE.Quaternion().setFromAxisAngle(hinge,degrees[j-1]*deg).multiply(b.getWorldQuaternion(new THREE.Quaternion())));}
+   if(pose==='peace'&&['Index','Middle'].includes(digit)){const b=this.bone(root),angle=(digit==='Index'?-sign:sign)*8;this.orient(root,new THREE.Quaternion().setFromAxisAngle(palm,angle*deg).multiply(b.getWorldQuaternion(new THREE.Quaternion())))}
+  }
+  // Opposition at the CMC joint. A closed thumb wraps across the fingers
+  // rather than projecting straight out; preserve open/thumbs-up silhouettes.
+  if(pose!=='open'&&pose!=='thumbs'){
+   const dir=(a:number,b:number,c:number)=>forward.clone().multiplyScalar(a).addScaledVector(across,b).addScaledVector(palm,c).normalize();
+   const relaxed=pose==='relaxed';
+   this.aim(side+'HandThumb1',side+'HandThumb2',relaxed?dir(.65,-.62,.40):dir(.63,-.25,.74));
+   this.aim(side+'HandThumb2',side+'HandThumb3',relaxed?dir(.72,-.25,.32):dir(.50,.64,.58));
+   this.aim(side+'HandThumb3',side+'HandThumb4',relaxed?dir(.75,-.08,.27):dir(.12,.95,-.32));
   }
  }
  private hands(p:PoseState){this.handPose('Left',p.leftHand);this.handPose('Right',p.rightHand)}
- apply(p:PoseState){this.state={...p};this.reset();if(!this.rest.length)return;if(p.mode==='pose'&&p.preset==='a'){this.hands(p);this.av.group.userData.poseActive=p.leftHand!=='follow'||p.rightHand!=='follow';return}const t=p.phase*Math.PI*2,s=Math.sin(t),c=Math.cos(t);const imported=p.mode==='action'&&this.motions.get(p.action);if(imported){this.imported(imported,p.phase);this.hands(p);this.av.group.userData.poseActive=true;return}
+ apply(p:PoseState){this.state={...p};if(p.mode==='ik'){this.apply({...p,mode:'pose'});this.state={...p};this.applyIK(p.ik);this.hands(p);this.av.group.userData.poseActive=true;return}this.reset();if(!this.rest.length)return;if(p.mode==='pose'&&p.preset==='a'){this.hands(p);this.av.group.userData.poseActive=p.leftHand!=='follow'||p.rightHand!=='follow';return}const t=p.phase*Math.PI*2,s=Math.sin(t),c=Math.cos(t);const imported=p.mode==='action'&&this.motions.get(p.action);if(imported){this.imported(imported,p.phase);this.applyIK(p.motionIK?.[p.action]);this.hands(p);this.av.group.userData.poseActive=true;return}
   if(p.mode==='pose'){
+   const supplied=importedStatic.get(p.preset);if(supplied){this.imported(supplied,0);this.hands(p);this.av.group.userData.poseActive=true;return}
    switch(p.preset){
     case 't':this.arm('Left',vec(1,0,0),vec(1,0,0));this.arm('Right',vec(-1,0,0),vec(-1,0,0));this.leg('Left',0,0,.04);this.leg('Right',0,0,.04);break;
     case 'relaxed':this.relaxed();this.rotate('Head',0,6,-3);break;
     case 'hips':this.relaxed();this.arm('Left',vec(.75,-.66,.08),vec(-.70,-.70,.14));this.arm('Right',vec(-.75,-.66,.08),vec(.70,-.70,.14));this.aim('LeftHand','LeftHandMiddle1',vec(.02,-.90,.25));this.aim('RightHand','RightHandMiddle1',vec(-.02,-.90,.25));this.rotate('Spine2',0,-5,3);break;
-    case 'wave':this.relaxed();this.arm('Right',vec(-.65,.68,.10),vec(.10,.94,.20));this.rotate('Head',0,-8,-4);break;
-    case 'stride':this.relaxed(28);this.leg('Left',32,18,.04);this.leg('Right',-25,36,.04);this.rotate('Spine2',6,-8,0);break;
-    case 'reach':this.relaxed();this.arm('Left',vec(.25,.96,.12),vec(.12,.98,.08));this.rotate('Spine2',0,2,-4);this.rotate('Head',-8,6,-4);break;
-    case 'celebrate':this.relaxed();this.arm('Left',vec(.55,.78,.15),vec(.15,.88,.20));this.arm('Right',vec(-.55,.78,.15),vec(-.15,.88,.20));this.leg('Left',-5,10,.14);this.leg('Right',12,13,.14);this.rotate('Spine2',-5,0,0);break;
-    case 'point':this.relaxed();this.arm('Right',vec(-.16,.06,.98),vec(-.06,.04,.99));this.aim('RightHand','RightHandMiddle1',vec(-.05,.04,.99));this.rotate('Head',0,-6,0);break;
-    case 'salute':this.relaxed();this.arm('Right',vec(-.87,.48,.12),vec(.80,.55,.10));this.aim('RightHand','RightHandMiddle1',vec(.91,.20,.08));break;
-    case 'lunge':this.relaxed();this.leg('Left',55,65,.10);this.leg('Right',-38,24,.10);this.arm('Left',vec(.17,-.60,.78),vec(.12,.15,.95));this.arm('Right',vec(-.18,-.83,-.51),vec(-.1,-.93,-.17));this.rotate('Spine',9,-8,0);break;
-    case 'seat':this.relaxed();this.leg('Left',86,88,.13);this.leg('Right',86,88,.13);this.arm('Left',vec(.18,-.92,.31),vec(.06,-.20,.98));this.arm('Right',vec(-.18,-.92,.31),vec(-.06,-.20,.98));break;
-    case 'ready':this.relaxed();this.leg('Left',33,58,.16);this.leg('Right',33,58,.16);this.arm('Left',vec(.28,-.82,.48),vec(.10,.40,.91));this.arm('Right',vec(-.28,-.82,.48),vec(-.10,.40,.91));this.rotate('Spine',12,0,0);break;
-    case 'stretch':this.relaxed();this.arm('Left',vec(.25,.90,.18),vec(.02,.95,.16));this.arm('Right',vec(-.25,.90,.18),vec(-.02,.95,.16));this.rotate('Spine2',-4,0,5);break;
-    case 'crouch':this.relaxed();this.rotate('Spine',18,0,0);this.leg('Left',63,105,.13);this.leg('Right',63,105,.13);this.arm('Left',vec(.12,-.50,.86),vec(.15,-.1,.9));this.arm('Right',vec(-.12,-.5,.86),vec(-.15,-.1,.9));break;
    }
    this.ground();
-  }else{
-   switch(p.action){
-    case 'idle':this.relaxed(1.8*s,7+2*s);this.rotate('Spine2',1.1*s,1.1*c,.9*s);this.rotate('Head',1.2*c,2*s,.8*c);this.ground();break;
-    case 'walk':case 'run':this.gait(p.action==='run',p.phase);break;
-    case 'wave':this.relaxed(0);this.arm('Right',vec(-.70,.62,.16),vec(.28*s,.96,.20));this.aim('RightHand','RightHandMiddle1',vec(.40*s,.91,.18));this.rotate('Head',0,-5,-3+1.5*s);this.rotate('Spine2',0,-3,1.8*c);this.ground();break;
-    case 'jump':{const u=p.phase;
-      // Anticipation -> extension -> airborne tuck -> cushioned landing -> recovery.
-      const keys=[[0,0,0,0],[.18,52,92,0],[.31,4,10,0],[.5,26,46,.25],[.68,9,20,.16],[.77,7,16,0],[.85,43,78,0],[1,0,0,0]];
-      let k=0;while(k<keys.length-2&&u>keys[k+1][0])k++;const a=keys[k],b=keys[k+1],w=ease((u-a[0])/(b[0]-a[0]));const thigh=mix(a[1],b[1],w),knee=mix(a[2],b[2],w),lift=mix(a[3],b[3],w);
-      const prep=Math.min(1,knee/92),air=ease(lift/.25);
-      const armKeys=[[0,8],[.18,-24],[.31,74],[.5,102],[.68,60],[.77,12],[.85,-12],[1,8]];const armAngle=mix(armKeys[k][1],armKeys[k+1][1],w)*deg;
-      this.relaxed();this.rotate('Spine',14*prep-5*air,0,0);for(const side of ['Left','Right'] as const){const sign=side==='Left'?1:-1;this.leg(side,thigh,knee,.08);this.arm(side,vec(sign*.25,-Math.cos(armAngle),Math.sin(armAngle)),vec(sign*.15,-Math.cos(armAngle+.14),Math.sin(armAngle+.14)))}this.ground(lift);break}
-
-   }
   }
+
   this.hands(p);this.av.group.userData.poseActive=true;
  }
  current(){return this.av.bones.map(b=>({position:b.position.clone(),quaternion:b.quaternion.clone(),scale:b.scale.clone()}))}

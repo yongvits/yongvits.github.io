@@ -16,3 +16,13 @@
 .actions{flex-wrap:wrap;justify-content:flex-end}.actions button{flex:none}
 
 .bust-settings{border:1px solid #9bb5a4;border-radius:12px;padding:8px 10px;margin:5px 0 12px;background:rgba(112,160,125,.075)}.bust-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.bust-heading .group-title{margin:2px;font-size:12px;letter-spacing:.08em;color:inherit}.bust-heading button{font-size:12px;min-height:30px;padding:5px 8px}.bust-settings .identity-note{margin:5px 0;color:inherit;opacity:.8}.bust-settings .slider:last-child{border-bottom:0}.bust-range{display:flex;justify-content:space-between;font-size:11px;opacity:.75;margin:0 2px 2px}
+
+.face-camera{width:100%;max-height:192px;aspect-ratio:4/3;object-fit:cover;background:#20252c;transform:scaleX(-1);border-radius:12px}.vowel-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.vowel-grid button{min-height:44px;font-weight:700}
+
+#rig-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+
+#ik-handles{position:absolute;inset:0;z-index:3;pointer-events:none}#ik-handles[hidden]{display:none}.ik-handle{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;min-width:54px;height:38px;border:2px solid white;border-radius:21px;background:#2764ae;color:white;font-size:11px;font-weight:750;box-shadow:0 2px 6px #0005;padding:5px 8px;user-select:none;-webkit-user-select:none}.ik-handle.selected{background:#bb7c1a;border-color:#fff5bd}.ik-handle[hidden]{display:none}#ik-target{width:100%;padding:8px;border:1px solid #bbc7bc;border-radius:8px;background:white;color:#25382e;font:inherit}
+
+.gaze-pad{position:relative;height:145px;margin:8px 10px;border:1px solid #9baaac;border-radius:12px;touch-action:none;cursor:crosshair;background-color:#e7eeea;background-image:linear-gradient(to right,transparent 49.7%,#a9bab1 50%,transparent 50.3%),linear-gradient(to bottom,transparent 49.7%,#a9bab1 50%,transparent 50.3%);overflow:visible}.gaze-point{position:absolute;width:20px;height:20px;border:3px solid white;background:#225e46;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #225e46,0 2px 4px #0004}
+
+.ik-handle.ik-pole{min-width:46px;height:28px;border:1.5px solid #bd7e26;background:#fff2d8;color:#7d4e0b;font-size:10px;padding:2px 6px;z-index:1}.ik-handle.ik-pole.selected{background:#f5c779;color:#573606;border-color:#fff5bd}

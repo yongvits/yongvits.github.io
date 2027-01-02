@@ -3,14 +3,15 @@ import type {HumanAvatar} from '../src/human/runtime';
 import {applyClay} from './clay';
 import {correctedEyelids} from './eyelids';
 import {PBRSettings,DEFAULT_PBR,cleanPBR,applyPBR} from './pbr';
-export type Appearance={mode:'clay'|'skin',tone:string|null,resolution:'standard'|'high',pbr:PBRSettings};
-export const DEFAULT_APPEARANCE:Appearance={mode:'clay',tone:null,resolution:'high',pbr:{...DEFAULT_PBR}};
+import {applyIrisDetail,DEFAULT_IRIS,cleanIris,type IrisSettings} from './iris-detail';
+export type Appearance={mode:'clay'|'skin',tone:string|null,resolution:'standard'|'high',pbr:PBRSettings,iris?:IrisSettings};
+export const DEFAULT_APPEARANCE:Appearance={mode:'skin',tone:null,resolution:'high',pbr:{...DEFAULT_PBR},iris:{...DEFAULT_IRIS}};
 export const tones=[
  {name:'Porcelain',hex:'#efcbb4'},{name:'Fair',hex:'#e5b797'},{name:'Warm beige',hex:'#d2a07f'},{name:'Olive',hex:'#b58865'},
  {name:'Golden tan',hex:'#a76e4c'},{name:'Brown',hex:'#825136'},{name:'Deep brown',hex:'#5b3729'},{name:'Rich deep',hex:'#3d281f'}
 ];
 export function cleanAppearance(a?:Partial<Appearance>):Appearance{
- return {mode:a?.mode==='skin'?'skin':'clay',tone:typeof a?.tone==='string'&&/^#[0-9a-f]{6}$/i.test(a.tone)?a.tone.toLowerCase():null,resolution:a?.resolution==='standard'?'standard':'high',pbr:cleanPBR(a?.pbr)};
+ return {mode:a?.mode==='clay'?'clay':'skin',tone:typeof a?.tone==='string'&&/^#[0-9a-f]{6}$/i.test(a.tone)?a.tone.toLowerCase():null,resolution:a?.resolution==='standard'?'standard':'high',pbr:cleanPBR(a?.pbr),iris:cleanIris(a?.iris)};
 }
 const tintCache=new Map<string,THREE.CanvasTexture>();
 function tintedTexture(source:THREE.Texture,hex:string):THREE.CanvasTexture{
@@ -33,6 +34,7 @@ export async function applyAppearance(av:HumanAvatar,a:Appearance){
  const mat=body.material as THREE.MeshStandardMaterial,source=mat.map;
  av.group.userData.unlitSkin=a.mode==='skin'&&!a.pbr.enabled;
  applyClay(av);
+ applyIrisDetail(av,cleanIris(a.iris));
  if(a.mode==='skin'&&source){
   let map=correctedEyelids(source);
   if(a.tone)map=tintedTexture(map,a.tone);
@@ -41,9 +43,10 @@ export async function applyAppearance(av:HumanAvatar,a:Appearance){
   await applyPBR(mat,a.pbr);
  }
 }
-export function makeSkinAtlas(texture:THREE.Texture){
- const image=texture.image as HTMLImageElement|HTMLCanvasElement;
- const c=document.createElement('canvas');c.width=2048;c.height=2048;
- const ctx=c.getContext('2d')!;ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(image,0,0,2048,1984);
+export function makeSkinAtlas(texture:THREE.Texture|null,eye?:THREE.Texture|null){
+ const c=document.createElement('canvas');c.width=2048;c.height=3072;
+ const ctx=c.getContext('2d')!;ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+ if(texture)ctx.drawImage(texture.image,0,0,2048,2048);
+ if(eye)ctx.drawImage(eye.image,0,2048,1024,1024);
  const atlas=new THREE.CanvasTexture(c);atlas.flipY=false;atlas.colorSpace=THREE.SRGBColorSpace;atlas.needsUpdate=true;return atlas;
 }

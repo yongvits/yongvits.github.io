@@ -39,7 +39,9 @@ export function refineGeometry(src:THREE.BufferGeometry,existing?:THREE.BufferGe
  const t=topology(src),g=existing??new THREE.BufferGeometry();
  const update=(key:string,a:THREE.BufferAttribute)=>{const before=g.getAttribute(key);if(before&&before.count===a.count&&before.itemSize===a.itemSize){before.array.set(a.array);before.needsUpdate=true}else g.setAttribute(key,a)};
  update('position',positions(src,t));update('normal',attribute(src.getAttribute('normal') as THREE.BufferAttribute,t,true));
+ if(src.getAttribute('uv'))update('uv',attribute(src.getAttribute('uv') as THREE.BufferAttribute,t));
  if(src.getAttribute('color'))update('color',attribute(src.getAttribute('color') as THREE.BufferAttribute,t));
+ if(existing){const sw=skin(src,t);if(sw){update('skinIndex',sw[0]);update('skinWeight',sw[1]);}}
  if(!existing){g.setIndex(new THREE.BufferAttribute(t.index,1));if(src.getAttribute('uv'))g.setAttribute('uv',attribute(src.getAttribute('uv') as THREE.BufferAttribute,t));const sw=skin(src,t);if(sw){g.setAttribute('skinIndex',sw[0]);g.setAttribute('skinWeight',sw[1]);}
   g.morphTargetsRelative=src.morphTargetsRelative;
   // Eyes have no blend shapes. An empty array is NOT equivalent to no
@@ -54,6 +56,7 @@ export function refineGeometry(src:THREE.BufferGeometry,existing?:THREE.BufferGe
 export class RefinedPreview{
  private cache=new Map<THREE.SkinnedMesh,{source:THREE.BufferGeometry,high:THREE.BufferGeometry}>();
  refresh(root:THREE.Object3D){const active=new Set<THREE.SkinnedMesh>();root.traverse(o=>{const m=o as THREE.SkinnedMesh;if(!m.isMesh||!m.visible||m.name.startsWith('hair-'))return;active.add(m);let c=this.cache.get(m);if(c&&c.source!==m.geometry){c.high.dispose();c=undefined}const high=refineGeometry(m.geometry,c?.high);this.cache.set(m,{source:m.geometry,high})});for(const [m,x] of this.cache)if(!active.has(m)){x.high.dispose();this.cache.delete(m)}}
+ refreshEyeUV(){for(const [m,c] of this.cache){if(!m.name.startsWith('eyes-'))continue;const a=attribute(c.source.getAttribute('uv') as THREE.BufferAttribute,topology(c.source)),b=c.high.getAttribute('uv');if(b&&b.count===a.count){b.array.set(a.array);b.needsUpdate=true}else c.high.setAttribute('uv',a)}}
  dispose(){for(const x of this.cache.values())x.high.dispose();this.cache.clear()}
  render<T>(fn:()=>T):T{for(const [m,c] of this.cache)m.geometry=c.high;try{return fn()}finally{for(const [m,c] of this.cache)m.geometry=c.source}}
 }

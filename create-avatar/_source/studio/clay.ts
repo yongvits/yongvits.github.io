@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type {HumanAvatar} from '../src/human/runtime';
+import {EYE_SWATCH} from '../src/human/catalog';
 import {DEFAULT_LIGHTING,LightingSettings,lightDirection} from './lighting';
 const baseColors={body:new THREE.Color('#b7bdc0'),eye:new THREE.Color('#e2e5e1'),teeth:new THREE.Color('#e9e5dc'),tongue:new THREE.Color('#9a7b78')};
 const texturePixels=new WeakMap<THREE.Texture,{w:number,h:number,p:Uint8ClampedArray,flip:boolean}>();
@@ -18,17 +19,17 @@ function sampleMap(tex:THREE.Texture|null,uv:THREE.BufferAttribute,n:number,raw=
 }
 // Vertex-color the MakeHuman eye geometry directly. This keeps a clean
 // sclera/iris/pupil in the single-material clay export without a texture atlas.
-function eyeVertexColors(g:THREE.BufferGeometry){
+function eyeVertexColors(g:THREE.BufferGeometry,hex='#5b4230'){
  const p=g.getAttribute('position'),n=p.count,d=new Float32Array(n*3);
  const box=([-1,1]).map(sign=>{const lo=new THREE.Vector3(Infinity,Infinity,Infinity),hi=new THREE.Vector3(-Infinity,-Infinity,-Infinity);for(let i=0;i<n;i++)if(p.getX(i)*sign>0){const q=new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i));lo.min(q);hi.max(q)}return {center:lo.clone().add(hi).multiplyScalar(.5),radius:hi.clone().sub(lo).multiplyScalar(.5)}});
- const white=new THREE.Color('#eeeae4'),iris=new THREE.Color('#5b4230'),rim=new THREE.Color('#2f2b27'),pupil=new THREE.Color('#101517');
- for(let i=0;i<n;i++){const a=box[p.getX(i)>0?1:0],dx=(p.getX(i)-a.center.x)/Math.max(1e-6,a.radius.x),dy=(p.getY(i)-a.center.y)/Math.max(1e-6,a.radius.y),r=Math.hypot(dx,dy);let c=white.clone();if(p.getZ(i)>a.center.z){if(r<.22)c=pupil;else if(r<.44)c=iris;else if(r<.51)c=rim;else if(r<.57)c=rim.clone().lerp(white,(r-.51)/.06);}d.set([c.r,c.g,c.b],i*3)}
+ const white=new THREE.Color('#eeeae4'),iris=new THREE.Color(hex),rim=iris.clone().multiplyScalar(.43),pupil=new THREE.Color('#101517');
+ for(let i=0;i<n;i++){const a=box[p.getX(i)>0?1:0],dx=(p.getX(i)-a.center.x)/Math.max(1e-6,a.radius.x),dy=(p.getY(i)-a.center.y)/Math.max(1e-6,a.radius.y),r=Math.hypot(dx,dy);let c=white.clone();if(p.getZ(i)>a.center.z){if(r<.20)c=pupil;else if(r<.25)c=pupil.clone().lerp(iris,(r-.20)/.05);else if(r<.45){const phase=Math.atan2(dy,dx),fiber=.90+.12*Math.sin(phase*19)+.06*Math.cos(phase*37);c=iris.clone().multiplyScalar(fiber*(1.15-.35*(r-.25)/.20));}else if(r<.51)c=iris.clone().lerp(rim,(r-.45)/.06);else if(r<.57)c=rim.clone().lerp(white,(r-.51)/.06);}d.set([c.r,c.g,c.b],i*3)}
  return d;
 }
 export function applyClay(av:HumanAvatar,_offlineEye?: (uv:THREE.BufferAttribute,n:number)=>Float32Array) {
  av.group.traverse(obj=>{const mesh=obj as THREE.SkinnedMesh;if(!mesh.isMesh||!mesh.visible||mesh.name.startsWith('hair-'))return;const g=mesh.geometry,n=g.getAttribute('position').count,mat=mesh.material as THREE.MeshStandardMaterial;
  const isEye=mesh.name.startsWith('eyes-');let d:Float32Array;
- if(isEye)d=eyeVertexColors(g);
+ if(isEye)d=eyeVertexColors(g,EYE_SWATCH[av.getConfig().eyes]);
  else {let c=mesh.name.startsWith('teeth-')?baseColors.teeth:mesh.name.startsWith('tongue-')?baseColors.tongue:baseColors.body;d=new Float32Array(n*3);for(let i=0;i<n;i++)d.set([c.r,c.g,c.b],i*3)}
  g.setAttribute('color',new THREE.BufferAttribute(d,3));mat.map=null;mat.normalMap=null;mat.roughnessMap=null;mat.metalnessMap=null;mat.envMapIntensity=0;mat.color.set('#ffffff');mat.vertexColors=true;mat.roughness=isEye?.32:.65;mat.metalness=0;mat.transparent=false;mat.depthWrite=true;mat.needsUpdate=true;
  });
@@ -59,7 +60,7 @@ export class ClaySoftware{
  const sk=o as THREE.SkinnedMesh,pose=!!(scene.children.some(c=>c.userData.poseActive)&&sk.isSkinnedMesh&&geo.getAttribute('skinIndex')&&geo.getAttribute('skinWeight'));if(pose)sk.skeleton.update();const skinJ=pose?geo.getAttribute('skinIndex').array:null,skinW=pose?geo.getAttribute('skinWeight').array:null,bm=pose?sk.skeleton.boneMatrices:null;
  const m=new THREE.Matrix4().multiplyMatrices(pmat,o.matrixWorld).elements,sx=new Float32Array(n),sy=new Float32Array(n),sz=new Float32Array(n),sh=new Float32Array(n),spec=new Float32Array(n),morph=geo.morphAttributes.position||[],inf=o.morphTargetInfluences||[];
  const mat=o.material as THREE.MeshStandardMaterial,unlit=(mat as any).isMeshBasicMaterial===true,hasPBR=!!mat.roughnessMap,rough=Math.max(.15,mat.roughness||.65),metal=mat.metalness||0;
- const uv=geo.getAttribute('uv') as THREE.BufferAttribute,hair=o.name.startsWith('hair-'),hairPixels=hair?pixelMap(mat.map):null,normalPixels=hasPBR&&mat.normalScale.x>0?sampleMap(mat.normalMap,uv,n,true):null,TB=normalPixels?tangents(geo):null;
+ const uv=geo.getAttribute('uv') as THREE.BufferAttribute,hair=o.name.startsWith('hair-'),hairPixels=hair||o.userData.irisTexture?pixelMap(mat.map):null,normalPixels=hasPBR&&mat.normalScale.x>0?sampleMap(mat.normalMap,uv,n,true):null,TB=normalPixels?tangents(geo):null;
  for(let i=0;i<n;i++){let a=i*3,x=pos[a],y=pos[a+1],z=pos[a+2];for(let j=0;j<inf.length;j++)if(inf[j]&&morph[j]){let d=morph[j].array;x+=d[a]*inf[j];y+=d[a+1]*inf[j];z+=d[a+2]*inf[j]}
  let nx=nor?nor[a]:0,ny=nor?nor[a+1]:1,nz=nor?nor[a+2]:0;
  if(bm&&skinJ&&skinW){let px=0,py=0,pz=0,nnx=0,nny=0,nnz=0;for(let k=0;k<4;k++){const w=skinW[i*4+k];if(w<=0)continue;const b=skinJ[i*4+k]*16;px+=(bm[b]*x+bm[b+4]*y+bm[b+8]*z+bm[b+12])*w;py+=(bm[b+1]*x+bm[b+5]*y+bm[b+9]*z+bm[b+13])*w;pz+=(bm[b+2]*x+bm[b+6]*y+bm[b+10]*z+bm[b+14])*w;nnx+=(bm[b]*nx+bm[b+4]*ny+bm[b+8]*nz)*w;nny+=(bm[b+1]*nx+bm[b+5]*ny+bm[b+9]*nz)*w;nnz+=(bm[b+2]*nx+bm[b+6]*ny+bm[b+10]*nz)*w}x=px;y=py;z=pz;const l=Math.hypot(nnx,nny,nnz)||1;nx=nnx/l;ny=nny/l;nz=nnz/l;}
@@ -87,11 +88,16 @@ export class ClaySoftware{
  this.context.putImageData(this.frame,0,0)
  }
 }
-export function cameraBounds(av:HumanAvatar,view:'body'|'face'|'side'|'hands',aspect:number){
+export function cameraBounds(av:HumanAvatar,view:'body'|'face'|'side'|'hands'|'eyes',aspect:number){
  const b=av.group.children.find(x=>x.name==='body') as THREE.SkinnedMesh;const pos=b.geometry.getAttribute('position'),used=new Set<number>(b.geometry.index!.array as ArrayLike<number>);
  let lo=new THREE.Vector3(Infinity,Infinity,Infinity),hi=new THREE.Vector3(-Infinity,-Infinity,-Infinity);
  for(const i of used){const p=new THREE.Vector3(pos.getX(i),pos.getY(i),pos.getZ(i));lo.min(p);hi.max(p)}
  const all={min:lo.clone(),max:hi.clone()},h=all.max.y-all.min.y;
+ if(view==='eyes'){
+  const eye=av.group.children.find(x=>x.name.startsWith('eyes-')) as THREE.Mesh|undefined;
+  if(eye){const p=eye.geometry.getAttribute('position');const box=new THREE.Box3().setFromBufferAttribute(p as THREE.BufferAttribute);const center=box.getCenter(new THREE.Vector3());center.z=box.max.z;const half=box.getSize(new THREE.Vector3()).multiplyScalar(.5);const tan=Math.tan(27*Math.PI/360);const dist=Math.max(.20,(half.x+.023)/(tan*Math.max(.25,aspect)*.82),(.044)/(tan*.82));return {center,position:center.clone().add(new THREE.Vector3(0,0,dist))};}
+ }
+
  if(view==='face'||view==='hands'){
   lo.set(Infinity,Infinity,Infinity);hi.set(-Infinity,-Infinity,-Infinity);
   for(const i of used){let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);

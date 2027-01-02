@@ -78,7 +78,7 @@ export interface HumanManifest {
     file: string; baseOffset: number; baseMin: number[]; baseScale: number[];
     morphs: { name: string; offset: number; count: number; scale: number; bits: 8 | 16 }[];
   };
-  bones: { name: string; parent: number; head: number[]; tail: number[] }[];
+  bones: { name: string; parent: number; head: number[]; tail: number[]; terminal?: boolean }[];
   proxies: ProxyMeta[];
   /** `swatch`: the skin tone as rendered (hex), from tools/build-previews.mts. */
   skins: { id: string; tags: string[]; swatch?: string }[];
@@ -168,6 +168,19 @@ export async function loadHumanPackage(baseUrl: string, opts: LoadOptions = {}):
   let text = '';
   for (let i = 0; i < manifestBytes.length; i += 8192) text += String.fromCharCode(...manifestBytes.subarray(i, i + 8192));
   const manifest: HumanManifest = JSON.parse(text);
+  // Match the complete Mixamo humanoid hierarchy. Append the 13 unweighted
+  // endpoints so the original 52 skin joint indices never change.
+  const leaves:[string,string][]=[['HeadTop_End','Head']];
+  for(const side of ['Left','Right']){
+    for(const digit of ['Thumb','Index','Middle','Ring','Pinky'])leaves.push([side+'Hand'+digit+'4',side+'Hand'+digit+'3']);
+    leaves.push([side+'Toe_End',side+'ToeBase']);
+  }
+  for(const [name,parent] of leaves){
+    if(manifest.bones.some(b=>b.name==='mixamorig:'+name))continue;
+    const j=manifest.bones.findIndex(b=>b.name==='mixamorig:'+parent);
+    if(j>=0){const tail=manifest.bones[j].tail;manifest.bones.push({name:'mixamorig:'+name,parent:j,head:[...tail],tail:[...tail],terminal:true});}
+  }
+
   const [bin, bodyBuf] = await Promise.all([fetchBinary(`${root}/${manifest.shapes.file}`), fetchBinary(`${root}/${manifest.body.file}`)]);
   const bytes = new Uint8Array(bin);
   const N = manifest.vertexCount, sh = manifest.shapes;
@@ -713,6 +726,14 @@ export class HumanAvatar {
           wa * Q[a + 1] + wb * Q[b + 1] + wc * Q[c + 1] + o[i * 3 + 1] * s[1],
           wa * Q[a + 2] + wb * Q[b + 2] + wc * Q[c + 2] + o[i * 3 + 2] * s[2]);
       }
+      // Keep the dentition and tongue inside the lip envelope. The stock
+      // proxy protruded through the rounded lips on jaw/funnel expressions.
+      if(p.meta.kind==='teeth'||p.meta.kind==='tongue'){
+        let minY=Infinity,maxY=-Infinity,minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+        for(let i=0;i<pp.count;i++){minY=Math.min(minY,pp.getY(i));maxY=Math.max(maxY,pp.getY(i));minX=Math.min(minX,pp.getX(i));maxX=Math.max(maxX,pp.getX(i));minZ=Math.min(minZ,pp.getZ(i));maxZ=Math.max(maxZ,pp.getZ(i));}
+        const cy=(minY+maxY)*.5,cx=(minX+maxX)*.5,scale=Math.max(.5,Math.min(1.5,(maxX-minX)/.056)),dent=p.meta.kind==='teeth';
+        for(let i=0;i<pp.count;i++)pp.setXYZ(i,cx+(pp.getX(i)-cx)*(dent?.94:.87),cy+(pp.getY(i)-cy)*(dent?.82:.78)-(dent?0:.010)*scale,pp.getZ(i)-(dent?.009:.017)*scale);
+      }
       pp.needsUpdate = true;
       g.computeVertexNormals();
       if (p.seams) {
@@ -731,7 +752,8 @@ export class HumanAvatar {
     };
     const world = man.bones.map((b) => {
       const h = mean(b.head, new Vector3()), t = mean(b.tail, new Vector3());
-      const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), t.sub(h).normalize());
+      const dir=b.terminal&&b.parent>=0?h.clone().sub(mean(man.bones[b.parent].head,new Vector3())):t.sub(h);
+      const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dir.lengthSq()>1e-12?dir.normalize():new Vector3(0,1,0));
       return new Matrix4().compose(h, q, new Vector3(1, 1, 1));
     });
     const bones = this.skeleton.bones;

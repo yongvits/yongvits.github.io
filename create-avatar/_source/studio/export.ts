@@ -6,6 +6,7 @@ import type {ExportPose} from './pose';
 import {addBlinkNormalTargets} from './blink-normals';
 import {makeSkinAtlas} from './appearance';
 import {pbrAtlases} from './pbr';
+import {VISEMES} from './visemes';
 const both=[['eyeBlinkBoth','eyeBlinkLeft','eyeBlinkRight'],['eyeWideBoth','eyeWideLeft','eyeWideRight'],['eyeSquintBoth','eyeSquintLeft','eyeSquintRight']];
 function posedGeometry(mesh:THREE.SkinnedMesh,geometry:THREE.BufferGeometry){
  mesh.updateMatrixWorld(true);mesh.skeleton.update();const p=geometry.getAttribute('position'),n=geometry.getAttribute('normal'),j=geometry.getAttribute('skinIndex'),w=geometry.getAttribute('skinWeight'),m=mesh.skeleton.boneMatrices,v=new THREE.Vector3();if(!j||!w)return;
@@ -19,7 +20,7 @@ export async function combinedGLB(av:HumanAvatar,rig:boolean,high=false,pose?:Ex
  const maps=meshes.map(m=>Array.from(new Set<number>(m.geometry.index!.array as ArrayLike<number>)).sort((a,b)=>a-b));
  const total=maps.reduce((n,m)=>n+m.length,0),idxLen=meshes.reduce((n,m)=>n+(m.geometry.index?.count??0),0);
  const p=new Float32Array(total*3),n=new Float32Array(total*3),uv=new Float32Array(total*2),col=new Float32Array(total*3),joint=new Uint16Array(total*4),w=new Float32Array(total*4),id=new Uint32Array(idxLen);
- const original=av.expressionNames.filter(s=>s!=='neckTense'),names=[...original,...both.map(b=>b[0])];
+ const original=av.expressionNames.filter(s=>s!=='neckTense'),names=[...original,...both.map(b=>b[0]),...Object.keys(VISEMES)];
  const del=names.map(()=>new Float32Array(total*3));let v=0,t=0;
  for(let mi=0;mi<meshes.length;mi++){const m=meshes[mi],g=baked?.[mi]??m.geometry,map=maps[mi],count=map.length,reverse=new Map(map.map((x,j)=>[x,j]));
  for(const [key,array,dim] of [['position',p,3],['normal',n,3],['uv',uv,2],['color',col,3],['skinIndex',joint,4],['skinWeight',w,4]] as const){const a=g.getAttribute(key);if(a)for(let j=0;j<count;j++)for(let k=0;k<dim;k++)array[(v+j)*dim+k]=a.array[map[j]*dim+k]}
@@ -27,9 +28,11 @@ export async function combinedGLB(av:HumanAvatar,rig:boolean,high=false,pose?:Ex
  const morph=g.morphAttributes.position||[];
  for(let j=0;j<original.length;j++){const k=av.expressionNames.indexOf(original[j]);if(morph[k])for(let i=0;i<count;i++)for(let a=0;a<3;a++)del[j][(v+i)*3+a]=morph[k].array[map[i]*3+a]}
  for(let j=0;j<both.length;j++){const a=morph[av.expressionNames.indexOf(both[j][1])],b=morph[av.expressionNames.indexOf(both[j][2])];if(a&&b)for(let i=0;i<count;i++)for(let k=0;k<3;k++)del[original.length+j][(v+i)*3+k]=a.array[map[i]*3+k]+b.array[map[i]*3+k]}
+ for(const [vi,coeff] of Object.values(VISEMES).entries()){const target=del[original.length+both.length+vi];for(const [name,amp] of Object.entries(coeff)){const a=morph[av.expressionNames.indexOf(name)];if(a)for(let i=0;i<count;i++)for(let k=0;k<3;k++)target[(v+i)*3+k]+=a.array[map[i]*3+k]*amp}}
  v+=count}
  const body=meshes.find(m=>m.name==='body'),bodyMat=body?.material as THREE.MeshStandardMaterial|undefined,bodyMap=bodyMat?.map;let atlas:THREE.Texture|undefined;const pbr=bodyMap&&bodyMat?pbrAtlases(bodyMat):null;
- if(bodyMap){atlas=makeSkinAtlas(bodyMap);let o=0;for(let i=0;i<meshes.length;i++){for(let j=0;j<maps[i].length;j++){let v=(o+j)*2;if(meshes[i]===body){uv[v+1]*=1984/2048}else{uv[v]=meshes[i].name.startsWith('eyes-')?.16:meshes[i].name.startsWith('teeth-')?.50:.84;uv[v+1]=.985}}o+=maps[i].length}}
+ const eyeMesh=meshes.find(m=>m.name.startsWith('eyes-')),eyeMap=eyeMesh?.userData.irisTexture?(eyeMesh.material as THREE.MeshStandardMaterial).map:null;
+ if(bodyMap||eyeMap){atlas=makeSkinAtlas(bodyMap??null,eyeMap);let o=0;for(let i=0;i<meshes.length;i++){for(let j=0;j<maps[i].length;j++){let v=(o+j)*2;if(meshes[i]===body){uv[v+1]*=2/3}else if(meshes[i]===eyeMesh&&eyeMap){uv[v]=uv[v]*.5;uv[v+1]=2/3+uv[v+1]/3}else{uv[v]=meshes[i].name.startsWith('teeth-')?.65:.85;uv[v+1]=.92}}o+=maps[i].length}}
  baked?.forEach(g=>g.dispose());
  let g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(id,1));g.morphTargetsRelative=true;g.morphAttributes.position=del.map((d,i)=>Object.assign(new THREE.BufferAttribute(d,3),{name:names[i]}));

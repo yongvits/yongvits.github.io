@@ -1,23 +1,59 @@
-# Mushroom Studio · Create Avatar v2.0.2
-
-MakeHuman Clay Studio Lab 11 with network Link removed, published at the existing Create Avatar URL. Previous GNM v1.0 is retained in Git commit `2bf630e180076b3dabe9467a5c11e3d6074218e3`.
-
-- MakeHuman/MPFB original CC0 base, editable adult male/female anatomy, identity, hair cards and skin/PBR. Female Body includes a dedicated bust size and firmness panel with independent reset; chest circumference remains separate.
-- 15 pose presets, anatomically recentered finger joints and 8 independent hand settings per side, 5 action loops and FBX/GLB motion import (beta).
-- 52-joint rig, 36 facial morph targets, GLB A-pose, current pose and animation exports.
-- Sculpt-ready static rest and current-pose GLB exports remain available from Export GLB. No Mixamo assets are bundled.
-- Models and projects are processed in the browser. Imported animations are session-local.
-
-## Build
-
-The JavaScript and CSS are already built in `assets/`. Rebuild from `_source/` with Node and npm:
-
-```
-cd _source
+# Mushroom Clay Studio
+Independent browser-native clay avatar editor using the MakeHuman/MPFB2 CC0 base mesh, macro & detail targets, official shape/rig data, with the MIT HumanForge runtime. No hair, clothes, photo generation, external service or paid API. 20 actual model-rendered face presets; body and face sliders; automatic face, body and hand camera fit; linked and individual eye expression sliders; per-section reset and project JSON save/open.
+GLB export contains a single skinned or static mesh and primitive including body, eyes, teeth and tongue; 52 rig joints (rigged export) and 36 facial expression morph targets (33 original face expressions + 3 Both Eyes combinations). Identity shapes bake into mesh. Exact sparse float32 morph deltas reduce file size without quantizing positions. Body UVs and vertex colors preserved.
+Preview/exports rely on MakeHuman/MPFB CC0 data as documented by MakeHuman Community at https://static.makehumancommunity.org/mpfb/faq/build_other_chargen.html. Engine source: https://github.com/abdulrehman043/humanforge (MIT; original licenses in dist and source). This is an independent experiment, not the official MakeHuman application.
+## Rebuild
+cd source
 npm ci
 mkdir -p studio-public
-cp -R ../human ../portraits ../pbr ../icon.png ../manifest.webmanifest ../LICENSE* studio-public/
+cp -a ../dist/human ../dist/portraits ../dist/pbr ../dist/face-tracker ../dist/motions ../dist/manifest.webmanifest ../dist/icon.png ../dist/LICENSE* studio-public/
 npx vite build --config vite.studio.config.ts
-```
+Copy resulting source/dist/ to the hosted dist/.
 
-Then publish the generated `_source/dist` output at this folder. HumanForge is MIT; see `LICENSE` and `LICENSE.ASSETS.md` / `LICENSE.HAIR-ASSETS.md` for CC0 asset attribution.
+## Lab 02 — Face Shape lock
+Face shape sliders and the default shape-only gallery change the outline while retaining the exact geometry of protected eye sockets, nose, lips, eyeballs, teeth and tongue. A smooth falloff blends the head targets into surrounding cheeks/forehead/jaw. Full portrait presets are a separate opt-in gallery, with both old portrait previews and shape-only thumbnails. Project JSON persists the outline reference, so undo/reset/open preserve independent feature settings. Existing Lab 01 projects adopt their saved face outline as the reference.
+Test the isolated outline after preparing studio-public and installing the source dependencies:
+`cd source && node --import tsx qa/face-lock-test.mts && blender -b -t 2 --python qa/check-lock.py`.
+
+## Lab 03 — Identity Studio
+Separate Age and Feature Mix screens. Eight adult age presets (18–90) and seven base-morph mixes per gender use 30 rendered thumbnails from the actual MakeHuman model. Fine age slider displays years; the three mix controls sum to 100% and rebalance automatically. Age and mix change the base anatomy but preserve body/face/detail slider values and expression weights. Independent Identity reset and existing Face Shape lock, undo/redo, save/open, and combined GLB export are preserved. These are broad artistic morph families, not personal ancestry estimates; no photorealistic age/skin textures are applied.
+Tests: prepare studio-public and dependencies, then `cd source && node --import tsx qa/identity-test.mts && blender -b -t 2 --python qa/check-lock.py`. 112 age/mix combinations, 606 slider checks and 2 rigged exports.
+
+## Lab 04 — Appearance Studio
+High mode uses one shared-edge curved refinement level at original landmarks, 77,660 active vertices and 145,456 triangles (four times the Standard 36,364 triangles). It preserves UV seams, normalized skin weights, 36 facial blend shapes and the original 52-bone rig. Standard remains available for mobile editing. Skin mode uses age/gender MakeHuman 2K texture maps, original texture or eight skin tones plus a custom color picker. A single embedded 2K atlas retains the texture on exported combined GLB; clay mode continues to export vertex colors. Both settings persist in project JSON and are independent of identity/face/body. Verified six geometry configurations, four high-clay exports, and two browser-downloaded textured exports in Blender.
+
+## Lab 04.1 — eye rendering hotfix
+A geometry without morph targets must leave the position morph attribute undefined. Lab 04 added an empty array to high-resolution eyeballs, so Three.js WebGL entered its morph updater despite the eye mesh having no influences. This triggered an undefined-length error. The fix preserves the original morph contract. Regression test reproduces the previous error with the actual Three.js renderer updater and verifies the repaired path for both genders, with 104 visual geometry variations retaining both eyes in Standard and High previews. Physical iOS retest pending.
+
+
+## Lab 05 — PBR Studio
+Four skin material presets (Natural, Matte, Soft Satin, Dewy), roughness, metalness and normal strength controls. Skin uses original MakeHuman 2K base color and original procedural 2K micro-normal/roughness textures (regenerate with `qa/generate-pbr.py`, not scanned PBR). WebGL uses MeshStandardMaterial and soft studio environment reflections. The cloud CPU renderer approximates specular response. PBR Off and Clay preserve previous behavior. GLB exports one combined mesh with 36 facial blend shapes, optional 52-bone rig, and three packed 2K images (Base Color, Normal, Metallic/Roughness with neutral proxy tiles). No ambient-occlusion scan or subsurface-scattering claim. Verified browser downloads and Blender imports for High PBR rigged, Standard PBR static, and Standard PBR Off static; the two PBR maps and scale values were checked in the actual GLBs.
+
+## Lab 06 — independent Lighting Studio and true PBR comparison
+Skin PBR On is physically lit; PBR Off is Base Color Unlit, using a temporary MeshBasicMaterial without altering the morph/rig source. The GLB exports the selected surface, preserving KHR_materials_unlit through sparse optimization. Lighting settings (studio presets, rotation/elevation, key color/intensity, fill, rim, ambient, environment and exposure) are preview-only, persistent and independent of model edits. Software fallback now reacts to those light controls and approximates tangent-space normal response; WebGL retains actual per-pixel PBR. Tested both genders and both mesh resolutions: changing the light altered PBR-render pixels by approximately 49–50 RGB levels, while Unlit was byte-identical under different lights. Browser GLBs for Lit and Unlit imported in Blender, retaining 145,456 triangles and 36 facial morph targets. Real iOS device retest pending.
+For lighting pixel regression after preparing dependencies/public assets: `cd source && python qa/prepare-lighting.py && node --import tsx qa/lighting-test.mts`.
+
+## Create Avatar v2.0.3 · Face Studio & realtime tracking
+This private preview is based on the exact public v2.0.2 source, not the older Lab 11 build. Hair selection is suspended (including from saved projects), with original assets retained for possible later work. Six eye shape presets, nine iris palettes baked into the combined mesh, eye close-up, and manual eye expression controls. Existing shape-lock, rig, bust controls, save/open and pose system retained. Five named vowel morphs (visemeA/E/I/O/U) derive from existing facial targets and export alongside the previous 36 expressions. These are artistic visemes, not audio transcription. MediaPipe Face Landmarker is lazy-loaded from local assets and maps visible expressions and calibrated head rotation to the rig. Explicit user start only; no mic, recording or upload. The engine can be checked without camera. Head/face tracking on physical iPhone is not yet verified.
+
+
+## Create Avatar v2.0.4 — Mixamo Rig / Face Mirror / Skin startup
+Expanded the existing 52 deform joints with 13 unweighted Mixamo terminal joints, maintaining all original skin indices. The resulting 65 canonical names and parents match the owner's Walking and Orc Walk FBX hierarchies; rest proportions remain fitted to MakeHuman, and animation is retargeted, not blindly copied between different bind axes. Motion-only data from the two valid owner files is included privately. Walking (with skin) and Orc Walk (skeleton-only) are independently selectable, retain 41 morph targets, and export animated GLB. Walk With Briefcase was truncated and cannot be included until a complete file is supplied. Default Skin/PBR; Clay remains selectable. Face Tracker defaults to mirrored selfie movement, swaps lateral expression channels and reflects yaw/roll; uncheck Mirror for anatomical mode. Recenter and neutral pose are independent of body motion. Physical iPhone face tracking not retested. Verified in the browser and Blender.
+
+## Create Avatar v2.0.5 — Hand Rig / Mixamo-only motion
+Refits bilateral phalanx joints and terminal tips to the actual morphed mesh, smooths normalized finger skin weights, and preserves the 65-joint Mixamo hierarchy and 41 facial morphs. Fist and other hand poses now curl around anatomical axes; the thumb opposes the fingers in a closed fist. Show bones in Pose & Action displays the actual rig without affecting exports. Removed procedural motion loops; only the two valid supplied Mixamo loops (Walking and Orc Walk) remain, with FBX/GLB motion import and static poses retained. Legacy procedural action selections migrate to Walking. Checked both genders, two body sizes, both hands and eight hand poses (64 cases), plus animated GLB. Physical iPad/iPhone testing pending.
+
+## Create Avatar v2.0.6 — Motion Library
+Removed the source-platform name from user-visible labels and error messages, retaining canonical bone names for interoperability. Eight owner-provided unique clips: Walking, Orc Walk, Breathing Idle, Neutral Idle, Running, Fast Run, Thriller Part 2 and Hip Hop Dancing. Duplicate Breathing Idle was skipped; Breakdance Ready could not be parsed and was not included. Motion-only samples are private, with user-provided assets not published to GitHub. The library tests both genders, timeline and animated GLB export.
+
+## Create Avatar v2.0.7 — Curated static poses
+Review of all fifteen body thumbnails and fresh bilateral gender renders retained A-pose, T-pose, Relaxed and Hands on hips; removed eleven less natural or redundant static pose options and their thumbnail files. Existing project files containing deleted poses open safely in A-pose. The eight hand poses and eight imported motion clips are unchanged, as are the 65-joint rig and 41 facial morphs. T-pose viewport framing is widened slightly.
+
+## Create Avatar v2.0.8 — Four imported action poses
+Added Female Action Pose, Female Action Pose 2, Male Action Pose and Male Action Pose 2 to Static Pose presets using the supplied four FBX files. All four contain 65 joints and a fixed pose with identical start/end frames; their sampled joint rotations are distinct. Only skeletal pose transforms are stored; no source model is included. Each static pose retargets to either edited gender and supports independent hand overrides and current-pose export. All four original curated static presets, eight hand poses and eight motion clips remain. Thumbnails are actual retargeted model renders.
+
+## Create Avatar v2.0.9 — IK, per-motion adjustment, iris and gaze
+IK Pose provides draggable wrist, ankle and hip targets in a screen-aligned plane, X/Y/Z offsets, and elbow/knee swivel sliders and draggable pole handles; a two-bone analytical solver clamps reach without stretching bone lengths. Select Adjust Motion to store independent offsets and bend angles per existing clip; animation and GLB export use the same solver. State is saved in project JSON and Undo/Redo preserves it. The iris uses a procedural 1024 px radial fiber texture with editable detail, limbal ring and pupil size; a shared look-at test pad moves the gaze of both eyes with adjustable convergence. Export packs the eye texture into the base-color atlas along with the full-resolution skin. The private preview serves local face-tracker assets; GitHub Pages loads the same official pinned MediaPipe runtime/model from CDN only when tracking is requested. Camera processing remains on-device. Verified 114 IK configurations and 2 rigged GLBs plus actual viewport drag and eye close-up.
+
+## Create Avatar v2.0.10 — Production IK overlay
+Corrected the elbow/knee handle projection selector; tested all nine targets in the browser, dragging a wrist and an elbow, and the two-eye gaze target. Actual downloaded GLB retained 65 joints, 41 facial morphs and three image textures.

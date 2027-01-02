@@ -1,0 +1,7 @@
+Google MediaPipe Tasks Vision 1.1.1 (Apache-2.0 SDK).
+Official Face Landmarker float16 v1 model, downloaded from:
+https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+Source / documentation:
+https://github.com/google-ai-edge/mediapipe
+https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
+Face camera frames are processed locally in the browser; no recording or upload.

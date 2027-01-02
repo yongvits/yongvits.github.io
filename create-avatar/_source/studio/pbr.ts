@@ -29,15 +29,15 @@ export async function applyPBR(mat:THREE.MeshStandardMaterial,p:PBRSettings){
 // for the eye, tooth and tongue vertices, avoiding changes to their material.
 export function pbrAtlases(mat:THREE.MeshStandardMaterial){
  if(!mat.normalMap||!mat.roughnessMap)return null;
- const N=2048,H=1984;
- const norm=document.createElement('canvas');norm.width=N;norm.height=N;
- const nc=norm.getContext('2d')!;nc.fillStyle='rgb(128,128,255)';nc.fillRect(0,0,N,N);nc.drawImage(mat.normalMap.image,0,0,N,H);
- const packed=document.createElement('canvas');packed.width=N;packed.height=N;
+ const N=2048,H=2048,A=3072;
+ const norm=document.createElement('canvas');norm.width=N;norm.height=A;
+ const nc=norm.getContext('2d')!;nc.fillStyle='rgb(128,128,255)';nc.fillRect(0,0,N,A);nc.drawImage(mat.normalMap.image,0,0,N,H);
+ const packed=document.createElement('canvas');packed.width=N;packed.height=A;
  const pc=packed.getContext('2d',{willReadFrequently:true})!;pc.drawImage(mat.roughnessMap.image,0,0,N,H);
  const d=pc.getImageData(0,0,N,H),p=d.data,m=Math.round(mat.metalness*255);
  for(let i=0;i<p.length;i+=4){p[i]=255;p[i+1]=Math.round(p[i+1]*mat.roughness);p[i+2]=m;p[i+3]=255}pc.putImageData(d,0,0);
  // u .16, .50, .84, all v .985. Eye, teeth and tongue use independent roughness.
- for(const [i,r] of [.3,.45,.58].entries()){pc.fillStyle='rgb(255,'+Math.round(r*255)+',0)';pc.fillRect(Math.floor(i*N/3),H,Math.ceil(N/3)+1,N-H)}
+ for(const [i,r] of [.3,.45,.58].entries()){pc.fillStyle='rgb(255,'+Math.round(r*255)+',0)';const x=i===0?0:i===1?1024:1536;pc.fillRect(x,H,i===0?1024:512,A-H)}
  const normal=new THREE.CanvasTexture(norm),orm=new THREE.CanvasTexture(packed);
  for(const t of [normal,orm]){t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.needsUpdate=true}
  return {normal,orm,normalScale:mat.normalScale.clone()};
