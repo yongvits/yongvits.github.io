@@ -1,0 +1,68 @@
+[
+  {
+    "id": "wm-kranok",
+    "name": "กระหนกสามตัว (แบบเส้นดั้งเดิม)",
+    "category": "กระหนก",
+    "kind": "verified",
+    "credit": "Paul_012 / Wikimedia Commons",
+    "source": "https://commons.wikimedia.org/wiki/File:Kranok_sam_tua.svg",
+    "license": "CC0 1.0",
+    "change": "แปลงเส้น SVG เป็นโครงร่างนูน",
+    "thumb": "patterns/wm-kranok.svg"
+  },
+  {
+    "id": "wm-na-khop",
+    "name": "ลายหน้าขบ",
+    "category": "กระหนก",
+    "kind": "verified",
+    "credit": "Index Librorum Permissorum / หอสมุดแห่งชาติ",
+    "source": "https://commons.wikimedia.org/wiki/File:Bangkok_National_Library_2018-12-21_(04).jpg",
+    "license": "CC0 1.0",
+    "change": "สกัดบริเวณสีทองจากภาพถ่าย ระบุเป็นเวกเตอร์ถอดลาย",
+    "thumb": "patterns/wm-na-khop.svg"
+  },
+  {
+    "id": "wat-pum",
+    "name": "ลายพุ่มทรงหยดน้ำ (อยุธยา)",
+    "category": "พุ่ม / บัว",
+    "kind": "verified",
+    "credit": "Photo Dharma / วัดกษัตราธิราช อยุธยา",
+    "source": "https://commons.wikimedia.org/wiki/File:048_Door_Pattern_(9192320964).jpg",
+    "license": "CC BY 2.0",
+    "change": "ครอปองค์ประกอบลายจริงและถอดลายจากส่วนสีทอง",
+    "thumb": "patterns/wat-pum.svg"
+  },
+  {
+    "id": "wat-door-tile",
+    "name": "ลายรดน้ำพุ่มและเครือเถา (แผง)",
+    "category": "เครือเถา / แผง",
+    "kind": "verified",
+    "credit": "Photo Dharma / วัดกษัตราธิราช อยุธยา",
+    "source": "https://commons.wikimedia.org/wiki/File:048_Door_Pattern_(9192320964).jpg",
+    "license": "CC BY 2.0",
+    "change": "ครอปแผงลายรดน้ำและถอดลายจากส่วนสีทอง",
+    "thumb": "patterns/wat-door-tile.svg"
+  },
+  {
+    "id": "wat-rosette",
+    "name": "ดอกลอย (วัดปลักคล้า)",
+    "category": "ดอกลอย",
+    "kind": "verified",
+    "credit": "Photo Dharma / วัดปลักคล้า หาดใหญ่",
+    "source": "https://commons.wikimedia.org/wiki/File:059_Flower_Pattern_(31301813510).jpg",
+    "license": "CC BY 2.0",
+    "change": "ครอปดอกกลางและถอดลายจากภาพถ่าย",
+    "thumb": "patterns/wat-rosette.svg"
+  },
+  {
+    "id": "wat-flower-panel",
+    "name": "ลายดอกไม้ประสาน (แผง)",
+    "category": "เครือเถา / แผง",
+    "kind": "verified",
+    "credit": "Photo Dharma / วัดปลักคล้า หาดใหญ่",
+    "source": "https://commons.wikimedia.org/wiki/File:059_Flower_Pattern_(31301813510).jpg",
+    "license": "CC BY 2.0",
+    "change": "ถอดจากภาพลายจริง เลือกส่วนสมบูรณ์สะท้อนสมมาตรเป็นดอกเต็ม 3 ดอก แล้วจัดแผงและต่อก้านโค้งใหม่ ไม่ตัดขอบลาย",
+    "thumb": "patterns/wat-flower-panel.svg"
+  }
+]

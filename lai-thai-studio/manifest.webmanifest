@@ -1,0 +1,16 @@
+{
+  "name": "LAI THAI Studio by Mushroom Studio",
+  "short_name": "LAI THAI",
+  "description": "Thai ornament design and sculpt-ready 3D mesh studio",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#19150f",
+  "theme_color": "#19150f",
+  "icons": [
+    {"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}
